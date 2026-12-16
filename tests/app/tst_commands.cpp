@@ -4,6 +4,7 @@
 #include "Preferences.h"
 #include "Translations.h"
 #include "commands/EditOps.h"
+#include "commands/EntityCommands.h"
 #include "model/Fragment.h"
 #include "model/Queries.h"
 #include "commands/HarnessCommands.h"
@@ -463,6 +464,65 @@ private slots:
             QVERIFY(editor && editor->completer());
             editor->completer()->popup()->grab().save(out + u"/terminal-list.png"_s);
         }
+    }
+
+    void pinTablePartWarnings()
+    {
+        // Terminal T20 takes 20 to 16 AWG: 0.51890 * 0.98 = 0.50852 to 1.30870 * 1.02 =
+        // 1.33487 mm2. A 14 AWG wire (2.08091 mm2) is too large; 18 AWG (0.82280 mm2) fits.
+        Document doc;
+        Library lib;
+        PinPart terminal;
+        terminal.partNumber = u"T20"_s;
+        terminal.wireMin = Gauge{20, GaugeSystem::Awg};
+        terminal.wireMax = Gauge{16, GaugeSystem::Awg};
+        lib.pinParts = {terminal};
+
+        Harness h = doc.model()->harness();
+        Connector c;
+        c.id = u"c1"_s;
+        c.label = u"X1"_s;
+        c.pins = {Pin{u"p1"_s, u"1"_s, {}, u"T20"_s, {}, false, {}, {}, {}},
+                  Pin{u"p2"_s, u"2"_s, {}, u"T20"_s, {}, false, {}, {}, {}}};
+        h.connectors = {c};
+        Splice sp;
+        sp.id = u"s1"_s;
+        sp.label = u"S1"_s;
+        h.splices = {sp};
+        Wire w;
+        w.id = u"w1"_s;
+        w.endA = PinRef{u"c1"_s, u"p1"_s};
+        w.endB = SpliceRef{u"s1"_s};
+        w.gauge = Gauge{14, GaugeSystem::Awg};
+        h.wires = {w};
+        doc.model()->setUserLibrary(lib);
+        doc.model()->reset(h);
+
+        PinTableModel model(&doc);
+        model.setConnector(u"c1"_s);
+        const QModelIndex p1Terminal = model.index(0, PinTableModel::Terminal);
+        QVERIFY(!model.data(p1Terminal, Qt::DecorationRole).isNull());
+        QVERIFY(model.data(p1Terminal, Qt::ToolTipRole).toString().contains(u"14 AWG"_s));
+        QVERIFY(model.data(model.index(0, PinTableModel::Label), Qt::DecorationRole).isNull());
+        QVERIFY(model.data(model.index(1, PinTableModel::Terminal), Qt::DecorationRole).isNull()); // no wire
+
+        // A wire edit clears the mark, without touching the connector.
+        QSignalSpy changed(&model, &QAbstractItemModel::dataChanged);
+        w.gauge = Gauge{18, GaugeSystem::Awg};
+        doc.undoStack()->push(new UpdateEntityCommand<Wire>(doc.model(), w, u"gauge"_s));
+        QTRY_VERIFY(model.data(p1Terminal, Qt::DecorationRole).isNull());
+        QVERIFY(!changed.isEmpty());
+
+        // With checks turned off in Preferences nothing is marked.
+        doc.undoStack()->undo();
+        QTRY_VERIFY(!model.data(p1Terminal, Qt::DecorationRole).isNull());
+        preferences::setCheckParts(false);
+        doc.partWarnings()->refresh();
+        QVERIFY(model.data(p1Terminal, Qt::DecorationRole).isNull());
+        QVERIFY(doc.partWarnings()->isEmpty());
+        preferences::setCheckParts(true);
+        doc.partWarnings()->refresh();
+        QVERIFY(!model.data(p1Terminal, Qt::DecorationRole).isNull());
     }
 
     void defaultUnitsPreference()

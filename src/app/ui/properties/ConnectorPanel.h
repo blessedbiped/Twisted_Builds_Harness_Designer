@@ -60,6 +60,9 @@ public:
     // housing first (pinPartChoices()); empty for other columns.
     std::vector<PartChoice> partChoices(int column) const;
     QString housingPartNumber() const;
+    // Why the part in a Terminal, Seal or PlugPart cell does not fit (PartWarnings);
+    // empty when it fits, is not checked, or for other columns.
+    QStringList partWarnings(int row, int column) const;
     // The harness the table edits.
     const Harness &harness() const;
 

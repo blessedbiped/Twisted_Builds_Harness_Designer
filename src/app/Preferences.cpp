@@ -15,6 +15,7 @@ constexpr auto kWheelPansKey = "preferences/wheelPans";
 constexpr auto kCircuitSuggestionsKey = "preferences/circuitSuggestions";
 constexpr auto kCircuitSuggestionDefaultsKey = "preferences/circuitSuggestionDefaults";
 constexpr auto kAlwaysShowPanelsKey = "preferences/alwaysShowPanels";
+constexpr auto kCheckPartsKey = "preferences/checkParts";
 
 class Tr
 {
@@ -89,6 +90,16 @@ bool alwaysShowPanels()
 void setAlwaysShowPanels(bool on)
 {
     QSettings().setValue(kAlwaysShowPanelsKey, on);
+}
+
+bool checkParts()
+{
+    return QSettings().value(kCheckPartsKey, true).toBool();
+}
+
+void setCheckParts(bool on)
+{
+    QSettings().setValue(kCheckPartsKey, on);
 }
 
 QStringList circuitSuggestionDefaults()

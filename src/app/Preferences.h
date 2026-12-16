@@ -35,6 +35,12 @@ void setCircuitSuggestions(bool on);
 bool alwaysShowPanels();
 void setAlwaysShowPanels(bool on);
 
+// True: terminals, seals and plugs from the parts library are checked against their wires
+// and housing, and misfits are marked in the pin table, on the schematic and in the Problems
+// panel. Default: true.
+bool checkParts();
+void setCheckParts(bool on);
+
 // The quick choices offered first. Default: 12V+, 5V+, GND, Sensor GND, Unused.
 QStringList circuitSuggestionDefaults();
 void setCircuitSuggestionDefaults(const QStringList &texts);

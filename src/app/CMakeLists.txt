@@ -7,6 +7,7 @@ add_library(tbh_app_lib STATIC
     Highlighter.h Highlighter.cpp
     LibraryStore.h LibraryStore.cpp
     Preferences.h Preferences.cpp
+    PartWarnings.h PartWarnings.cpp
     Translations.h Translations.cpp
     SelectionModel.h
     commands/EditOps.h commands/EditOps.cpp

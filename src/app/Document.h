@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 
+#include "PartWarnings.h"
 #include "model/HarnessModel.h"
 
 #include <QObject>
@@ -28,6 +29,8 @@ public:
 
     HarnessModel *model() { return &m_model; }
     QUndoStack *undoStack() { return &m_undoStack; }
+    // Library part misfits of the harness, by pin and free end.
+    PartWarnings *partWarnings() { return &m_partWarnings; }
 
     QString filePath() const { return m_filePath; }
     bool isModified() const { return !m_undoStack.isClean() || m_recovered; }
@@ -54,6 +57,7 @@ private:
     void setRecovered(bool recovered);
 
     HarnessModel m_model;
+    PartWarnings m_partWarnings{&m_model};
     QUndoStack m_undoStack;
     QString m_filePath;
     WireStyle m_wireStyle;

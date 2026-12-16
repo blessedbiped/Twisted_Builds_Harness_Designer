@@ -2,6 +2,7 @@
 #include "ui/ProblemsPanel.h"
 
 #include "Document.h"
+#include "Preferences.h"
 
 #include <QStyle>
 #include <QTimer>
@@ -20,6 +21,7 @@ ProblemsPanel::ProblemsPanel(Document *document, QWidget *parent)
     connect(model, &HarnessModel::entityRemoved, this, &ProblemsPanel::scheduleRefresh);
     connect(model, &HarnessModel::settingsChanged, this, &ProblemsPanel::scheduleRefresh);
     connect(model, &HarnessModel::libraryChanged, this, &ProblemsPanel::scheduleRefresh);
+    connect(m_document->partWarnings(), &PartWarnings::changed, this, &ProblemsPanel::scheduleRefresh);
     auto activate = [this](QListWidgetItem *item) {
         emit problemActivated(calc::Problem::Kind(item->data(Qt::UserRole).toInt()),
                               item->data(Qt::UserRole + 1).toString());
@@ -43,7 +45,9 @@ void ProblemsPanel::scheduleRefresh()
 void ProblemsPanel::refresh()
 {
     clear();
-    const auto problems = calc::findProblems(m_document->model()->harness(), m_document->model()->library());
+    auto problems = calc::findProblems(m_document->model()->harness(), m_document->model()->library());
+    if (!preferences::checkParts())
+        std::erase_if(problems, [](const calc::Problem &p) { return p.kind == calc::Problem::Kind::PartMismatch; });
     const QIcon icon = style()->standardIcon(QStyle::SP_MessageBoxWarning);
     for (const calc::Problem &p : problems) {
         auto *item = new QListWidgetItem(icon, p.message, this);

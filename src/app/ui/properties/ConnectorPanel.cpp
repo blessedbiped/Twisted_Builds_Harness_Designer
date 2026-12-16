@@ -10,10 +10,13 @@
 #include "ui/ConnectorEdits.h"
 #include "ui/PinPatternDialog.h"
 #include "ui/properties/PanelWidgets.h"
+#include "ui/theme/Theme.h"
 
 #include <QCheckBox>
 #include <QClipboard>
 #include <QAbstractItemView>
+#include <QApplication>
+#include <QStyle>
 #include <QCompleter>
 #include <QRegularExpression>
 #include <QScreen>
@@ -61,6 +64,26 @@ PinTableModel::PinTableModel(Document *document, QObject *parent)
     connect(document->model(), &HarnessModel::entityAdded, this, refreshWired);
     connect(document->model(), &HarnessModel::entityRemoved, this, refreshWired);
     connect(document->model(), &HarnessModel::entityChanged, this, refreshWired);
+    // Warning marks on part cells follow wire and library changes too.
+    connect(document->partWarnings(), &PartWarnings::changed, this, [this] {
+        if (m_rows > 0)
+            emit dataChanged(index(0, Terminal), index(m_rows - 1, PlugPart));
+    });
+}
+
+QStringList PinTableModel::partWarnings(int row, int column) const
+{
+    std::optional<PinPartKind> kind;
+    if (column == Terminal)
+        kind = PinPartKind::Terminal;
+    else if (column == Seal)
+        kind = PinPartKind::Seal;
+    else if (column == PlugPart)
+        kind = PinPartKind::Plug;
+    const Connector *c = m_document->model()->find<Connector>(m_connectorId);
+    if (!kind || !c || row < 0 || row >= int(c->pins.size()))
+        return {};
+    return m_document->partWarnings()->pinPartMessages(c->id, c->pins[size_t(row)].id, *kind);
 }
 
 void PinTableModel::setConnector(const QString &id)
@@ -114,6 +137,16 @@ QVariant PinTableModel::data(const QModelIndex &index, int role) const
         if (role == Qt::CheckStateRole)
             return pin.isCavityPlug ? Qt::Checked : Qt::Unchecked;
         return {};
+    }
+    if (role == Qt::DecorationRole || role == Qt::ToolTipRole || role == Qt::ForegroundRole) {
+        const QStringList warnings = partWarnings(index.row(), index.column());
+        if (warnings.isEmpty())
+            return {};
+        if (role == Qt::ToolTipRole)
+            return warnings.join(u'\n');
+        if (role == Qt::ForegroundRole)
+            return warningColor(QGuiApplication::palette());
+        return QApplication::style()->standardIcon(QStyle::SP_MessageBoxWarning);
     }
     if (role != Qt::DisplayRole && role != Qt::EditRole)
         return {};

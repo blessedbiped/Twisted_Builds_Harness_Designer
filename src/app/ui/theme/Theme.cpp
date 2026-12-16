@@ -65,6 +65,11 @@ QPalette lightPalette()
 
 } // namespace
 
+QColor warningColor(const QPalette &palette)
+{
+    return palette.color(QPalette::Base).lightness() < 128 ? QColor(0xff, 0x6b, 0x6b) : QColor(0xc6, 0x28, 0x28);
+}
+
 QPalette lightThemePalette()
 {
     return lightPalette();

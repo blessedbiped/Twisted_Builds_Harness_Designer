@@ -433,8 +433,10 @@ void MainWindow::createMenus()
     edit->addAction(tr("Parts &Library..."), this, &MainWindow::editLibrary);
     QAction *preferences = edit->addAction(tr("&Preferences..."), QKeySequence(Qt::CTRL | Qt::Key_Comma), this,
                                            [this] {
-                                               if (PreferencesDialog(this).exec() == QDialog::Accepted)
+                                               if (PreferencesDialog(this).exec() == QDialog::Accepted) {
                                                    m_autosave->setIntervalMinutes(preferences::autosaveMinutes());
+                                                   m_document->partWarnings()->refresh();
+                                               }
                                            });
     preferences->setMenuRole(QAction::PreferencesRole);
 
