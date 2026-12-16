@@ -1,6 +1,6 @@
 # `.tbh` file format
 
-Current schema version: **2**. The extension and entry names are defined in
+Current schema version: **5**. The extension and entry names are defined in
 `src/core/io/FileFormat.h`.
 
 A `.tbh` file is a zip container of UTF-8 JSON documents. JSON is written indented with object
@@ -301,6 +301,16 @@ more wires end on it.
   and `nodeB` and `n = (-(B - A).y, (B - A).x)` (B - A turned 90 degrees). Being relative
   to the ends, the curve follows when the nodes move. Absent = straight. `{ "x": 0.5,
   "y": 0 }` is also straight. It does not affect `lengthMm`.
+- `protectionLayers` (schema 5, optional, written only when not empty): more sleeving over the
+  segment's `sleevingId`, inside to outside:
+  `{ "id", "sleevingId", "lengthMm"?, "offsetMm"?, "fromNodeB"?, "underMm"?, "cutLengthMm"?,
+  "cutLengthReason"? }`. The layer covers `lengthMm` (absent: to the other end) starting
+  `offsetMm` (default 0) from `nodeA`, or from `nodeB` when `fromNodeB` is `true`. `underMm`
+  is a measured diameter under the layer for its fit check (absent: the bundle diameter).
+  `cutLengthMm` (with an optional `cutLengthReason`) is the length to cut before waste when it
+  is not the covered length. Ids are unique within the segment; unknown keys are kept.
+  Counted in the BOM sleeving totals by the same rule as the segment's sleeving
+  (`addOnSleeving`).
 - `notes` (optional): free text on the layout canvas: `{ "id", "text", "position" }`.
   `position` is the top left of the text; drawing only. Note ids are unique across
   `layout.json` and `schematic.json`.
@@ -434,27 +444,6 @@ the per-user library file (`library.json` in the app data folder).
   diameter range. Each is omitted when not specified.
 - Older readers ignore these keys; files using them are schema 3.
 
-## `bom.json`
-
-Only the rows the user adds by hand are stored; wire, sleeving and part lines are generated
-from the model every time.
-
-```json
-{
-  "extras": [
-    { "description": "Cloth tape, 19 mm", "id": "x1", "notes": "", "partNumber": "TAPE-19",
-      "quantity": 2.5, "unit": "roll" }
-  ]
-}
-```
-
-## Schema changes
-
-Bump `kSchemaVersion` and add a `migrate_vN_to_vN+1` step to `src/core/io/Migrations.cpp`
-for every change older readers cannot handle. Files with a newer schema than the build
-supports are refused, never silently downgraded.
-
-
 ### Boots (`bootParts`; v0.1.2)
 
 ```json
@@ -490,6 +479,27 @@ supports are refused, never silently downgraded.
   larger than its expanded diameter or smaller than its recovered one (2 % allowance), and
   when `connectors` is not empty and does not list the connector's housing.
 
+## `bom.json`
+
+Only the rows the user adds by hand are stored; wire, sleeving and part lines are generated
+from the model every time.
+
+```json
+{
+  "extras": [
+    { "description": "Cloth tape, 19 mm", "id": "x1", "notes": "", "partNumber": "TAPE-19",
+      "quantity": 2.5, "unit": "roll" }
+  ]
+}
+```
+
+## Schema changes
+
+Bump `kSchemaVersion` and add a `migrate_vN_to_vN+1` step to `src/core/io/Migrations.cpp`
+for every change older readers cannot handle. Files with a newer schema than the build
+supports are refused, never silently downgraded.
+
+
 ### History
 
 - **2**: free ends became entities in `freeEnds.json`. In schema 1 a wire end held the free
@@ -507,6 +517,9 @@ supports are refused, never silently downgraded.
 - **4** (v0.1.1): `cables.json` (twisted / shielded cables). Nothing to migrate; the bump
   keeps older versions, which would carry `cables.json` along unread, from editing its wires
   away. Wires no longer write `conductorKind`.
+- **5** (v0.1.2): `protectionLayers` on layout segments. Nothing to migrate; the bump keeps
+  older versions, which would keep the layers unread, from printing a BOM without their
+  sleeving and from dropping the library entries they use on save.
 
 ## Parts CSV import (Parts Library > Import Parts CSV...)
 

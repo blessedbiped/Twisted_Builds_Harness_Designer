@@ -107,6 +107,12 @@ run the `screenshots`/`screenshot` test functions in `tests/app`.
   side), M22759/16 and /32; existing libraries get new seed entries once
   (`libraryStore::withNewSeedEntries`, QSettings `library/seedEntriesOffered`,
   `seeded-before-0.1.2.json`).
+  Ported from the intuitivetuningllc fork (rewritten): pin leads on one side / reversed pin
+  order (`Connector::schematicPinSide/schematicReverseRows`), schematic wires routed around
+  connector boxes with lanes and Wire Style square/45/straight (`schematic/WireRouting.*`,
+  `Wire::schematicRouteStyle`), boot library (`BootPart`, Boots tab, `Connector::bootPartNumber`,
+  fit checks in `calc/PartFit`), protection layers on segments (`LayoutSegment::protectionLayers`,
+  `calc/Protection.*`, **schema 5**).
 - Still open (not in any finished milestone): UI for manual wire route overrides (`routeSegmentIds`), keyboard-only wire/segment drawing,
   translations for languages other than English.
 - User preferences: inches by default (mm/cm optional, set in Edit > Preferences); work on a

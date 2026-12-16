@@ -64,6 +64,15 @@ struct SleevingLine
     int pieces = 0; // segments covered, plus label covers
     double lengthMm = 0;
     double lengthWithWasteMm = 0; // lengthMm * (1 + wasteFactorSleevingPercent / 100)
+    // Protection layers cut to a length typed in by hand, in segment order.
+    struct ManualCut
+    {
+        QString segmentLabel;
+        double lengthMm = 0;
+        QString reason;
+        bool operator==(const ManualCut &) const = default;
+    };
+    std::vector<ManualCut> manualCuts;
 };
 
 enum class PartCategory { Connector, Backshell, Boot, Terminal, Seal, CavityPlug, Splice, Label, Tie };

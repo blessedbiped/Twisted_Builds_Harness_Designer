@@ -37,6 +37,8 @@
 #include <QTemporaryDir>
 #include <QApplication>
 #include <QMessageBox>
+#include <QPushButton>
+#include <QUndoStack>
 #include <QTabWidget>
 #include <QTest>
 #include <QTimer>
@@ -280,6 +282,81 @@ private slots:
         QCOMPARE(back.gauge.value, 20.0);
         document.undoStack()->push(new UpdateEntityCommand<LayoutSegment>(document.model(), seg, u"sleeve"_s));
         QVERIFY(!labelContaining(&panel, u"fits"_s).isEmpty());
+    }
+
+    void protectionLayersInSegmentPanel()
+    {
+        auto named = [](QWidget *parent, const QString &name) -> QWidget * {
+            for (QWidget *w : parent->findChildren<QWidget *>()) {
+                if (w->accessibleName() == name)
+                    return w;
+            }
+            return nullptr;
+        };
+        Document document;
+        document.model()->setUserLibrary(testLibrary());
+        document.model()->reset(typedSample());
+        Harness h = document.model()->harness();
+        h.info.units = Units::Millimeters;
+        document.model()->reset(h);
+        SegmentPanel panel(&document);
+        panel.resize(380, 900);
+        panel.show();
+        panel.setSegment(u"seg1"_s);
+        auto *list = qobject_cast<QListWidget *>(named(&panel, u"Protection layers"_s));
+        auto *sleeving = qobject_cast<QComboBox *>(named(&panel, u"Layer sleeving"_s));
+        auto *from = qobject_cast<QComboBox *>(named(&panel, u"Layer measured from"_s));
+        auto *length = qobject_cast<QLineEdit *>(named(&panel, u"Layer covered length"_s));
+        auto *cut = qobject_cast<QLineEdit *>(named(&panel, u"Layer cut length"_s));
+        auto *reason = qobject_cast<QLineEdit *>(named(&panel, u"Why the cut length differs"_s));
+        QVERIFY(list && sleeving && from && length && cut && reason);
+        QVERIFY(list->isHidden());
+
+        auto *add = [&]() -> QPushButton * {
+            for (QPushButton *b : panel.findChildren<QPushButton *>())
+                if (b->text() == u"Add Layer"_s)
+                    return b;
+            return nullptr;
+        }();
+        QVERIFY(add);
+        add->click();
+        const auto layers = [&] { return document.model()->find<LayoutSegment>(u"seg1"_s)->protectionLayers; };
+        QCOMPARE(layers().size(), size_t(1));
+        QCOMPARE(list->count(), 1);
+        sleeving->setCurrentIndex(sleeving->findData(u"pet-6"_s));
+        emit sleeving->activated(sleeving->currentIndex());
+        from->setCurrentIndex(1);
+        emit from->activated(1);
+        length->setText(u"120"_s);
+        emit length->editingFinished();
+        cut->setText(u"130"_s);
+        emit cut->editingFinished();
+        reason->setText(u"overlap at the branch"_s);
+        emit reason->editingFinished();
+        const ProtectionLayer layer = layers().front();
+        QCOMPARE(layer.sleevingId, u"pet-6"_s);
+        QVERIFY(layer.fromNodeB);
+        QCOMPARE(layer.lengthMm, std::optional(120.0));
+        QCOMPARE(layer.cutLengthMm, std::optional(130.0));
+        QCOMPARE(layer.cutLengthReason, u"overlap at the branch"_s);
+        // seg1's bundle is 3.8266 mm: PET 1/4 (6.4) fits over it.
+        QVERIFY(!labelContaining(&panel, u"Fits over 3.8"_s).isEmpty());
+        QVERIFY(!labelContaining(&panel, u"Cut length: 130"_s).isEmpty());
+        length->setText(u"long"_s); // not a length: kept as it was
+        emit length->editingFinished();
+        QCOMPARE(layers().front().lengthMm, std::optional(120.0));
+        QCOMPARE(length->text(), u"120"_s);
+
+        const QString out = qEnvironmentVariable("TBH_SCREENSHOT_DIR");
+        if (!out.isEmpty())
+            panel.grab().save(out + u"/segment-layers.png"_s);
+
+        // Each step undoes on its own, back to no layers.
+        QUndoStack *stack = document.undoStack();
+        for (int i = 0; i < 6; ++i)
+            stack->undo();
+        QVERIFY(layers().empty());
+        QVERIFY(list->isHidden());
     }
 
     void saveEmbedsUsedLibraryEntries()

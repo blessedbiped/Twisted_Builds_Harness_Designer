@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "calc/WireLength.h"
 
+#include "calc/Protection.h"
+
 #include "calc/Bundle.h"
 #include "calc/PartFit.h"
 #include "model/Queries.h"
@@ -462,17 +464,31 @@ std::vector<Problem> findProblems(const Harness &harness, const Library &library
         }
     }
     const auto usage = wiresBySegment(harness, graph);
+    const double margin = harness.settings.sleevingDiameterMarginPercent;
     for (const LayoutSegment &s : harness.layoutSegments) {
+        const QString name = s.label.isEmpty() ? Tr::tr("(unlabeled)") : s.label;
         const Sleeving *sleeving = library.sleeving(s.sleevingId);
-        if (!sleeving)
+        if (!sleeving && s.protectionLayers.empty())
             continue;
         const BundleDiameter bundle = bundleDiameter(harness, library, usage.value(s.id));
-        if (checkSleeving(*sleeving, bundle.diameterMm, harness.settings.sleevingDiameterMarginPercent)
-            == SleevingFit::TooSmall) {
-            const QString name = s.label.isEmpty() ? Tr::tr("(unlabeled)") : s.label;
+        if (sleeving && checkSleeving(*sleeving, bundle.diameterMm, margin) == SleevingFit::TooSmall) {
             add(Problem::Kind::SleevingTooSmall, s.id,
                                 Tr::tr("Sleeving %1 %2 on segment %3 is too small for its bundle.")
                                     .arg(sleeving->family, sleeving->sizeLabel, name));
+        }
+        for (size_t i = 0; i < s.protectionLayers.size(); ++i) {
+            const ProtectionLayer &layer = s.protectionLayers[i];
+            const Sleeving *over = library.sleeving(layer.sleevingId);
+            const QString what = over ? Tr::tr("Layer %1 (%2 %3)").arg(i + 1).arg(over->family, over->sizeLabel)
+                                      : Tr::tr("Layer %1").arg(i + 1);
+            if (s.lengthMm > 0 && !spanFits(protectionSpan(layer, s.lengthMm), s.lengthMm))
+                add(Problem::Kind::ProtectionOutsideSegment, s.id,
+                    Tr::tr("%1 on segment %2 does not fit within the segment's length.").arg(what, name));
+            if (over && checkProtectionLayer(layer, *over, bundle.diameterMm, margin) == SleevingFit::TooSmall)
+                add(Problem::Kind::SleevingTooSmall, s.id,
+                    layer.underMm ? Tr::tr("%1 on segment %2 is too small for the measured diameter under it.")
+                                        .arg(what, name)
+                                  : Tr::tr("%1 on segment %2 is too small for its bundle.").arg(what, name));
         }
     }
     return problems;

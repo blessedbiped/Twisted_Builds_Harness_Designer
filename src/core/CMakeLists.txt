@@ -13,6 +13,7 @@ add_library(tbh_core STATIC
     calc/Bundle.h calc/Bundle.cpp
     calc/Highlight.h calc/Highlight.cpp
     calc/PartFit.h calc/PartFit.cpp
+    calc/Protection.h calc/Protection.cpp
     calc/WireLength.h calc/WireLength.cpp
     io/FileFormat.h
     io/HarnessJson.h io/HarnessJson.cpp

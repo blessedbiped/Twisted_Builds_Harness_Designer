@@ -312,6 +312,13 @@ void LayoutScene::refreshCaptions()
         if (!s.label.isEmpty())
             details << s.label;
         QStringList tip{lengthText, tr("%n wire(s)", nullptr, int(wires.size()))};
+        QStringList layers;
+        for (const ProtectionLayer &layer : s.protectionLayers) {
+            if (const Sleeving *sleeving = library.sleeving(layer.sleevingId))
+                layers << sleeving->family + u' ' + sleeving->sizeLabel;
+        }
+        if (!layers.isEmpty())
+            tip << tr("Over the sleeving: %1").arg(layers.join(QStringLiteral(", ")));
         if (!wires.empty()) {
             const calc::BundleDiameter bundle = calc::bundleDiameter(h, library, wires);
             // "~" marks a diameter that uses estimated wire ODs.

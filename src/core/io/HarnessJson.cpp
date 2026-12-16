@@ -444,6 +444,26 @@ LayoutSegment readLayoutSegment(ObjectReader r)
     s.sleevingId = r.string("sleevingId");
     s.sleevingCoverage = r.enumValue("sleevingCoverage", kSleevingCoverages, SleevingCoverage::Full);
     s.addOnSleeving = r.boolean("addOnSleeving", false);
+    const QJsonArray layers = r.array("protectionLayers");
+    for (qsizetype i = 0; i < layers.size(); ++i) {
+        const QString context = indexed(r.context() + QStringLiteral(".protectionLayers"), i);
+        ObjectReader lr(requireObject(layers[i], context), context);
+        ProtectionLayer layer;
+        layer.id = lr.id();
+        layer.sleevingId = lr.string("sleevingId");
+        layer.lengthMm = lr.optionalNumber("lengthMm");
+        layer.offsetMm = lr.number("offsetMm", 0.0);
+        layer.fromNodeB = lr.boolean("fromNodeB", false);
+        layer.underMm = lr.optionalNumber("underMm");
+        layer.cutLengthMm = lr.optionalNumber("cutLengthMm");
+        layer.cutLengthReason = lr.string("cutLengthReason");
+        layer.extra = lr.extra();
+        for (const ProtectionLayer &other : s.protectionLayers) {
+            if (other.id == layer.id)
+                fail(Tr::tr("%1: duplicate protection layer id \"%2\".").arg(r.context(), layer.id));
+        }
+        s.protectionLayers.push_back(layer);
+    }
     if (const QJsonObject bend = r.object("bend"); !bend.isEmpty()) {
         ObjectReader b(bend, r.context() + QStringLiteral(".bend"));
         s.bend = QPointF(b.number("x", 0.0, true), b.number("y", 0.0, true));
@@ -879,6 +899,30 @@ QJsonObject writeLayoutSegment(const LayoutSegment &s)
         o[u"addOnSleeving"] = true;
     if (s.bend)
         o[u"bend"] = QJsonObject{{u"x"_s, s.bend->x()}, {u"y"_s, s.bend->y()}};
+    if (!s.protectionLayers.empty()) {
+        QJsonArray layers;
+        for (const ProtectionLayer &layer : s.protectionLayers) {
+            QJsonObject l = layer.extra;
+            l[u"id"] = layer.id;
+            l[u"sleevingId"] = layer.sleevingId;
+            if (layer.lengthMm)
+                l[u"lengthMm"] = *layer.lengthMm;
+            if (layer.offsetMm != 0)
+                l[u"offsetMm"] = layer.offsetMm;
+            if (layer.fromNodeB)
+                l[u"fromNodeB"] = true;
+            if (layer.underMm)
+                l[u"underMm"] = *layer.underMm;
+            if (layer.cutLengthMm)
+                l[u"cutLengthMm"] = *layer.cutLengthMm;
+            if (!layer.cutLengthReason.isEmpty())
+                l[u"cutLengthReason"] = layer.cutLengthReason;
+            layers.append(l);
+        }
+        o[u"protectionLayers"] = layers;
+    } else {
+        o.remove(u"protectionLayers");
+    }
     return o;
 }
 

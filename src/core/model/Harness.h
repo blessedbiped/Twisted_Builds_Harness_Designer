@@ -232,6 +232,28 @@ struct LayoutNode {
     bool operator==(const LayoutNode &) const = default;
 };
 
+// More sleeving over a segment's own sleeving (`sleevingId`), e.g. a heat shrink or braid
+// over part of a branch. Schema 5.
+struct ProtectionLayer {
+    QString id;
+    QString sleevingId; // library reference, empty = not chosen yet
+    // Covered length, measured from the segment's nodeA (nodeB with fromNodeB) after
+    // `offsetMm`. nullopt = to the other end.
+    std::optional<double> lengthMm;
+    double offsetMm = 0.0;
+    bool fromNodeB = false;
+    // Measured diameter of what it goes over (the bundle and the layers under it). nullopt =
+    // the bundle diameter is used for its fit check.
+    std::optional<double> underMm;
+    // Length to cut, before waste, when it differs from the covered length (e.g. heat shrink
+    // that shortens, or overlap at a breakout), with why. nullopt = the covered length.
+    std::optional<double> cutLengthMm;
+    QString cutLengthReason;
+    QJsonObject extra;
+
+    bool operator==(const ProtectionLayer &) const = default;
+};
+
 struct LayoutSegment {
     QString id;
     QString nodeA;
@@ -249,6 +271,9 @@ struct LayoutSegment {
     // a cut and splice into the factory harness), so the BOM counts it. Without this, such a
     // segment's sleeving is taken to be the factory harness's own and is left out.
     bool addOnSleeving = false;
+    // Extra sleeving over `sleevingId`, inside to outside. Counted in the BOM by the same
+    // rule as the segment's sleeving (see addOnSleeving).
+    std::vector<ProtectionLayer> protectionLayers;
 
     bool operator==(const LayoutSegment &) const = default;
 };

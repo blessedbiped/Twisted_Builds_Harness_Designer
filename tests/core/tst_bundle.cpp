@@ -2,6 +2,7 @@
 #include "SampleHarness.h"
 #include "calc/Bundle.h"
 #include "calc/Highlight.h"
+#include "calc/Protection.h"
 #include "io/HarnessJson.h"
 #include "model/Library.h"
 
@@ -183,6 +184,86 @@ private slots:
             return p.kind == Problem::Kind::SleevingTooSmall && p.itemId == u"seg1"_s;
         });
         QVERIFY(flagged);
+    }
+
+    void protectionLayers()
+    {
+        // Where a layer sits on a 1000 mm segment, from nodeA:
+        ProtectionLayer layer;
+        auto span = [&] { return protectionSpan(layer, 1000); };
+        QCOMPARE(span().startMm, 0.0); // whole segment
+        QCOMPARE(span().endMm, 1000.0);
+        layer.offsetMm = 100;
+        layer.lengthMm = 300; // 100 .. 400
+        QCOMPARE(span().startMm, 100.0);
+        QCOMPARE(span().endMm, 400.0);
+        layer.fromNodeB = true; // ends 100 from B at 900, starts 300 before: 600 .. 900
+        QCOMPARE(span().startMm, 600.0);
+        QCOMPARE(span().endMm, 900.0);
+        layer.lengthMm.reset(); // from 900 back to A
+        QCOMPARE(span().startMm, 0.0);
+        QCOMPARE(span().endMm, 900.0);
+        QVERIFY(spanFits(span(), 1000));
+        layer.fromNodeB = false;
+        layer.offsetMm = 900;
+        layer.lengthMm = 200; // 900 .. 1100: past the end (0.5 mm allowed)
+        QVERIFY(!spanFits(span(), 1000));
+        layer.lengthMm = 100.4; // 900 .. 1000.4
+        QVERIFY(spanFits(span(), 1000));
+        layer.lengthMm = 0;
+        QVERIFY(!spanFits(span(), 1000));
+        // Cut length: the covered length, or the one typed in.
+        layer.lengthMm = 250;
+        QCOMPARE(protectionCutLengthMm(layer, 1000), 250.0);
+        layer.cutLengthMm = 270;
+        QCOMPARE(protectionCutLengthMm(layer, 1000), 270.0);
+
+        // seg1 (300 mm) carries w1, w2, w4: D = sqrt((4 + 4 + 2.25) / 0.7) = 3.8266 mm, so a
+        // sleeve needs 3.8266 * 1.10 = 4.2093 mm inside.
+        Harness h = sampleWithTypes();
+        LayoutSegment &seg = h.layoutSegments[0];
+        QCOMPARE(seg.lengthMm, 300.0);
+        auto make = [](const QString &id, const QString &sleeving) {
+            ProtectionLayer l;
+            l.id = id;
+            l.sleevingId = sleeving;
+            return l;
+        };
+        ProtectionLayer fits = make(u"l1"_s, u"pet-6"_s); // 6.4 >= 4.2093
+        ProtectionLayer small = make(u"l2"_s, u"pet-3"_s); // 3.2 < 4.2093
+        small.fromNodeB = true;
+        small.lengthMm = 100;
+        ProtectionLayer outside = make(u"l3"_s, u"pet-9"_s); // 250 .. 350 on 300 mm
+        outside.offsetMm = 250;
+        outside.lengthMm = 100;
+        ProtectionLayer measured = make(u"l4"_s, u"pet-6"_s); // over 6.0 measured: needs 6.6 > 6.4
+        measured.underMm = 6.0;
+        seg.protectionLayers = {fits, small, outside, measured};
+        const Library lib = library();
+        QCOMPARE(checkProtectionLayer(fits, *lib.sleeving(u"pet-6"_s), 3.8266, 10), SleevingFit::Fits);
+        QCOMPARE(checkProtectionLayer(measured, *lib.sleeving(u"pet-6"_s), 3.8266, 10), SleevingFit::TooSmall);
+        QStringList messages;
+        for (const Problem &p : findProblems(h, lib)) {
+            if (p.itemId == u"seg1"_s)
+                messages << p.message;
+        }
+        const QString name = seg.label.isEmpty() ? u"(unlabeled)"_s : seg.label;
+        QCOMPARE(messages, (QStringList{
+                               u"Layer 2 (PET pet-3) on segment %1 is too small for its bundle."_s.arg(name),
+                               u"Layer 3 (PET pet-9) on segment %1 does not fit within the segment's length."_s.arg(name),
+                               u"Layer 4 (PET pet-6) on segment %1 is too small for the measured diameter under it."_s.arg(name)}));
+
+        // Their sleeving is embedded on save, and they round-trip.
+        const Library used = usedLibraryEntries(h, lib);
+        QCOMPARE(used.sleevings.size(), size_t(3)); // pet-6, pet-3, pet-9
+        h.layoutSegments[0].protectionLayers[1].cutLengthMm = 110;
+        h.layoutSegments[0].protectionLayers[1].cutLengthReason = u"overlap at the splice"_s;
+        h.layoutSegments[0].protectionLayers[0].extra[u"future"_s] = true;
+        QString error;
+        const auto back = io::deserializeHarness(io::serializeHarness(h), &error);
+        QVERIFY2(back, qPrintable(error));
+        QCOMPARE(back->layoutSegments[0].protectionLayers, h.layoutSegments[0].protectionLayers);
+        QVERIFY(back->layoutSegments[1].protectionLayers.empty());
     }
 
     void highlightFromConnector()

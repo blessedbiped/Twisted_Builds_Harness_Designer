@@ -12,6 +12,10 @@ class QLineEdit;
 class QListWidget;
 class QPushButton;
 
+namespace tbh {
+struct LayoutSegment;
+}
+
 namespace tbh::app {
 
 class CommitTextEdit;
@@ -45,12 +49,29 @@ private:
     QLabel *m_recommendation;
     QPushButton *m_useRecommended;
     QCheckBox *m_addOnSleeving; // shown on factory-only segments
+    // Protection layers: a list (inside to outside) and the selected layer's fields.
+    QListWidget *m_layers;
+    QWidget *m_layerForm;
+    QComboBox *m_layerSleeving;
+    QComboBox *m_layerFrom;
+    QLineEdit *m_layerOffset;
+    QLineEdit *m_layerLength;
+    QLineEdit *m_layerUnder;
+    QLineEdit *m_layerCut;
+    QLineEdit *m_layerReason;
+    QLabel *m_layerFit;
+    QPushButton *m_removeLayer;
     // Family the user picked (may differ from the assigned sleeving until a size is chosen).
     // nullopt: not picked, use the assigned sleeving's family or the first one; "": none.
     std::optional<QString> m_familyChoice;
     QString m_recommendedId;
 
     void assignSleeving(const QString &sleevingId);
+    void refreshLayers(const LayoutSegment &segment, double bundleMm);
+    void addLayer();
+    void removeLayer();
+    // Reads the selected layer's fields into the segment, as one undoable edit.
+    void commitLayer();
 };
 
 // One layout node: what it stands for (connector, splice, wire end, or a branch point).

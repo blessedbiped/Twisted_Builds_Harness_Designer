@@ -475,6 +475,25 @@ private slots:
         QVERIFY(!saved.at(u"wires.json"_s).contains("conductorKind"));
     }
 
+    // Schema 4 had no protection layers: a v4 file opens unchanged and saves as schema 5.
+    void schemaV4Opens()
+    {
+        const QString file = path(u"v4.tbh"_s);
+        QVERIFY(io::writeTbhFile(file, sampleHarness(), nullptr));
+        io::ZipEntries e = readRaw(file);
+        QJsonObject manifest = QJsonDocument::fromJson(e.at(u"manifest.json"_s)).object();
+        manifest[u"schemaVersion"] = 4;
+        e[u"manifest.json"_s] = toBytes(manifest);
+        writeRaw(file, e);
+        QString error;
+        const auto loaded = io::readTbhFile(file, &error);
+        QVERIFY2(loaded, qPrintable(error));
+        QCOMPARE(io::kSchemaVersion, 5);
+        QVERIFY(std::all_of(loaded->layoutSegments.begin(), loaded->layoutSegments.end(),
+                            [](const LayoutSegment &s) { return s.protectionLayers.empty(); }));
+        QVERIFY(!io::serializeHarness(*loaded).at(u"layout.json"_s).contains("protectionLayers"));
+    }
+
     // Schema 2 had no plug part number: a cavity plug's part number was typed in the seal
     // column. Opening such a file moves it to plugPartNumber; other pins keep their seals.
     // Schema 2 wires had no circuit id; they are numbered C001 upwards.

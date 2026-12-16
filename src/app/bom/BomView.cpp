@@ -272,7 +272,19 @@ void BomView::refresh()
         m_sleeving->setItem(r, 0, family);
         m_sleeving->setItem(r, 1, cell(s.known ? s.sizeLabel : tr("(not in library)")));
         m_sleeving->setItem(r, 2, cell(QString::number(s.pieces), true));
-        m_sleeving->setItem(r, 3, cell(formatLength(s.lengthMm, units), true));
+        auto *length = cell(formatLength(s.lengthMm, units), true);
+        if (!s.manualCuts.empty()) {
+            QStringList lines{tr("Includes lengths typed in by hand:")};
+            for (const bom::SleevingLine::ManualCut &cut : s.manualCuts) {
+                QString line = tr("%1: %2").arg(cut.segmentLabel.isEmpty() ? tr("(unlabeled)") : cut.segmentLabel,
+                                                formatLength(cut.lengthMm, units));
+                if (!cut.reason.isEmpty())
+                    line += tr(" (%1)").arg(cut.reason);
+                lines << line;
+            }
+            length->setToolTip(lines.join(u'\n'));
+        }
+        m_sleeving->setItem(r, 3, length);
         m_sleeving->setItem(r, 4, cell(formatLength(s.lengthWithWasteMm, units), true));
     }
 

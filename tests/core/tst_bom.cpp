@@ -103,6 +103,38 @@ private slots:
         QCOMPARE(bom.sleeving[2].lengthMm, 80.0);
     }
 
+    void protectionLayers()
+    {
+        // seg1 (300 mm, PET 1/4) gets two layers: shrink over the last 100 mm from its B end,
+        // and PET 1/4 cut to 320 mm by hand. A layer without sleeving adds nothing.
+        Harness h = bomSample();
+        LayoutSegment &seg = h.layoutSegments[0];
+        ProtectionLayer shrink;
+        shrink.id = u"l1"_s;
+        shrink.sleevingId = u"hs"_s;
+        shrink.fromNodeB = true;
+        shrink.lengthMm = 100;
+        ProtectionLayer braid;
+        braid.id = u"l2"_s;
+        braid.sleevingId = u"pet-6"_s;
+        braid.cutLengthMm = 320;
+        braid.cutLengthReason = u"overlap"_s;
+        ProtectionLayer unchosen;
+        unchosen.id = u"l3"_s;
+        seg.protectionLayers = {shrink, braid, unchosen};
+        const Bom bom = buildBom(h, bomLibrary());
+        QCOMPARE(bom.sleeving.size(), size_t(3));
+        QCOMPARE(bom.sleeving[0].pieces, 3);
+        QCOMPARE(bom.sleeving[0].lengthMm, 1070.0); // 300 + 450 + 320
+        QCOMPARE(bom.sleeving[0].manualCuts.size(), size_t(1));
+        QCOMPARE(bom.sleeving[0].manualCuts[0].lengthMm, 320.0);
+        QCOMPARE(bom.sleeving[0].manualCuts[0].reason, u"overlap"_s);
+        QCOMPARE(bom.sleeving[0].manualCuts[0].segmentLabel, seg.label);
+        QCOMPARE(bom.sleeving[1].pieces, 2);
+        QCOMPARE(bom.sleeving[1].lengthMm, 220.0); // 120 + 100
+        QVERIFY(bom.sleeving[1].manualCuts.empty());
+    }
+
     void parts()
     {
         const Bom bom = buildBom(bomSample(), bomLibrary());

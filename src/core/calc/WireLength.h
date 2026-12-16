@@ -169,7 +169,8 @@ struct Problem
         DuplicateCircuitId,
         PartMismatch,
         CableSplit,
-        CableWithoutDiameter
+        CableWithoutDiameter,
+        ProtectionOutsideSegment // itemId: the segment
     };
     Kind kind;
     QString itemId; // wire, segment, connector, free end or cable id

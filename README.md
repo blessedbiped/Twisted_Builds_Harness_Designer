@@ -39,6 +39,11 @@ scope and roadmap.
   from the parts CSV). Pick a boot in a connector's Properties: it is counted in the BOM,
   printed on the pinout, and checked against the connector's housing and the bundle of its
   wires.
+- **Extra sleeving layers:** a segment's Properties take more sleeving over its own
+  (heat shrink over braid, a short chafe sleeve at one end), each over the whole segment or
+  a length from either end, with a fit check and an optional hand-entered cut length and
+  reason. Counted in the BOM. Files with layers use schema 5 (older versions do not open
+  them).
 - **Panels remember how you left them:** the Project, Properties and Problems panels open
   as they were when the application last closed. *Edit > Preferences > Always show the
   Project, Properties and Problems panels at startup* brings them all back on every start.

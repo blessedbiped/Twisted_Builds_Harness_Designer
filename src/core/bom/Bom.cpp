@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "bom/Bom.h"
 
+#include "calc/Protection.h"
 #include "calc/WireLength.h"
 #include "model/Queries.h"
 
@@ -225,8 +226,15 @@ Bom buildBom(const Harness &harness, const Library &library)
     // the user, so they always count.
     const calc::FactoryParts factory = calc::factoryOnlyParts(harness, calc::wiresBySegment(harness, graph));
     for (const LayoutSegment &s : harness.layoutSegments) {
-        if (!factory.segmentIds.contains(s.id) || s.addOnSleeving)
-            addSleeving(s.sleevingId, s.lengthMm);
+        if (factory.segmentIds.contains(s.id) && !s.addOnSleeving)
+            continue;
+        addSleeving(s.sleevingId, s.lengthMm);
+        for (const ProtectionLayer &layer : s.protectionLayers) {
+            addSleeving(layer.sleevingId, calc::protectionCutLengthMm(layer, s.lengthMm));
+            if (layer.cutLengthMm && !layer.sleevingId.isEmpty())
+                bom.sleeving[sleevingIndex.at(layer.sleevingId)].manualCuts.push_back(
+                    {s.label, *layer.cutLengthMm, layer.cutLengthReason.trimmed()});
+        }
     }
     for (const LayoutAccessory &a : harness.accessories) {
         if (a.kind == AccessoryKind::Label)

@@ -3,6 +3,7 @@
 
 #include "Document.h"
 #include "calc/Bundle.h"
+#include "calc/Protection.h"
 #include "calc/WireLength.h"
 #include "commands/EntityCommands.h"
 #include "model/Queries.h"
@@ -44,6 +45,17 @@ SegmentPanel::SegmentPanel(Document *document, QWidget *parent)
     , m_recommendation(new QLabel(this))
     , m_useRecommended(new QPushButton(tr("Use"), this))
     , m_addOnSleeving(new QCheckBox(tr("&Added in this build (count in BOM)"), this))
+    , m_layers(new QListWidget(this))
+    , m_layerForm(new QWidget(this))
+    , m_layerSleeving(new QComboBox(m_layerForm))
+    , m_layerFrom(new QComboBox(m_layerForm))
+    , m_layerOffset(new QLineEdit(m_layerForm))
+    , m_layerLength(new QLineEdit(m_layerForm))
+    , m_layerUnder(new QLineEdit(m_layerForm))
+    , m_layerCut(new QLineEdit(m_layerForm))
+    , m_layerReason(new QLineEdit(m_layerForm))
+    , m_layerFit(new QLabel(m_layerForm))
+    , m_removeLayer(new QPushButton(tr("Remove Layer"), this))
 {
     m_length->setPlaceholderText(tr("enter the branch length"));
     m_length->setToolTip(tr("Measured branch length. The drawing is not to scale; this value is used "
@@ -84,9 +96,60 @@ SegmentPanel::SegmentPanel(Document *document, QWidget *parent)
                                    "build adds it, e.g. over a cut and splice into the factory harness."));
     sleevingForm->addRow(m_addOnSleeving);
 
+    // Protection layers over the sleeving.
+    auto *layers = new QGroupBox(tr("Extra Layers"), this);
+    layers->setToolTip(tr("More sleeving over this segment's sleeving, e.g. heat shrink or braid over part "
+                          "of the branch. Listed inside to outside; each is counted in the BOM."));
+    m_layers->setAccessibleName(tr("Protection layers"));
+    m_layers->setMaximumHeight(90);
+    m_layerSleeving->setAccessibleName(tr("Layer sleeving"));
+    m_layerFrom->setAccessibleName(tr("Layer measured from"));
+    m_layerOffset->setAccessibleName(tr("Layer gap from the end"));
+    m_layerLength->setAccessibleName(tr("Layer covered length"));
+    m_layerUnder->setAccessibleName(tr("Measured diameter under the layer"));
+    m_layerCut->setAccessibleName(tr("Layer cut length"));
+    m_layerReason->setAccessibleName(tr("Why the cut length differs"));
+    m_layerOffset->setPlaceholderText(tr("0"));
+    m_layerLength->setPlaceholderText(tr("to the other end"));
+    m_layerUnder->setPlaceholderText(tr("the bundle"));
+    m_layerCut->setPlaceholderText(tr("the covered length"));
+    m_layerReason->setPlaceholderText(tr("e.g. shrinks 5 % in length"));
+    m_layerOffset->setToolTip(tr("Gap between that end of the segment and the start of the layer."));
+    m_layerUnder->setToolTip(tr("Diameter over the layers under this one, measured. Empty: the fit is "
+                                "checked against the wire bundle only, so allow for the layers under it."));
+    m_layerCut->setToolTip(tr("Length to cut, before waste, when it is not the covered length."));
+    m_layerFit->setWordWrap(true);
+    auto *layerForm = new QFormLayout(m_layerForm);
+    layerForm->setContentsMargins(0, 0, 0, 0);
+    layerForm->addRow(tr("Sleeving:"), m_layerSleeving);
+    layerForm->addRow(tr("From:"), m_layerFrom);
+    layerForm->addRow(tr("Gap:"), m_layerOffset);
+    layerForm->addRow(tr("Covers:"), m_layerLength);
+    layerForm->addRow(tr("Under Ø:"), m_layerUnder);
+    layerForm->addRow(tr("Cut length:"), m_layerCut);
+    layerForm->addRow(tr("Reason:"), m_layerReason);
+    layerForm->addRow(m_layerFit);
+    auto *addLayer = new QPushButton(tr("Add Layer"), this);
+    auto *layerButtons = new QHBoxLayout;
+    layerButtons->addWidget(addLayer);
+    layerButtons->addWidget(m_removeLayer);
+    layerButtons->addStretch();
+    auto *layersLayout = new QVBoxLayout(layers);
+    layersLayout->addWidget(m_layers);
+    layersLayout->addLayout(layerButtons);
+    layersLayout->addWidget(m_layerForm);
+    connect(addLayer, &QPushButton::clicked, this, &SegmentPanel::addLayer);
+    connect(m_removeLayer, &QPushButton::clicked, this, &SegmentPanel::removeLayer);
+    connect(m_layers, &QListWidget::currentRowChanged, this, [this] { refresh(); });
+    connect(m_layerSleeving, &QComboBox::activated, this, &SegmentPanel::commitLayer);
+    connect(m_layerFrom, &QComboBox::activated, this, &SegmentPanel::commitLayer);
+    for (QLineEdit *edit : {m_layerOffset, m_layerLength, m_layerUnder, m_layerCut, m_layerReason})
+        connect(edit, &QLineEdit::editingFinished, this, &SegmentPanel::commitLayer);
+
     auto *layout = new QVBoxLayout(this);
     layout->addLayout(form);
     layout->addWidget(sleeving);
+    layout->addWidget(layers);
     layout->addWidget(m_wireCount);
     layout->addWidget(m_wires, 1);
 
@@ -254,6 +317,176 @@ void SegmentPanel::refresh()
         }
     }
     m_useRecommended->setEnabled(!m_recommendedId.isEmpty() && m_recommendedId != s->sleevingId);
+    refreshLayers(*s, bundle.diameterMm);
+}
+
+namespace {
+
+// "J1", "splice S1", "branch point": what is at a segment's end.
+QString nodeName(const Harness &h, const QString &nodeId)
+{
+    const auto node = std::find_if(h.layoutNodes.begin(), h.layoutNodes.end(),
+                                   [&](const LayoutNode &n) { return n.id == nodeId; });
+    if (node == h.layoutNodes.end())
+        return {};
+    for (const Connector &c : h.connectors) {
+        if (c.id == node->refId)
+            return c.label;
+    }
+    for (const Splice &s : h.splices) {
+        if (s.id == node->refId)
+            return s.label.isEmpty() ? SegmentPanel::tr("splice") : SegmentPanel::tr("splice %1").arg(s.label);
+    }
+    for (const FreeEnd &f : h.freeEnds) {
+        if (f.id == node->refId)
+            return describeFreeEnd(f);
+    }
+    return SegmentPanel::tr("branch point");
+}
+
+} // namespace
+
+void SegmentPanel::refreshLayers(const LayoutSegment &segment, double bundleMm)
+{
+    const Harness &h = m_document->model()->harness();
+    const Library &library = m_document->model()->library();
+    const Units units = h.info.units;
+    const int selected = m_layers->currentRow();
+    const QSignalBlocker b1(m_layers), b2(m_layerSleeving), b3(m_layerFrom), b4(m_layerOffset), b5(m_layerLength),
+        b6(m_layerUnder), b7(m_layerCut), b8(m_layerReason);
+    m_layers->clear();
+    for (size_t i = 0; i < segment.protectionLayers.size(); ++i) {
+        const ProtectionLayer &layer = segment.protectionLayers[i];
+        const Sleeving *sleeving = library.sleeving(layer.sleevingId);
+        const calc::CoveredSpan span = calc::protectionSpan(layer, segment.lengthMm);
+        QString text = tr("%1. %2").arg(i + 1).arg(sleeving ? sleeving->family + u' ' + sleeving->sizeLabel
+                                                            : tr("(choose sleeving)"));
+        if (layer.lengthMm || layer.offsetMm != 0)
+            text += tr(", %1 from %2").arg(formatLength(std::max(0.0, span.lengthMm()), units),
+                                           layer.fromNodeB ? tr("end B") : tr("end A"));
+        m_layers->addItem(text);
+    }
+    const int count = int(segment.protectionLayers.size());
+    m_layers->setVisible(count > 0);
+    m_layers->setCurrentRow(count == 0 ? -1 : std::clamp(selected, 0, count - 1));
+    const int row = m_layers->currentRow();
+    m_layerForm->setVisible(row >= 0);
+    m_removeLayer->setEnabled(row >= 0);
+    if (row < 0)
+        return;
+    const ProtectionLayer &layer = segment.protectionLayers[size_t(row)];
+
+    m_layerSleeving->clear();
+    m_layerSleeving->addItem(tr("Choose sleeving"), QString());
+    for (const Sleeving &entry : library.sleevings) {
+        QString text = tr("%1 %2").arg(entry.family, entry.sizeLabel);
+        if (entry.approximate)
+            text += tr(" - approx.");
+        m_layerSleeving->addItem(text, entry.id);
+    }
+    m_layerSleeving->setCurrentIndex(std::max(0, m_layerSleeving->findData(layer.sleevingId)));
+    m_layerFrom->clear();
+    m_layerFrom->addItem(tr("End A (%1)").arg(nodeName(h, segment.nodeA)), false);
+    m_layerFrom->addItem(tr("End B (%1)").arg(nodeName(h, segment.nodeB)), true);
+    m_layerFrom->setCurrentIndex(layer.fromNodeB ? 1 : 0);
+    auto lengthText = [&](std::optional<double> mm) { return mm ? formatLength(*mm, units, false) : QString(); };
+    m_layerOffset->setText(layer.offsetMm != 0 ? formatLength(layer.offsetMm, units, false) : QString());
+    m_layerLength->setText(lengthText(layer.lengthMm));
+    m_layerUnder->setText(lengthText(layer.underMm));
+    m_layerCut->setText(lengthText(layer.cutLengthMm));
+    m_layerReason->setText(layer.cutLengthReason);
+
+    QStringList notes;
+    const calc::CoveredSpan span = calc::protectionSpan(layer, segment.lengthMm);
+    if (segment.lengthMm > 0 && !calc::spanFits(span, segment.lengthMm))
+        notes << tr("It does not fit within the segment's length.");
+    if (const Sleeving *sleeving = library.sleeving(layer.sleevingId)) {
+        const double under = layer.underMm.value_or(bundleMm);
+        switch (calc::checkProtectionLayer(layer, *sleeving, bundleMm, h.settings.sleevingDiameterMarginPercent)) {
+        case calc::SleevingFit::Fits:
+            notes << tr("Fits over %1.").arg(formatLength(under, units));
+            break;
+        case calc::SleevingFit::TooSmall:
+            notes << tr("Too small to go over %1.").arg(formatLength(under, units));
+            break;
+        case calc::SleevingFit::ShrinkTooLoose:
+            notes << tr("Goes over %1 but will not shrink tight on it.").arg(formatLength(under, units));
+            break;
+        }
+        if (!layer.underMm && row > 0)
+            notes << tr("Checked against the bundle only: enter the measured diameter under it to "
+                        "allow for the layers beneath.");
+    }
+    notes << tr("Cut length: %1.").arg(formatLength(calc::protectionCutLengthMm(layer, segment.lengthMm), units));
+    m_layerFit->setText(notes.join(u' '));
+}
+
+void SegmentPanel::addLayer()
+{
+    HarnessModel *model = m_document->model();
+    const LayoutSegment *current = model->find<LayoutSegment>(m_id);
+    if (!current)
+        return;
+    LayoutSegment updated = *current;
+    ProtectionLayer layer;
+    layer.id = newId();
+    updated.protectionLayers.push_back(layer);
+    m_document->undoStack()->push(new UpdateEntityCommand<LayoutSegment>(model, updated, tr("Add protection layer")));
+    m_layers->setCurrentRow(m_layers->count() - 1);
+    refresh();
+    m_layerSleeving->setFocus();
+}
+
+void SegmentPanel::removeLayer()
+{
+    HarnessModel *model = m_document->model();
+    const LayoutSegment *current = model->find<LayoutSegment>(m_id);
+    const int row = m_layers->currentRow();
+    if (!current || row < 0 || row >= int(current->protectionLayers.size()))
+        return;
+    LayoutSegment updated = *current;
+    updated.protectionLayers.erase(updated.protectionLayers.begin() + row);
+    m_document->undoStack()->push(
+        new UpdateEntityCommand<LayoutSegment>(model, updated, tr("Remove protection layer")));
+}
+
+void SegmentPanel::commitLayer()
+{
+    HarnessModel *model = m_document->model();
+    const LayoutSegment *current = model->find<LayoutSegment>(m_id);
+    const int row = m_layers->currentRow();
+    if (!current || row < 0 || row >= int(current->protectionLayers.size()))
+        return;
+    const Units units = model->harness().info.units;
+    LayoutSegment updated = *current;
+    ProtectionLayer &layer = updated.protectionLayers[size_t(row)];
+    // Empty: nullopt. A length that does not parse (or is negative) keeps the old value.
+    auto readLength = [&](QLineEdit *edit, std::optional<double> &value) {
+        const QString text = edit->text().trimmed();
+        const QString shown = value ? formatLength(*value, units, false) : QString();
+        if (text == shown)
+            return;
+        if (text.isEmpty()) {
+            value.reset();
+            return;
+        }
+        if (const auto mm = parseLength(text, units); mm && *mm >= 0)
+            value = *mm;
+    };
+    layer.sleevingId = m_layerSleeving->currentData().toString();
+    layer.fromNodeB = m_layerFrom->currentData().toBool();
+    std::optional<double> offset = layer.offsetMm != 0 ? std::optional(layer.offsetMm) : std::nullopt;
+    readLength(m_layerOffset, offset);
+    layer.offsetMm = offset.value_or(0.0);
+    readLength(m_layerLength, layer.lengthMm);
+    readLength(m_layerUnder, layer.underMm);
+    readLength(m_layerCut, layer.cutLengthMm);
+    layer.cutLengthReason = m_layerReason->text().trimmed();
+    if (updated != *current)
+        m_document->undoStack()->push(
+            new UpdateEntityCommand<LayoutSegment>(model, updated, tr("Edit protection layer")));
+    else
+        refresh(); // put back text that did not parse
 }
 
 void SegmentPanel::commit()
