@@ -30,6 +30,10 @@ scope and roadmap.
 - **Pins on one side:** right-click a connector > **Schematic Pins** to draw its pin leads
   on the left or right side only (every wire then leaves from that side), or to list its pins
   in reverse order (last pin at the top). The default stays leads on both sides.
+- **Wires go around connectors** on the schematic instead of through them, side by side
+  in their own lanes; a dashed red line marks a wire with no clear way past. Right-click a
+  wire > **Wire Style** for rounded square corners (the default), 45-degree corners or
+  straight wires.
 - **Panels remember how you left them:** the Project, Properties and Problems panels open
   as they were when the application last closed. *Edit > Preferences > Always show the
   Project, Properties and Problems panels at startup* brings them all back on every start.

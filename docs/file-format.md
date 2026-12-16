@@ -181,6 +181,10 @@ Loading fails with a message if:
   `left` | `right`, the lead of the splice or free end at that end the wire leaves from on
   the schematic (the item's own left/right). `auto`: a splice wire meets the dot, a free end
   wire the lead facing the wire's other end. Ignored on pin ends.
+- `schematicRouteStyle` (v0.1.2, optional, `square` | `45` | `direct`, default `square`,
+  written only when not `square`): how the wire is drawn on the schematic: horizontal and
+  vertical legs with rounded corners, the same with 45-degree corners, or straight between
+  its leads. Any style goes around connector boxes in its way. Additive (no schema bump).
 
 ## `cables.json`
 

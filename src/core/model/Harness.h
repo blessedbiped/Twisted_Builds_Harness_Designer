@@ -48,6 +48,10 @@ enum class WireLead { Auto, Left, Right };
 // Which side of a connector's box the pin leads are drawn on in the schematic. Both: a wire
 // attaches on the side facing its other end.
 enum class PinSide { Both, Left, Right };
+// How a wire is drawn on the schematic: Square (horizontal and vertical legs with rounded
+// corners), Angle45 (the same legs with 45-degree corners) or Direct (straight between its
+// leads). Every style goes around connector boxes in its way.
+enum class SchematicRouteStyle { Square, Angle45, Direct };
 // Drawn on a splice or free end on the schematic only, so a ground or supply point stands out
 // at a glance. The part itself (layout, BOM) does not change.
 enum class SchematicSymbol { None, Ground, ChassisGround, Power };
@@ -155,6 +159,7 @@ struct Wire {
     bool factory = false; // already exists (factory harness): drawn dimmed, not cut or counted
     WireLead leadA = WireLead::Auto; // splice/free end lead each end uses; ignored on pins
     WireLead leadB = WireLead::Auto;
+    SchematicRouteStyle schematicRouteStyle = SchematicRouteStyle::Square; // schematic drawing only
     QJsonObject extra;
 
     bool operator==(const Wire &) const = default;

@@ -72,6 +72,9 @@ constexpr EnumName<SchematicSymbol> kSchematicSymbols[] = {{SchematicSymbol::Non
 constexpr EnumName<CableSource> kCableSources[] = {{CableSource::Built, "built"}, {CableSource::Bought, "bought"}};
 constexpr EnumName<WireLead> kWireLeads[] = {
     {WireLead::Auto, "auto"}, {WireLead::Left, "left"}, {WireLead::Right, "right"}};
+constexpr EnumName<SchematicRouteStyle> kRouteStyles[] = {{SchematicRouteStyle::Square, "square"},
+                                                           {SchematicRouteStyle::Angle45, "45"},
+                                                           {SchematicRouteStyle::Direct, "direct"}};
 constexpr EnumName<PinSide> kPinSides[] = {
     {PinSide::Both, "both"}, {PinSide::Left, "left"}, {PinSide::Right, "right"}};
 constexpr EnumName<LayoutNodeType> kLayoutNodeTypes[] = {{LayoutNodeType::Connector, "connector"},
@@ -344,6 +347,7 @@ Wire readWire(ObjectReader r)
     w.factory = r.boolean("factory", false);
     w.leadA = r.enumValue("leadA", kWireLeads, WireLead::Auto);
     w.leadB = r.enumValue("leadB", kWireLeads, WireLead::Auto);
+    w.schematicRouteStyle = r.enumValue("schematicRouteStyle", kRouteStyles, SchematicRouteStyle::Square);
     const QJsonArray route = r.array("routeSegmentIds");
     for (qsizetype i = 0; i < route.size(); ++i) {
         if (!route[i].isString())
@@ -748,6 +752,10 @@ QJsonObject writeWire(const Wire &w)
         o[u"factory"] = true;
     else
         o.remove(u"factory");
+    if (w.schematicRouteStyle != SchematicRouteStyle::Square)
+        o[u"schematicRouteStyle"] = enumToString(kRouteStyles, w.schematicRouteStyle);
+    else
+        o.remove(u"schematicRouteStyle");
     for (auto [key, lead] : {std::pair{u"leadA"_s, w.leadA}, std::pair{u"leadB"_s, w.leadB}}) {
         if (lead == WireLead::Auto)
             o.remove(key);

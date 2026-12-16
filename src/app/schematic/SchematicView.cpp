@@ -1474,6 +1474,7 @@ void SchematicView::contextMenuEvent(QContextMenuEvent *event)
     if (item && item->type() == WireItemType) {
         const QString wireId = static_cast<WireItem *>(item)->id();
         menu.addAction(tr("Cut Wire Here"), this, [this, wireId, scenePos] { askAndCutWire(wireId, scenePos); });
+        addWireStyleActions(menu.addMenu(tr("Wire Style")), wireId);
         menu.addSeparator();
     }
     if (s.wires.size() >= 2) {
@@ -1526,6 +1527,45 @@ void SchematicView::addPinLayoutActions(QMenu *menu, const QString &connectorId)
     });
     reverse->setCheckable(true);
     reverse->setChecked(connector->schematicReverseRows);
+}
+
+void SchematicView::addWireStyleActions(QMenu *menu, const QString &clickedWireId)
+{
+    const Wire *clicked = m_document->model()->find<Wire>(clickedWireId);
+    if (!clicked)
+        return;
+    auto *group = new QActionGroup(menu);
+    const std::pair<SchematicRouteStyle, QString> choices[] = {
+        {SchematicRouteStyle::Square, tr("&Square, Rounded Corners")},
+        {SchematicRouteStyle::Angle45, tr("&45-Degree Corners")},
+        {SchematicRouteStyle::Direct, tr("S&traight")}};
+    for (const auto &[style, label] : choices) {
+        QAction *action = menu->addAction(label, this, [this, clickedWireId, style] {
+            setWireRouteStyle(clickedWireId, style);
+        });
+        action->setCheckable(true);
+        action->setChecked(clicked->schematicRouteStyle == style);
+        group->addAction(action);
+    }
+}
+
+void SchematicView::setWireRouteStyle(const QString &clickedWireId, SchematicRouteStyle style)
+{
+    // The selected wires, or just the clicked one when it is not among them.
+    HarnessModel *model = m_document->model();
+    QSet<QString> ids = m_selection ? m_selection->selection().wires : QSet<QString>{};
+    if (!ids.contains(clickedWireId))
+        ids = {clickedWireId};
+    std::vector<Wire> changed;
+    for (const QString &id : ids) {
+        if (const Wire *wire = model->find<Wire>(id); wire && wire->schematicRouteStyle != style) {
+            Wire updated = *wire;
+            updated.schematicRouteStyle = style;
+            changed.push_back(std::move(updated));
+        }
+    }
+    if (auto command = updateWires(model, changed, tr("Change wire style")))
+        m_document->undoStack()->push(command.release());
 }
 
 void SchematicView::setConnectorPinLayout(const QString &connectorId, std::optional<PinSide> side,

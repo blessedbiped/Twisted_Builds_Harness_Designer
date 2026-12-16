@@ -3,6 +3,7 @@
 
 #include "model/Queries.h"
 #include "schematic/SchematicScene.h"
+#include "schematic/WireRouting.h"
 #include "ui/CanvasView.h"
 #include "ui/Twist.h"
 #include "ui/WireColors.h"
@@ -816,6 +817,7 @@ void WireItem::setWire(const Wire &wire)
 namespace {
 
 constexpr qreal kRouteStub = 16; // straight run out of each anchor before the route turns
+constexpr qreal kChamfer = 10;   // corner cut of a 45-degree wire, along each leg
 
 QPointF stubEnd(const Anchor &anchor)
 {
@@ -862,15 +864,40 @@ QPainterPath WireItem::routePath(const Anchor &a, const Anchor &b, std::optional
     return roundedPath({a.point, pa, QPointF(midX, pa.y()), QPointF(midX, pb.y()), pb, b.point}, kCornerRadius);
 }
 
-void WireItem::setRoute(const Anchor &a, const Anchor &b, std::optional<qreal> runX)
+void WireItem::setRoute(const Anchor &a, const Anchor &b, std::optional<qreal> runX,
+                        const std::vector<QRectF> &obstacles)
 {
     m_a = a;
     m_b = b;
     m_runX = runX;
+    m_obstacles = obstacles;
     m_tag.clear();
     m_tagRect = {};
     prepareGeometryChange();
-    m_path = routePath(a, b, runX);
+    const SchematicRouteStyle style = m_wire.schematicRouteStyle;
+    const SchematicRoute route = routeSchematicWire(a.point, stubEnd(a), stubEnd(b), b.point, style, runX, obstacles);
+    m_detoured = route.detoured;
+    m_blocked = route.blocked;
+    m_detourUp = false;
+    for (const QPointF &point : route.points) {
+        if (std::abs(point.y() - a.point.y()) > 1e-6) {
+            m_detourUp = point.y() < a.point.y();
+            break;
+        }
+    }
+    if (style == SchematicRouteStyle::Angle45)
+        m_path = chamferedPath(route.points, kChamfer);
+    else if (style == SchematicRouteStyle::Direct && !route.detoured)
+        m_path = chamferedPath(route.points, 0);
+    else
+        m_path = roundedPath(route.points, kCornerRadius);
+    // Rounding can cut a corner into a box the legs only touch; then the corners stay sharp.
+    if (!m_blocked && pathCrossesRects(m_path, obstacles))
+        m_path = chamferedPath(route.points, 0);
+    setToolTip(m_blocked ? QCoreApplication::translate("tbh::app::WireItem",
+                                                       "No clear route around the connectors: move them apart "
+                                                       "or change which side their pin leads are on.")
+                         : QString());
     updateShape();
 }
 
@@ -895,6 +922,9 @@ void WireItem::setOffSheet(const Anchor &a, const QString &tag)
     m_a = a;
     m_b = {};
     m_runX.reset();
+    m_detoured = false;
+    m_blocked = false;
+    setToolTip({});
     m_tag = tag;
     const int direction = a.direction == 0 ? 1 : a.direction;
     const QPointF leadEnd = a.point + QPointF(direction * kOffSheetLead, 0);
@@ -953,7 +983,21 @@ void WireItem::updateShape()
 void WireItem::setRunX(qreal x)
 {
     if (!isOffSheet())
-        setRoute(m_a, m_b, x);
+        setRoute(m_a, m_b, x, m_obstacles);
+}
+
+QRectF WireItem::usualRouteRect() const
+{
+    if (isOffSheet())
+        return {};
+    const QPointF outA = stubEnd(m_a);
+    const QPointF outB = stubEnd(m_b);
+    const qreal run = runX();
+    const qreal left = std::min({m_a.point.x(), m_b.point.x(), outA.x(), outB.x(), run});
+    const qreal right = std::max({m_a.point.x(), m_b.point.x(), outA.x(), outB.x(), run});
+    const qreal top = std::min(m_a.point.y(), m_b.point.y());
+    const qreal bottom = std::max(m_a.point.y(), m_b.point.y());
+    return QRectF(QPointF(left, top), QPointF(right, bottom)).adjusted(-1, -1, 1, 1);
 }
 
 qreal WireItem::runX() const
@@ -965,7 +1009,8 @@ std::optional<qreal> WireItem::runDistance(const QPointF &scenePos) const
 {
     const qreal top = std::min(m_a.point.y(), m_b.point.y());
     const qreal bottom = std::max(m_a.point.y(), m_b.point.y());
-    if (isOffSheet() || m_leadsOnly > 0 || bottom - top < 1e-6 || scenePos.y() < top || scenePos.y() > bottom)
+    if (isOffSheet() || m_leadsOnly > 0 || m_detoured || m_wire.schematicRouteStyle == SchematicRouteStyle::Direct
+        || bottom - top < 1e-6 || scenePos.y() < top || scenePos.y() > bottom)
         return std::nullopt;
     return std::abs(scenePos.x() - runX());
 }
@@ -1027,6 +1072,11 @@ void WireItem::paint(QPainter *painter, const QStyleOptionGraphicsItem *, QWidge
         painter->drawPath(m_path);
     }
     painter->restore();
+    if (m_blocked) {
+        // No clear route: a dashed warning over the wire (hover for the reason).
+        painter->setPen(QPen(warningColor(pal), 1.5, Qt::DashLine, Qt::FlatCap));
+        painter->drawPath(m_path);
+    }
     if (isSelected()) {
         // Grab handles on the ends: dragging one moves that end to another pin or lead.
         painter->setRenderHint(QPainter::Antialiasing);
@@ -1126,7 +1176,8 @@ QString CableItem::text() const
     return QCoreApplication::translate("tbh::app::CableItem", "CBL");
 }
 
-void CableItem::follow(const std::vector<const WireItem *> &conductors, const std::vector<const WireItem *> &others)
+void CableItem::follow(const std::vector<const WireItem *> &conductors, const std::vector<const WireItem *> &others,
+                       const std::vector<QRectF> &obstacles)
 {
     std::vector<const WireItem *> shown;
     for (const WireItem *w : conductors) {
@@ -1158,7 +1209,12 @@ void CableItem::follow(const std::vector<const WireItem *> &conductors, const st
             ends.emplace_back(near, far);
         }
     }
-    if (!together) {
+    // A conductor that had to go around a connector box has no single run to follow.
+    together = together && std::none_of(shown.begin(), shown.end(), [](const WireItem *w) {
+        return w->isDetoured() || w->isBlocked();
+    });
+    const auto drawTags = [&] {
+        m_bundle.reset();
         for (const WireItem *w : shown) {
             for (const Anchor &end : {w->anchorA(), w->anchorB()}) {
                 const int direction = end.direction == 0 ? 1 : end.direction;
@@ -1167,6 +1223,9 @@ void CableItem::follow(const std::vector<const WireItem *> &conductors, const st
         }
         prepareGeometryChange();
         updateShape();
+    };
+    if (!together) {
+        drawTags();
         return;
     }
 
@@ -1263,6 +1322,14 @@ void CableItem::follow(const std::vector<const WireItem *> &conductors, const st
     bundle.path = WireItem::roundedPath(
         {startA, gatheredA, QPointF(run, startA.y()), QPointF(run, startB.y()), gatheredB, startB},
         WireItem::kCornerRadius);
+    // The bundle is wider than a wire: where it would run over a connector box, tag the ends.
+    std::vector<QRectF> keepOut;
+    for (const QRectF &rect : obstacles)
+        keepOut.push_back(rect.adjusted(-bundle.radius, -bundle.radius, bundle.radius, bundle.radius));
+    if (pathCrossesRects(bundle.path, keepOut)) {
+        drawTags();
+        return;
+    }
 
     // Strands: each leaves its lead, gathers into the bundle and twists (or, untwisted, runs
     // side by side) along it, a whole number of turns, then spreads out to its lead at end B.

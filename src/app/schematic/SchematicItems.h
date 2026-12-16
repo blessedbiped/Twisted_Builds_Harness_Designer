@@ -215,7 +215,10 @@ private:
 
 // A wire drawn as an orthogonal route between two anchors: out of each end, then along one
 // vertical run. The run sits halfway between the ends unless the user dragged it
-// (the wire's schematic placement). Striped wires get a dashed stripe-color pen over the
+// (the wire's schematic placement). Corners are rounded or cut at 45 degrees, or the wire
+// goes straight between its leads (the wire's schematicRouteStyle). A route that would
+// cross a connector box goes around it instead; with no way around, the usual route is
+// drawn with a dashed warning over it. Striped wires get a dashed stripe-color pen over the
 // base-color pen.
 class WireItem : public QGraphicsItem
 {
@@ -229,8 +232,20 @@ public:
     const Wire &wire() const { return m_wire; }
     QString id() const { return m_wire.id; }
     void setWire(const Wire &wire);
-    // `runX`: scene x of the vertical run; empty = halfway between the ends.
-    void setRoute(const Anchor &a, const Anchor &b, std::optional<qreal> runX = {});
+    // `runX`: scene x of the vertical run; empty = halfway between the ends. `obstacles`:
+    // scene rects (connector boxes) the route keeps out of.
+    void setRoute(const Anchor &a, const Anchor &b, std::optional<qreal> runX = {},
+                  const std::vector<QRectF> &obstacles = {});
+    // The route went around a connector box (no single vertical run to drag).
+    bool isDetoured() const { return m_detoured; }
+    // No route clear of the connector boxes was found.
+    bool isBlocked() const { return m_blocked; }
+    // A detoured route first turns upward (over what is in its way) rather than down.
+    bool detourGoesUp() const { return m_detourUp; }
+    // Scene rect the wire's usual route (out of both ends and along its run) lies in: a box
+    // there makes it go around; a box that leaves a detoured wire's rect may let it go
+    // straight again.
+    QRectF usualRouteRect() const;
     // Moves the vertical run, keeping the anchors (live preview while dragging).
     void setRunX(qreal x);
     // Scene x of the vertical run as drawn.
@@ -280,6 +295,10 @@ private:
     Anchor m_a;
     Anchor m_b;
     std::optional<qreal> m_runX;
+    std::vector<QRectF> m_obstacles;
+    bool m_detoured = false;
+    bool m_blocked = false;
+    bool m_detourUp = false;
     QPainterPath m_path;
     QPainterPath m_shape;
     QString m_tag;
@@ -334,7 +353,10 @@ public:
     // Lays the cable out over the conductors' wire items as drawn. Hidden and off-sheet
     // wires are left out; with none left the item has nothing to draw. The bundle keeps off
     // the lines of `others` (wires drawn whole, not in this cable) where it can.
-    void follow(const std::vector<const WireItem *> &conductors, const std::vector<const WireItem *> &others = {});
+    // Where a conductor went around a connector box, or the bundle would run over one of
+    // `obstacles` (scene rects), the ends are tagged instead.
+    void follow(const std::vector<const WireItem *> &conductors, const std::vector<const WireItem *> &others = {},
+                const std::vector<QRectF> &obstacles = {});
     const std::optional<Bundle> &bundle() const { return m_bundle; }
     const std::vector<QPointF> &tags() const { return m_tags; }
 

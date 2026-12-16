@@ -78,6 +78,9 @@ public:
     void addPinLayoutActions(QMenu *menu, const QString &connectorId);
     void setConnectorPinLayout(const QString &connectorId, std::optional<PinSide> side,
                                std::optional<bool> reversed);
+    // "Wire Style" menu of a wire; a choice applies to every selected wire.
+    void addWireStyleActions(QMenu *menu, const QString &clickedWireId);
+    void setWireRouteStyle(const QString &clickedWireId, SchematicRouteStyle style);
     // Also shows the selected connectors, splices, free ends and wires on another sheet: the
     // same items (one in the layout and BOM), not copies. Wires need both ends there.
     void showSelectionOnSheet(const QString &sheetId);

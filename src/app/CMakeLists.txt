@@ -21,6 +21,7 @@ add_library(tbh_app_lib STATIC
     schematic/SchematicScene.h schematic/SchematicScene.cpp
     schematic/SchematicView.h schematic/SchematicView.cpp
     schematic/SheetTabBar.h schematic/SheetTabBar.cpp
+    schematic/WireRouting.h schematic/WireRouting.cpp
     ui/CanvasView.h ui/CanvasView.cpp
     ui/NoteItem.h ui/NoteItem.cpp
     ui/ConnectorEdits.h ui/ConnectorEdits.cpp

@@ -14,6 +14,7 @@
 #include "model/Fragment.h"
 #include "schematic/SchematicScene.h"
 #include "schematic/SchematicView.h"
+#include "schematic/WireRouting.h"
 #include "ui/ConnectorEdits.h"
 #include "ui/MainWindow.h"
 #include "ui/Twist.h"
@@ -1829,6 +1830,105 @@ private slots:
         QCOMPARE(doc.model()->find<Connector>(id)->schematicPinSide, PinSide::Both);
     }
 
+    void routesGoAroundObstacles()
+    {
+        // From end a (0, 0) out to (16, 0), to end b (200, 100) via (184, 100). The usual
+        // route turns down a run at x = 100, through the box (80, 20)-(120, 80).
+        const QRectF box(QPointF(80, 20), QPointF(120, 80));
+        const QPointF a(0, 0), outA(16, 0), outB(184, 100), b(200, 100);
+        const SchematicRoute free = routeSchematicWire(a, outA, outB, b, SchematicRouteStyle::Square, {}, {});
+        QCOMPARE(free.points, (std::vector<QPointF>{a, outA, {100, 0}, {100, 100}, outB, b}));
+        QVERIFY(!free.detoured && !free.blocked);
+
+        // Around the box: any shortest way is 168 across and 100 down from (16, 0) to
+        // (184, 100), and with turns costing extra it turns once, above or below the box.
+        // With the straight ends merged into the legs that is 4 points, and
+        // 16 + 168 + 100 + 16 = 300 long.
+        const SchematicRoute around = routeSchematicWire(a, outA, outB, b, SchematicRouteStyle::Square, {}, {box});
+        QVERIFY(around.detoured && !around.blocked);
+        QCOMPARE(around.points.size(), size_t(4));
+        qreal length = 0;
+        for (size_t i = 1; i < around.points.size(); ++i) {
+            length += QLineF(around.points[i - 1], around.points[i]).length();
+            QVERIFY(!segmentCrossesRect(around.points[i - 1], around.points[i], box));
+        }
+        QCOMPARE(length, 300.0);
+        // Above: (0,0) (184,0) (184,100) (200,100); below: (0,0) (16,0) (16,100) (200,100).
+        QVERIFY(around.points[1] == QPointF(184, 0) || around.points[2] == QPointF(16, 100));
+
+        // A dragged run clear of the box is kept: run at x = 150 misses it.
+        const SchematicRoute dragged = routeSchematicWire(a, outA, outB, b, SchematicRouteStyle::Square, 150, {box});
+        QVERIFY(!dragged.detoured);
+        QCOMPARE(dragged.points[2], QPointF(150, 0));
+
+        // Straight: from (16, 0) to (184, 100) the line passes x = 100 at y = 50, inside the
+        // box, so it goes around too; with the box elsewhere it is 4 points.
+        QVERIFY(routeSchematicWire(a, outA, outB, b, SchematicRouteStyle::Direct, {}, {box}).detoured);
+        QCOMPARE(routeSchematicWire(a, outA, outB, b, SchematicRouteStyle::Direct, {}, {}).points,
+                 (std::vector<QPointF>{a, outA, outB, b}));
+
+        // An end inside a box: no way out, the usual route is drawn and flagged.
+        const SchematicRoute blocked = routeSchematicWire(a, outA, outB, b, SchematicRouteStyle::Square, {},
+                                                          {QRectF(QPointF(10, -10), QPointF(30, 10))});
+        QVERIFY(blocked.blocked);
+        QCOMPARE(blocked.points.size(), size_t(6));
+
+        // Along an edge is not through: the top edge y = 20 of the box.
+        QVERIFY(!segmentCrossesRect({0, 20}, {200, 20}, box));
+        QVERIFY(segmentCrossesRect({0, 50}, {200, 50}, box));
+
+        // 45-degree corners: (0,0) -> (100,0) -> (100,100) cut by 10 on each leg is
+        // 90 + sqrt(10^2 + 10^2) + 90 = 194.142 long.
+        const QPainterPath cut = chamferedPath({{0, 0}, {100, 0}, {100, 100}}, 10);
+        QCOMPARE(cut.elementCount(), 4);
+        QCOMPARE(QPointF(cut.elementAt(1)), QPointF(90, 0));
+        QCOMPARE(QPointF(cut.elementAt(2)), QPointF(100, 10));
+        QVERIFY(std::abs(cut.length() - 194.142) < 0.001);
+    }
+
+    void wiresDetourAroundConnectorsInTheirWay()
+    {
+        // J1 at (0, 0) and J3 at (800, 0), one pin each: pin 1's leads meet at y = 46 + 10 =
+        // 56, from x = 314 (J1's right lead tip) to 786 (J3's left lead tip). J2 sits between
+        // at (400, 0): box x 400-700, y 0-66, kept out with a margin of 6.
+        Fixture f;
+        Harness h;
+        for (const auto &[label, x] : {std::pair{u"J1"_s, 0.0}, {u"J2"_s, 400.0}, {u"J3"_s, 800.0}}) {
+            Connector c = makeConnector(label, 1);
+            c.id = label;
+            h.schematic.placements[c.id] = SchematicPlacement{QPointF(x, 0), false, 0, {}, {}};
+            h.connectors.push_back(c);
+        }
+        Wire w;
+        w.id = u"w"_s;
+        w.endA = PinRef{u"J1"_s, h.connectors[0].pins[0].id};
+        w.endB = PinRef{u"J3"_s, h.connectors[2].pins[0].id};
+        h.wires.push_back(w);
+        f.reset(h);
+        WireItem *wire = f.scene()->wireItem(u"w"_s);
+        QVERIFY(wire->isDetoured());
+        QVERIFY(!wire->isBlocked());
+        // Drawn above J2 (y = -6) or below it (y = 72): even its 10 wide hit area stays off
+        // the box itself (x 400-700, y 0-66).
+        QVERIFY(!wire->shape().intersects(QRectF(QPointF(400, 0), QPointF(700, 66))));
+        QVERIFY(!wire->runDistance(QPointF(550, 56))); // no single run to drag
+
+        // Moving J2 out of the way gives the plain straight route back.
+        SchematicPlacement moved = h.schematic.placements[u"J2"_s];
+        moved.position = QPointF(400, 400);
+        f.document.undoStack()->push(new SetPlacementsCommand(f.model(), {{u"J2"_s, moved}}, {}));
+        QVERIFY(!wire->isDetoured());
+        // And moving it back makes the wire go around again (it is not one of J2's wires).
+        f.document.undoStack()->undo();
+        QVERIFY(wire->isDetoured());
+
+        // Wire styles are undoable and saved.
+        f.view.setWireRouteStyle(u"w"_s, SchematicRouteStyle::Angle45);
+        QCOMPARE(f.model()->find<Wire>(u"w"_s)->schematicRouteStyle, SchematicRouteStyle::Angle45);
+        f.document.undoStack()->undo();
+        QCOMPARE(f.model()->find<Wire>(u"w"_s)->schematicRouteStyle, SchematicRouteStyle::Square);
+    }
+
     // Section 10 performance sanity budget (documented in docs/PROJECT_PLAN.md and
     // README): with a 999-pin connector and 500 striped wires, building the scene must
     // take < 1500 ms and one full-view render < 1000 ms, even in a debug build.
@@ -1865,6 +1965,56 @@ private slots:
         QVERIFY2(buildMs < 1500, qPrintable(QString::number(buildMs)));
         QVERIFY2(renderMs < 1000, qPrintable(QString::number(renderMs)));
         QVERIFY2(zoomedOutMs < 1000, qPrintable(QString::number(zoomedOutMs)));
+    }
+
+    // Wires that must go around connectors: a 7 x 7 grid of 8-pin connectors, each pin wired
+    // to the connector three columns and three rows on, so most routes cross other boxes.
+    // Building the scene and dragging a connector across the middle stay within budget, even
+    // in a debug build (about 100 ms a step there; about 13 ms in a release build).
+    void detourPerformance()
+    {
+        Harness h;
+        constexpr int kSide = 7;
+        for (int row = 0; row < kSide; ++row) {
+            for (int column = 0; column < kSide; ++column) {
+                Connector c = makeConnector(u"J%1"_s.arg(row * kSide + column), 8);
+                h.schematic.placements[c.id] =
+                    SchematicPlacement{QPointF(column * 450, row * 260), false, 0, {}, {}};
+                h.connectors.push_back(c);
+            }
+        }
+        for (int i = 0; i < kSide * kSide; ++i) {
+            const Connector &from = h.connectors[size_t(i)];
+            const Connector &to = h.connectors[size_t(((i / kSide + 3) % kSide) * kSide + (i % kSide + 3) % kSide)];
+            for (int pin = 0; pin < 4; ++pin) {
+                Wire w;
+                w.id = newId();
+                w.endA = PinRef{from.id, from.pins[size_t(pin)].id};
+                w.endB = PinRef{to.id, to.pins[size_t(pin + 4)].id};
+                h.wires.push_back(w);
+            }
+        }
+        Document document;
+        SelectionModel selection(document.model());
+        QElapsedTimer timer;
+        timer.start();
+        document.model()->reset(h);
+        SchematicView view(&document, &selection);
+        const qint64 buildMs = timer.elapsed();
+        int detoured = 0;
+        for (const Wire &w : h.wires)
+            detoured += view.schematicScene()->wireItem(w.id)->isDetoured() ? 1 : 0;
+        // Drag the middle connector across five positions, as a mouse drag would.
+        ConnectorItem *middle = view.schematicScene()->connectorItem(h.connectors[24].id);
+        timer.restart();
+        for (int step = 1; step <= 5; ++step)
+            middle->setPos(middle->pos() + QPointF(37, 23));
+        const qint64 dragMs = timer.elapsed();
+        qInfo("%d of %d wires detoured; build %lld ms, 5 drag steps %lld ms", detoured, int(h.wires.size()),
+              buildMs, dragMs);
+        QVERIFY(detoured > 0);
+        QVERIFY2(buildMs < 1500, qPrintable(QString::number(buildMs)));
+        QVERIFY2(dragMs < 1500, qPrintable(QString::number(dragMs)));
     }
 
     void partWarningMarks()
@@ -1985,6 +2135,37 @@ private slots:
         f.view.centerOn(QPointF(350, 120));
         f.view.scale(2, 2);
         f.view.grab().save(imageDir() + u"/schematic-free-ends.png"_s);
+
+        // Routing: J1 (leads on the right) wired past J2 to J3 (leads on the left, pins
+        // reversed): square, 45-degree and straight wires going around J2.
+        Harness routes;
+        for (const auto &[label, at] : {std::pair{u"J1"_s, QPointF(0, 0)}, {u"J2"_s, QPointF(420, 30)},
+                                        {u"J3"_s, QPointF(840, 0)}}) {
+            Connector c = makeConnector(label, 4);
+            c.id = label;
+            routes.schematic.placements[c.id] = SchematicPlacement{at, false, 0, {}, {}};
+            routes.connectors.push_back(c);
+        }
+        routes.connectors[0].schematicPinSide = PinSide::Right;
+        routes.connectors[2].schematicPinSide = PinSide::Left;
+        routes.connectors[2].schematicReverseRows = true;
+        const SchematicRouteStyle styles[] = {SchematicRouteStyle::Square, SchematicRouteStyle::Angle45,
+                                              SchematicRouteStyle::Direct, SchematicRouteStyle::Square};
+        const char *colors[] = {"RED", "BLU", "GRN", "YEL"};
+        for (int i = 0; i < 4; ++i) {
+            Wire w;
+            w.id = newId();
+            w.endA = PinRef{u"J1"_s, routes.connectors[0].pins[size_t(i)].id};
+            w.endB = PinRef{u"J3"_s, routes.connectors[2].pins[size_t(i)].id};
+            w.baseColor = QString::fromLatin1(colors[i]);
+            w.gauge = {20, GaugeSystem::Awg};
+            w.schematicRouteStyle = styles[i];
+            routes.wires.push_back(w);
+        }
+        f.reset(routes);
+        f.view.resize(1400, 600);
+        f.view.zoomToFit();
+        f.view.grab().save(imageDir() + u"/schematic-routes.png"_s);
 
         // Ground, chassis ground and power symbols, an outline around J1, and a selected
         // wire with its end handles.

@@ -122,6 +122,13 @@ private:
     void unindexWire(const QString &wireId);
     void updateWiresOf(const QString &key);
     void routeWire(const QString &wireId); // updateWire() without its cables
+    // Connector boxes on this sheet that wires keep out of (scene rects, with a margin; boxes
+    // other than `ownConnectors` with `extraMargin` more).
+    std::vector<QRectF> wireObstacles(const QStringList &ownConnectors = {}, qreal extraMargin = 0) const;
+    void recordObstacles(); // remembers every connector's box as wires are routed around it
+    // After connector `id` moved, changed size, appeared or went away: re-routes its wires and
+    // the other wires that may now cross its box or have a shorter way past where it was.
+    void rerouteAround(const QString &connectorId);
     static QStringList endKeys(const Wire &wire);
 
     void applyPartWarnings();
@@ -140,6 +147,7 @@ private:
     void applyHighlight();
 
     QHash<QString, ConnectorItem *> m_connectors;
+    QHash<QString, QRectF> m_obstacleRects; // per connector: its box as wires were last routed around it
     QHash<QString, SpliceItem *> m_splices;
     QHash<QString, WireItem *> m_wires;
     QHash<QString, FreeEndItem *> m_freeEnds;

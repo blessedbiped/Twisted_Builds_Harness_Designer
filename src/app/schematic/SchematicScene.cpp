@@ -58,6 +58,27 @@ PlacedItem *SchematicScene::placedItem(const QString &key) const
     return m_freeEnds.value(key);
 }
 
+namespace {
+
+// Room kept between a wire and a connector box: less than the pin leads (14), whose tips
+// the wires start from.
+constexpr qreal kObstacleMargin = 6;
+
+// Detoured wires keep a little further from boxes other than their own ends, one lane per
+// pin (kLaneCount lanes kLaneStep apart), so wires going around a box side by side do not
+// lie on one line.
+constexpr qreal kLaneStep = 4;
+constexpr int kLaneCount = 6;
+
+QRectF obstacleRect(const ConnectorItem *item, qreal margin = kObstacleMargin)
+{
+    if (!item || !item->isVisible())
+        return {};
+    return item->mapRectToScene(item->bodyRect()).adjusted(-margin, -margin, margin, margin);
+}
+
+} // namespace
+
 void SchematicScene::rebuild()
 {
     m_building = true;
@@ -91,6 +112,7 @@ void SchematicScene::rebuild()
     for (const Cable &c : h.cables)
         addCable(c);
     m_building = false;
+    recordObstacles();
     for (const Wire &w : h.wires)
         updateWire(w.id);
     for (const Cable &c : h.cables)
@@ -146,6 +168,7 @@ void SchematicScene::applySheet()
     std::for_each(m_freeEnds.cbegin(), m_freeEnds.cend(), apply);
     for (NoteItem *note : std::as_const(m_notes))
         applyNoteSheet(note);
+    recordObstacles();
     for (const Wire &w : m_model->harness().wires)
         updateWire(w.id);
 }
@@ -316,7 +339,7 @@ void SchematicScene::updateCable(const QString &cableId)
         if (!m_cablesByWire.contains(it.key(), cableId))
             others.push_back(it.value());
     }
-    item->follow(conductors, others);
+    item->follow(conductors, others, wireObstacles());
     // A cable draws its bundled conductors itself past their leads.
     for (const QString &id : item->cable().wireIds) {
         if (WireItem *wire = m_wires.value(id))
@@ -496,8 +519,26 @@ void SchematicScene::routeWire(const QString &wireId)
         item->setVisible(true);
         // A dragged route is kept per sheet, like item positions.
         const std::optional<QPointF> route = h.schematic.positionOn(wireId, m_sheet);
-        item->setRoute(endAnchor(*wire, false), endAnchor(*wire, true),
-                       route ? std::optional(route->x()) : std::nullopt);
+        const Anchor a = endAnchor(*wire, false);
+        const Anchor b = endAnchor(*wire, true);
+        const std::optional<qreal> runX = route ? std::optional(route->x()) : std::nullopt;
+        item->setRoute(a, b, runX, wireObstacles());
+        const auto *pinA = std::get_if<PinRef>(&wire->endA);
+        const ConnectorItem *connectorA = pinA ? m_connectors.value(pinA->connectorId) : nullptr;
+        if (!item->isDetoured() || !connectorA)
+            return;
+        // Its lane: going over a box the top pin takes the outer lane, going under it the
+        // bottom pin, so neighbouring wires do not cross on the way round.
+        const int row = connectorA->visualIndex(connectorA->rowOfPin(pinA->pinId));
+        const int lane = (item->detourGoesUp() ? connectorA->rowCount() - 1 - row : row) % kLaneCount;
+        if (row < 0 || lane == 0)
+            return;
+        QStringList own{pinA->connectorId};
+        if (const auto *pinB = std::get_if<PinRef>(&wire->endB))
+            own << pinB->connectorId;
+        item->setRoute(a, b, runX, wireObstacles(own, lane * kLaneStep));
+        if (item->isBlocked()) // no room for the lane: back on the closest line
+            item->setRoute(a, b, runX, wireObstacles());
         return;
     }
     const bool aHere = sheets.sheets.empty() && sheets.tagSheetA == m_sheet;
@@ -511,6 +552,58 @@ void SchematicScene::routeWire(const QString &wireId)
     }
 }
 
+
+void SchematicScene::recordObstacles()
+{
+    m_obstacleRects.clear();
+    for (auto it = m_connectors.cbegin(); it != m_connectors.cend(); ++it) {
+        if (const QRectF rect = obstacleRect(it.value()); !rect.isNull())
+            m_obstacleRects.insert(it.key(), rect);
+    }
+}
+
+std::vector<QRectF> SchematicScene::wireObstacles(const QStringList &ownConnectors, qreal extraMargin) const
+{
+    std::vector<QRectF> rects;
+    rects.reserve(size_t(m_connectors.size()));
+    for (auto it = m_connectors.cbegin(); it != m_connectors.cend(); ++it) {
+        const bool own = ownConnectors.contains(it.key());
+        const QRectF rect = obstacleRect(it.value(), kObstacleMargin + (own ? 0 : extraMargin));
+        if (!rect.isNull())
+            rects.push_back(rect);
+    }
+    return rects;
+}
+
+void SchematicScene::rerouteAround(const QString &connectorId)
+{
+    if (m_building)
+        return;
+    const QRectF before = m_obstacleRects.value(connectorId);
+    const QRectF now = obstacleRect(m_connectors.value(connectorId));
+    if (now.isNull())
+        m_obstacleRects.remove(connectorId);
+    else
+        m_obstacleRects.insert(connectorId, now);
+    const QStringList own = m_wiresByItem.values(connectorId);
+    bool any = false;
+    for (auto it = m_wires.cbegin(); it != m_wires.cend(); ++it) {
+        WireItem *wire = it.value();
+        if (own.contains(it.key()) || !wire->isVisible() || wire->isOffSheet())
+            continue;
+        // Only wires the box was or is now near: their drawn route or their usual one.
+        const QRectF near = wire->sceneBoundingRect().united(wire->usualRouteRect());
+        if ((!now.isNull() && near.intersects(now)) || (!before.isNull() && near.intersects(before))) {
+            routeWire(it.key());
+            any = true;
+        }
+    }
+    for (const QString &wireId : own)
+        routeWire(wireId);
+    if (any || !own.isEmpty())
+        updateCables();
+}
+
 void SchematicScene::updateWiresOf(const QString &key)
 {
     const QList<QString> wires = m_wiresByItem.values(key);
@@ -520,7 +613,11 @@ void SchematicScene::updateWiresOf(const QString &key)
 
 void SchematicScene::itemMoved(PlacedItem *item)
 {
-    if (!m_building)
+    if (m_building)
+        return;
+    if (dynamic_cast<ConnectorItem *>(item))
+        rerouteAround(item->placementKey());
+    else
         updateWiresOf(item->placementKey());
 }
 
@@ -537,7 +634,7 @@ void SchematicScene::onAdded(EntityKind kind, const QString &id)
         break;
     case EntityKind::Connector:
         addConnector(*m_model->find<Connector>(id));
-        updateWiresOf(id);
+        rerouteAround(id);
         break;
     case EntityKind::Splice:
         addSplice(*m_model->find<Splice>(id));
@@ -575,7 +672,7 @@ void SchematicScene::onChanged(EntityKind kind, const QString &id)
     case EntityKind::Connector:
         if (auto *item = m_connectors.value(id)) {
             item->setConnector(*m_model->find<Connector>(id));
-            updateWiresOf(id);
+            rerouteAround(id);
         }
         break;
     case EntityKind::Splice:
@@ -633,6 +730,7 @@ void SchematicScene::onRemoved(EntityKind kind, const QString &id)
         break;
     case EntityKind::Connector:
         delete m_connectors.take(id);
+        rerouteAround(id);
         break;
     case EntityKind::Splice:
         delete m_splices.take(id);
@@ -655,7 +753,10 @@ void SchematicScene::onPlacementChanged(const QString &key)
 {
     if (PlacedItem *item = placedItem(key)) {
         applyPlacement(item);
-        updateWiresOf(key);
+        if (dynamic_cast<ConnectorItem *>(item))
+            rerouteAround(key); // moved, collapsed or resized: its box changed
+        else
+            updateWiresOf(key);
     } else if (m_wires.contains(key)) {
         updateWire(key); // a dragged wire route
     } else if (const QString suffix = Schematic::wireSheetKey({}); key.endsWith(suffix)) {
