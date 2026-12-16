@@ -17,6 +17,7 @@
 #include <QToolButton>
 #include <QAbstractItemView>
 #include <QClipboard>
+#include <QFile>
 #include <QCompleter>
 #include <QGuiApplication>
 #include <QLabel>
@@ -523,6 +524,57 @@ private slots:
         preferences::setCheckParts(true);
         doc.partWarnings()->refresh();
         QVERIFY(!model.data(p1Terminal, Qt::DecorationRole).isNull());
+    }
+
+    void seedEntriesReachOlderLibraries()
+    {
+        // A seed with two entries from before v0.1.2 (wire type seed-txl since v0.1.0,
+        // housing DT04-2P since v0.1.1) and two new ones (seed-new, NEW-1).
+        Library seed;
+        seed.wireTypes = {WireType{u"seed-txl"_s, u"TXL"_s, {}, true, {}},
+                          WireType{u"seed-new"_s, u"New"_s, {}, true, {}}};
+        ConnectorPart dt;
+        dt.partNumber = u"DT04-2P"_s;
+        ConnectorPart fresh;
+        fresh.partNumber = u"NEW-1"_s;
+        seed.connectorParts = {dt, fresh};
+        // The user's library: their own wire type only (they deleted seed-txl and DT04-2P).
+        Library mine;
+        mine.wireTypes = {WireType{u"mine"_s, u"Mine"_s, {}, false, {}}};
+        auto has = [](const Library &lib, const QString &key) {
+            return libraryStore::seedEntryKeys(lib).contains(key);
+        };
+
+        // v0.1.1 user (connector parts were added then): only the two new entries arrive.
+        QSettings().setValue(u"library/connectorPartsSeeded"_s, true);
+        Library got = libraryStore::withNewSeedEntries(mine, seed);
+        QVERIFY(has(got, u"wireType:mine"_s));
+        QVERIFY(has(got, u"wireType:seed-new"_s));
+        QVERIFY(has(got, u"connector:NEW-1"_s));
+        QVERIFY(!has(got, u"wireType:seed-txl"_s));
+        QVERIFY(!has(got, u"connector:DT04-2P"_s));
+        // Saved, and nothing comes back once the user deletes the new entries too.
+        QString warning;
+        QCOMPARE(libraryStore::loadUserLibrary(&warning).wireTypes.size(), got.wireTypes.size());
+        QCOMPARE(libraryStore::withNewSeedEntries(mine, seed), mine);
+
+        // v0.1.0 user: the v0.1.1 housing arrives as well, but not the v0.1.0 wire type.
+        QSettings().clear();
+        got = libraryStore::withNewSeedEntries(mine, seed);
+        QVERIFY(has(got, u"connector:DT04-2P"_s));
+        QVERIFY(has(got, u"connector:NEW-1"_s));
+        QVERIFY(!has(got, u"wireType:seed-txl"_s));
+
+        // The user's own entry with a seed part number is kept as theirs.
+        QSettings().clear();
+        QSettings().setValue(u"library/connectorPartsSeeded"_s, true);
+        Library edited = mine;
+        ConnectorPart myNew = fresh;
+        myNew.description = u"checked against the drawing"_s;
+        edited.connectorParts = {myNew};
+        got = libraryStore::withNewSeedEntries(edited, seed);
+        QCOMPARE(got.connectorPart(u"NEW-1"_s)->description, u"checked against the drawing"_s);
+        QFile::remove(libraryStore::userLibraryPath());
     }
 
     void defaultUnitsPreference()

@@ -11,9 +11,18 @@ QString userLibraryPath();
 Library defaultLibrary();
 // The user's library; the seed library if there is none yet. If the file exists but cannot
 // be read, returns the seed library and explains why in `warning` (the file is left alone).
-// A library saved before connector parts existed (v0.1.0) gets the seed connector parts it
-// lacks, once: they are saved to the file, and not added again after the user deletes them.
+// An existing library gets the seed entries added since it was last loaded
+// (withNewSeedEntries()).
 Library loadUserLibrary(QString *warning);
 bool saveUserLibrary(const Library &library, QString *error);
+
+// "wireType:<id>", "sleeving:<id>", "connector:<part number>", "terminal:" / "seal:" /
+// "plug:<part number>" for each entry of `library`.
+QStringList seedEntryKeys(const Library &library);
+// `library` plus the entries of `seed` it has never been offered (remembered in QSettings;
+// before v0.1.2 by the version that added them), saved to the user library file. Entries
+// the user deleted are not offered again; where the user has an entry with the same id or
+// part number, theirs is kept.
+Library withNewSeedEntries(const Library &library, const Library &seed);
 
 } // namespace tbh::app::libraryStore

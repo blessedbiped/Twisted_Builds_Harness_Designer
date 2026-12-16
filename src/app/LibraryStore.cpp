@@ -7,11 +7,17 @@
 #include <QCoreApplication>
 #include <QDir>
 #include <QFile>
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QJsonObject>
+#include <QSet>
 #include <QSaveFile>
 #include <QSettings>
 #include <QStandardPaths>
 
 namespace tbh::app::libraryStore {
+
+using namespace Qt::StringLiterals;
 
 namespace {
 // Translation context for this file (picked up by lupdate).
@@ -23,27 +29,91 @@ class Tr
 
 namespace {
 
-// Set once the seed connector parts have been added to an existing user library.
+// v0.1.1: set once the seed connector parts had been added to an existing user library.
 constexpr auto kConnectorPartsSeededKey = "library/connectorPartsSeeded";
+// Since v0.1.2: every seed entry (seedEntryKeys()) a user library has been given, so seed
+// entries added in a later version reach it once, and entries the user deleted stay deleted.
+constexpr auto kSeedEntriesOfferedKey = "library/seedEntriesOffered";
 
-// Adds the seed connector parts to a library from before they existed.
-Library withSeedConnectorParts(const Library &library)
+// The seed entries offered before kSeedEntriesOfferedKey existed: wire types and sleevings
+// (in every library since v0.1.0), plus the connector parts if v0.1.1 had added them.
+QSet<QString> offeredBeforeV012()
 {
+    QFile file(QStringLiteral(":/default-library/seeded-before-0.1.2.json"));
+    if (!file.open(QIODevice::ReadOnly))
+        return {};
+    const QJsonObject history = QJsonDocument::fromJson(file.readAll()).object();
+    QStringList versions{QStringLiteral("v0.1.0")};
     if (QSettings().value(QLatin1StringView(kConnectorPartsSeededKey)).toBool())
-        return library;
-    const Library seed = defaultLibrary();
-    Library parts;
-    parts.connectorParts = seed.connectorParts;
-    parts.pinParts = seed.pinParts;
-    const Library merged = mergeLibraries(library, parts);
+        versions << QStringLiteral("v0.1.1");
+    QSet<QString> keys;
+    for (const QString &version : versions)
+        for (const QJsonValue &key : history.value(version).toArray())
+            keys.insert(key.toString());
+    return keys;
+}
+
+void setOffered(const QSet<QString> &keys)
+{
+    QStringList list(keys.begin(), keys.end());
+    list.sort();
+    QSettings().setValue(QLatin1StringView(kSeedEntriesOfferedKey), list);
+}
+
+} // namespace
+
+QStringList seedEntryKeys(const Library &library)
+{
+    QStringList keys;
+    for (const WireType &t : library.wireTypes)
+        keys << u"wireType:"_s + t.id;
+    for (const Sleeving &s : library.sleevings)
+        keys << u"sleeving:"_s + s.id;
+    for (const ConnectorPart &c : library.connectorParts)
+        keys << u"connector:"_s + c.partNumber;
+    for (const PinPart &p : library.pinParts) {
+        const char *kind = p.kind == PinPartKind::Seal ? "seal" : p.kind == PinPartKind::Plug ? "plug" : "terminal";
+        keys << QLatin1StringView(kind) + u':' + p.partNumber;
+    }
+    return keys;
+}
+
+Library withNewSeedEntries(const Library &library, const Library &seed)
+{
+    const QSettings settings;
+    QSet<QString> offered;
+    if (settings.contains(QLatin1StringView(kSeedEntriesOfferedKey))) {
+        const QStringList list = settings.value(QLatin1StringView(kSeedEntriesOfferedKey)).toStringList();
+        offered = QSet<QString>(list.begin(), list.end());
+    } else {
+        offered = offeredBeforeV012();
+    }
+    // Only entries never offered; mergeLibraries() keeps the user's entry where ids clash.
+    Library fresh;
+    auto isNew = [&](const QString &key) { return !offered.contains(key); };
+    for (const WireType &t : seed.wireTypes)
+        if (isNew(u"wireType:"_s + t.id))
+            fresh.wireTypes.push_back(t);
+    for (const Sleeving &s : seed.sleevings)
+        if (isNew(u"sleeving:"_s + s.id))
+            fresh.sleevings.push_back(s);
+    for (const ConnectorPart &c : seed.connectorParts)
+        if (isNew(u"connector:"_s + c.partNumber))
+            fresh.connectorParts.push_back(c);
+    Library onePin;
+    for (const PinPart &p : seed.pinParts) {
+        onePin.pinParts = {p};
+        if (isNew(seedEntryKeys(onePin).front()))
+            fresh.pinParts.push_back(p);
+    }
+    const Library merged = mergeLibraries(library, fresh);
     if (merged == library || saveUserLibrary(merged, nullptr)) {
-        QSettings().setValue(QLatin1StringView(kConnectorPartsSeededKey), true);
+        const QStringList all = seedEntryKeys(seed);
+        setOffered(offered + QSet<QString>(all.begin(), all.end()));
         return merged;
     }
     return library; // not saved: try again next time
 }
-
-} // namespace
 
 QString userLibraryPath()
 {
@@ -62,15 +132,17 @@ Library loadUserLibrary(QString *warning)
 {
     QFile file(userLibraryPath());
     if (!file.exists()) {
-        QSettings().setValue(QLatin1StringView(kConnectorPartsSeededKey), true); // the seed has them
-        return defaultLibrary();
+        const Library seed = defaultLibrary();
+        const QStringList all = seedEntryKeys(seed); // the seed has them all
+        setOffered(QSet<QString>(all.begin(), all.end()));
+        return seed;
     }
     QString error;
     if (!file.open(QIODevice::ReadOnly)) {
         error = file.errorString();
     } else if (auto library = io::deserializeLibrary(file.readAll(), &error)) {
         file.close();
-        return withSeedConnectorParts(*library);
+        return withNewSeedEntries(*library, defaultLibrary());
     }
     if (warning)
         *warning = Tr::tr("Your parts library (%1) could not be read: %2. Using the default library for now; "
