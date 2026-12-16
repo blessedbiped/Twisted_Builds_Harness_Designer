@@ -409,14 +409,17 @@ QString routeStatusReason(const Harness &harness, const Wire &wire, RouteStatus 
 std::vector<Problem> findProblems(const Harness &harness, const Library &library)
 {
     std::vector<Problem> problems;
+    auto add = [&](Problem::Kind kind, const QString &itemId, const QString &message) {
+        problems.push_back({kind, itemId, message, {}, {}});
+    };
     const LayoutGraph graph(harness);
     for (const Wire &w : harness.wires) {
         const Route route = graph.route(w);
         if (route.status == RouteStatus::Ok)
             continue;
         const QString reason = routeStatusReason(harness, w, route.status);
-        problems.push_back({Problem::Kind::UnroutedWire, w.id,
-                            Tr::tr("Wire %1 is not routed: %2.").arg(describeWire(harness, w), reason)});
+        add(Problem::Kind::UnroutedWire, w.id,
+                            Tr::tr("Wire %1 is not routed: %2.").arg(describeWire(harness, w), reason));
     }
     addPartProblems(harness, library, problems);
     QHash<QString, int> circuitUses;
@@ -424,15 +427,15 @@ std::vector<Problem> findProblems(const Harness &harness, const Library &library
         const QString id = w.circuitId.trimmed();
         if (!id.isEmpty() && ++circuitUses[id.toCaseFolded()] == 2) {
             // Reported once per id, on the second wire that uses it.
-            problems.push_back({Problem::Kind::DuplicateCircuitId, w.id,
-                                Tr::tr("Circuit ID %1 is used by more than one wire.").arg(id)});
+            add(Problem::Kind::DuplicateCircuitId, w.id,
+                                Tr::tr("Circuit ID %1 is used by more than one wire.").arg(id));
         }
     }
     for (const LayoutSegment &s : harness.layoutSegments) {
         if (s.lengthMm <= 0) {
             const QString name = s.label.isEmpty() ? Tr::tr("(unlabeled)") : s.label;
-            problems.push_back({Problem::Kind::SegmentWithoutLength, s.id,
-                                Tr::tr("Layout segment %1 has no length.").arg(name)});
+            add(Problem::Kind::SegmentWithoutLength, s.id,
+                                Tr::tr("Layout segment %1 has no length.").arg(name));
         }
     }
     for (const Cable &c : harness.cables) {
@@ -446,16 +449,16 @@ std::vector<Problem> findProblems(const Harness &harness, const Library &library
         if (c.twisted && !routes.empty()
             && !std::all_of(routes.begin() + 1, routes.end(),
                             [&](const Route &r) { return sameSegments(r.segmentIds, routes.front().segmentIds); })) {
-            problems.push_back({Problem::Kind::CableSplit, c.id,
+            add(Problem::Kind::CableSplit, c.id,
                                 Tr::tr("The wires of twisted cable %1 take different routes in the layout, "
                                        "so the twist would split.")
-                                    .arg(name)});
+                                    .arg(name));
         }
         if (c.source == CableSource::Bought && !c.jacketOdMm) {
-            problems.push_back({Problem::Kind::CableWithoutDiameter, c.id,
+            add(Problem::Kind::CableWithoutDiameter, c.id,
                                 Tr::tr("Bought cable %1 has no jacket diameter; bundle sizes count its "
                                        "wires one by one.")
-                                    .arg(name)});
+                                    .arg(name));
         }
     }
     const auto usage = wiresBySegment(harness, graph);
@@ -467,9 +470,9 @@ std::vector<Problem> findProblems(const Harness &harness, const Library &library
         if (checkSleeving(*sleeving, bundle.diameterMm, harness.settings.sleevingDiameterMarginPercent)
             == SleevingFit::TooSmall) {
             const QString name = s.label.isEmpty() ? Tr::tr("(unlabeled)") : s.label;
-            problems.push_back({Problem::Kind::SleevingTooSmall, s.id,
+            add(Problem::Kind::SleevingTooSmall, s.id,
                                 Tr::tr("Sleeving %1 %2 on segment %3 is too small for its bundle.")
-                                    .arg(sleeving->family, sleeving->sizeLabel, name)});
+                                    .arg(sleeving->family, sleeving->sizeLabel, name));
         }
     }
     return problems;

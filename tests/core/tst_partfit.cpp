@@ -232,6 +232,15 @@ private slots:
         QCOMPARE(messages[5], u"Ring terminal GND: terminal R1 takes 12 AWG to 10 AWG; its wire WC is 14 AWG."_s);
         QCOMPARE(found[5].itemId, u"f1"_s);
         QCOMPARE(found[0].itemId, u"c1"_s);
+        // Each finding names its pin and part: 1 terminal, 2-3 seal on p1, 4 terminal on p2,
+        // 5 terminal on p3; the ring terminal has no pin.
+        const std::pair<QString, PinPartKind> where[] = {
+            {u"p1"_s, PinPartKind::Terminal}, {u"p1"_s, PinPartKind::Seal}, {u"p1"_s, PinPartKind::Seal},
+            {u"p2"_s, PinPartKind::Terminal}, {u"p3"_s, PinPartKind::Terminal}, {QString(), PinPartKind::Terminal}};
+        for (int i = 0; i < 6; ++i) {
+            QCOMPARE(found[size_t(i)].pinId, where[i].first);
+            QCOMPARE(found[size_t(i)].partKind, std::optional(where[i].second));
+        }
     }
 
     void jsonRoundTrip()

@@ -174,6 +174,10 @@ struct Problem
     Kind kind;
     QString itemId; // wire, segment, connector, free end or cable id
     QString message;
+    // PartMismatch on a connector: the pin whose part it is and which part (terminal, seal
+    // or plug). Empty for a free end and for other kinds.
+    QString pinId;
+    std::optional<PinPartKind> partKind;
 };
 
 // Issues the user should fix: unrouted wires, segments without a length, assigned

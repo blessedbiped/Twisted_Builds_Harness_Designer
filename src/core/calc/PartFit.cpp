@@ -124,8 +124,11 @@ void addPartProblems(const Harness &harness, const Library &library, std::vector
                 wiresAt[free->freeEndId].push_back(&w);
         }
     }
+    // Where the finding is: the connector's pin (empty for a free end) and its part.
+    QString pinId;
+    std::optional<PinPartKind> partKind;
     auto report = [&](const QString &itemId, const QString &message) {
-        problems.push_back({Problem::Kind::PartMismatch, itemId, message});
+        problems.push_back({Problem::Kind::PartMismatch, itemId, message, pinId, partKind});
     };
     auto checkSize = [&](const QString &itemId, const QString &where, const PinPart &part,
                          const std::vector<const Wire *> &wires) {
@@ -175,6 +178,8 @@ void addPartProblems(const Harness &harness, const Library &library, std::vector
                 // A plug part number left on an open cavity (older files) is not fitted.
                 if (partNumber.isEmpty() || (kind == PinPartKind::Plug && !pin.isCavityPlug))
                     continue;
+                pinId = pin.id;
+                partKind = kind;
                 if (housing && !housing->parts(kind).contains(partNumber))
                     report(c.id, Tr::tr("%1: %2 %3 is not listed for housing %4.")
                                      .arg(where, kindName(kind), partNumber, housing->partNumber));
@@ -188,6 +193,8 @@ void addPartProblems(const Harness &harness, const Library &library, std::vector
             }
         }
     }
+    pinId.clear();
+    partKind = PinPartKind::Terminal;
     for (const FreeEnd &f : harness.freeEnds) {
         if (const PinPart *part = library.pinPart(PinPartKind::Terminal, f.terminalPartNumber))
             checkSize(f.id, describeFreeEnd(f), *part, wiresAt.value(f.id));
