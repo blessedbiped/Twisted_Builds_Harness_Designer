@@ -134,6 +134,12 @@ Loading fails with a message if:
 - `backshellPartNumber`, `strainReliefPartNumber` (schema 3, may be empty): the connector's
   backshell and the strain relief fitted at it (e.g. a zip tie or clamp on the backshell),
   counted in the BOM (strain relief with the layout ties).
+- `schematicPinSide` (v0.1.2, optional, `both` | `left` | `right`, default `both`, written
+  only when not `both`): the side of the connector's schematic box its pin leads are drawn on.
+  With `both` a wire attaches on the side facing its other end. Schematic drawing only.
+- `schematicReverseRows` (v0.1.2, optional, default `false`, written only when `true`): the
+  schematic lists the pins bottom to top (last pin at the top). The array order is unchanged.
+  Both keys are additive (no schema bump); older versions keep them unread.
 - Pin order in the array is the display order. Pin `label` is free text.
 - `isCavityPlug`: the cavity is fitted with a blind plug; `plugPartNumber` is that plug
   (schema 3). The BOM counts plugs from `plugPartNumber` and, if set, a seal from

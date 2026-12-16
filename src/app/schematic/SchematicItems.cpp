@@ -130,7 +130,8 @@ ConnectorItem::ConnectorItem(const Connector &connector)
 
 void ConnectorItem::setConnector(const Connector &connector)
 {
-    const bool geometry = connector.pins.size() != m_connector.pins.size();
+    const bool geometry = connector.pins.size() != m_connector.pins.size()
+                          || connector.schematicPinSide != m_connector.schematicPinSide;
     if (geometry)
         prepareGeometryChange();
     m_connector = connector;
@@ -177,6 +178,7 @@ void ConnectorItem::ensureRowVisible(int row)
 {
     if (!isScrollMode())
         return;
+    row = visualIndex(row);
     if (row < m_firstRow)
         scrollRows(row - m_firstRow);
     else if (row >= m_firstRow + visibleRowCount())
@@ -192,8 +194,22 @@ int ConnectorItem::rowOfPin(const QString &pinId) const
     return -1;
 }
 
+int ConnectorItem::visualIndex(int row) const
+{
+    return m_connector.schematicReverseRows ? rowCount() - 1 - row : row;
+}
+
+bool ConnectorItem::hasLeads(bool right) const
+{
+    return m_connector.schematicPinSide == PinSide::Both
+           || m_connector.schematicPinSide == (right ? PinSide::Right : PinSide::Left);
+}
+
 QRectF ConnectorItem::rowRect(int row) const
 {
+    if (row < 0 || row >= rowCount())
+        return {};
+    row = visualIndex(row);
     const int first = isScrollMode() ? m_firstRow : 0;
     if (row < first || row >= first + visibleRowCount())
         return {};
@@ -278,18 +294,22 @@ ConnectorItem::Hit ConnectorItem::hitTest(const QPointF &p) const
         return {Part::Title};
     }
     const int first = isScrollMode() ? m_firstRow : 0;
-    const int row = first + int((p.y() - kHeaderHeight) / kRowHeight);
+    const int position = first + int((p.y() - kHeaderHeight) / kRowHeight);
+    if (position < 0 || position >= rowCount())
+        return {};
+    const int row = visualIndex(position);
     if (rowRect(row).isNull() || p.x() < -kStubLength || p.x() > kWidth + kStubLength)
         return {};
     if (p.x() < 0 || p.x() > kWidth)
-        return {Part::PinStub, row};
+        return hasLeads(p.x() > kWidth) ? Hit{Part::PinStub, row} : Hit{};
     return {p.x() < kLabelColumn ? Part::PinLabel : Part::PinCircuit, row};
 }
 
 Anchor ConnectorItem::pinAnchor(int row, const QPointF &towards) const
 {
-    const QPointF towardsLocal = mapFromScene(towards);
-    const bool right = towardsLocal.x() > kWidth / 2;
+    bool right = m_connector.schematicPinSide == PinSide::Right;
+    if (m_connector.schematicPinSide == PinSide::Both)
+        right = mapFromScene(towards).x() > kWidth / 2;
     qreal y;
     qreal x = right ? kWidth : 0;
     const QRectF r = rowRect(row);
@@ -300,7 +320,7 @@ Anchor ConnectorItem::pinAnchor(int row, const QPointF &towards) const
         y = kHeaderHeight / 2;
     } else {
         // Scrolled out of view: attach at the top or bottom edge of the row area.
-        y = row < m_firstRow ? kHeaderHeight + 2 : boundingRect().bottom() - 2;
+        y = (row >= 0 && visualIndex(row) < m_firstRow) ? kHeaderHeight + 2 : boundingRect().bottom() - 2;
     }
     return {mapToScene(QPointF(x, y)), right ? 1 : -1};
 }
@@ -366,8 +386,10 @@ QPainterPath ConnectorItem::shape() const
     path.addRect(bodyRect().adjusted(-3, -3, 3, 3));
     const qreal rows = visibleRowCount() * kRowHeight;
     if (rows > 0) {
-        path.addRect(QRectF(-kStubLength, kHeaderHeight, kStubLength, rows));
-        path.addRect(QRectF(kWidth, kHeaderHeight, kStubLength, rows));
+        if (hasLeads(false))
+            path.addRect(QRectF(-kStubLength, kHeaderHeight, kStubLength, rows));
+        if (hasLeads(true))
+            path.addRect(QRectF(kWidth, kHeaderHeight, kStubLength, rows));
     }
     return path;
 }
@@ -470,9 +492,9 @@ void ConnectorItem::paint(QPainter *painter, const QStyleOptionGraphicsItem *opt
             const QFontMetrics metrics = painter->fontMetrics();
             const bool drawText = lod >= 0.35;
             for (int v = from; v <= to; ++v) {
-                const int row = first + v;
+                const int row = visualIndex(first + v);
                 const QRectF r(0, kHeaderHeight + v * kRowHeight, kWidth, kRowHeight);
-                QColor fill = (row % 2) ? alternate : base;
+                QColor fill = ((first + v) % 2) ? alternate : base;
                 if (rowMatches(row))
                     fill = match;
                 if (row == m_hoverRow)
@@ -482,8 +504,10 @@ void ConnectorItem::paint(QPainter *painter, const QStyleOptionGraphicsItem *opt
                 const qreal cy = r.center().y();
                 painter->setPen(QPen(row == m_hoverRow ? pal.color(QPalette::Highlight) : border, 2,
                                      Qt::SolidLine, Qt::FlatCap));
-                painter->drawLine(QPointF(-kStubLength, cy), QPointF(-1, cy));
-                painter->drawLine(QPointF(kWidth + 1, cy), QPointF(kWidth + kStubLength, cy));
+                if (hasLeads(false))
+                    painter->drawLine(QPointF(-kStubLength, cy), QPointF(-1, cy));
+                if (hasLeads(true))
+                    painter->drawLine(QPointF(kWidth + 1, cy), QPointF(kWidth + kStubLength, cy));
                 if (!drawText)
                     continue;
                 const Pin &pin = m_connector.pins[size_t(row)];

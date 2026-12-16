@@ -1770,6 +1770,65 @@ private slots:
         QVERIFY(anchor.point.y() <= item.boundingRect().bottom());
     }
 
+    void pinSideAndReversedOrder()
+    {
+        // Box 300 wide, header 46, rows 20 high, leads 14 long.
+        Connector c = makeConnector(u"J"_s, 3);
+        ConnectorItem item(c);
+        // Both sides (default): pin 0 attaches on the side facing the other end, at the tip
+        // of the lead: x = 300 + 14 = 314 to the right, -14 to the left; y = 46 + 10 = 56.
+        QCOMPARE(item.pinAnchor(0, QPointF(1000, 0)).point, QPointF(314, 56));
+        QCOMPARE(item.pinAnchor(0, QPointF(-1000, 0)).point, QPointF(-14, 56));
+        QCOMPARE(item.hitTest(QPointF(-7, 56)).part, ConnectorItem::Part::PinStub);
+
+        // Left side only: always attaches on the left, and the right lead is gone.
+        c.schematicPinSide = PinSide::Left;
+        item.setConnector(c);
+        const Anchor left = item.pinAnchor(0, QPointF(1000, 0));
+        QCOMPARE(left.point, QPointF(-14, 56));
+        QCOMPARE(left.direction, -1);
+        QCOMPARE(item.hitTest(QPointF(307, 56)).part, ConnectorItem::Part::None);
+        QCOMPARE(item.hitTest(QPointF(-7, 56)).part, ConnectorItem::Part::PinStub);
+
+        // Reversed: the last pin (row 2) is drawn first. Pin 0 is now third from the top:
+        // y = 46 + 2 * 20 + 10 = 96; a click in the top row (y 56) hits row 2.
+        c.schematicPinSide = PinSide::Right;
+        c.schematicReverseRows = true;
+        item.setConnector(c);
+        QCOMPARE(item.pinAnchor(0, QPointF(-1000, 0)).point, QPointF(314, 96));
+        QCOMPARE(item.rowRect(2).top(), 46.0);
+        QCOMPARE(item.hitTest(QPointF(100, 56)).row, 2);
+        QCOMPARE(item.hitTest(QPointF(100, 96)).row, 0);
+
+        // Scroll mode counts rows from the top as drawn: with 10 of 30 rows shown, making
+        // pin 0 (drawn last, position 29) visible scrolls to position 20.
+        Connector big = makeConnector(u"BIG"_s, 30);
+        big.schematicReverseRows = true;
+        ConnectorItem scrolled(big);
+        scrolled.setDisplay(false, 10);
+        scrolled.ensureRowVisible(0);
+        QCOMPARE(scrolled.firstVisibleRow(), 20);
+        QCOMPARE(scrolled.rowRect(0).top(), 46.0 + 9 * 20);
+        QVERIFY(scrolled.rowRect(29).isNull());
+    }
+
+    void pinLayoutMenuIsUndoable()
+    {
+        Document doc;
+        SelectionModel selection(doc.model());
+        SchematicView view(&doc, &selection);
+        doc.model()->reset(placedSample());
+        const QString id = doc.model()->harness().connectors[0].id;
+        view.setConnectorPinLayout(id, PinSide::Right, std::nullopt);
+        view.setConnectorPinLayout(id, std::nullopt, true);
+        QCOMPARE(doc.model()->find<Connector>(id)->schematicPinSide, PinSide::Right);
+        QVERIFY(doc.model()->find<Connector>(id)->schematicReverseRows);
+        doc.undoStack()->undo();
+        QVERIFY(!doc.model()->find<Connector>(id)->schematicReverseRows);
+        doc.undoStack()->undo();
+        QCOMPARE(doc.model()->find<Connector>(id)->schematicPinSide, PinSide::Both);
+    }
+
     // Section 10 performance sanity budget (documented in docs/PROJECT_PLAN.md and
     // README): with a 999-pin connector and 500 striped wires, building the scene must
     // take < 1500 ms and one full-view render < 1000 ms, even in a debug build.

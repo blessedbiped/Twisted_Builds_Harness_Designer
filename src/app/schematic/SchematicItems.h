@@ -100,8 +100,14 @@ public:
     QRectF countRect() const;
     Hit hitTest(const QPointF &itemPos) const;
 
-    // Where a wire on `row` attaches, on the side facing `towards` (scene coords).
+    // Where a wire on `row` attaches: on the connector's pin side, or with leads on both sides
+    // on the side facing `towards` (scene coords).
     Anchor pinAnchor(int row, const QPointF &towards) const;
+    // Position of pin `row` from the top of the list (the connector may list pins in reverse);
+    // the mapping is its own inverse, so it also turns a position back into a row.
+    int visualIndex(int row) const;
+    // Whether pin leads are drawn on the right (or left) side of the box.
+    bool hasLeads(bool right) const;
 
     void setHoverRow(int row);
     // Highlight mode: rows of these pin ids are emphasized, other rows faded.

@@ -72,6 +72,8 @@ constexpr EnumName<SchematicSymbol> kSchematicSymbols[] = {{SchematicSymbol::Non
 constexpr EnumName<CableSource> kCableSources[] = {{CableSource::Built, "built"}, {CableSource::Bought, "bought"}};
 constexpr EnumName<WireLead> kWireLeads[] = {
     {WireLead::Auto, "auto"}, {WireLead::Left, "left"}, {WireLead::Right, "right"}};
+constexpr EnumName<PinSide> kPinSides[] = {
+    {PinSide::Both, "both"}, {PinSide::Left, "left"}, {PinSide::Right, "right"}};
 constexpr EnumName<LayoutNodeType> kLayoutNodeTypes[] = {{LayoutNodeType::Connector, "connector"},
                                                          {LayoutNodeType::Branch, "branch"},
                                                          {LayoutNodeType::Splice, "splice"},
@@ -298,6 +300,8 @@ Connector readConnector(ObjectReader r)
     c.backshellPartNumber = r.string("backshellPartNumber");
     c.strainReliefPartNumber = r.string("strainReliefPartNumber");
     c.factory = r.boolean("factory", false);
+    c.schematicPinSide = r.enumValue("schematicPinSide", kPinSides, PinSide::Both);
+    c.schematicReverseRows = r.boolean("schematicReverseRows", false);
     const QJsonArray pins = r.array("pins");
     const QString pinsContext = r.context() + QStringLiteral(".pins");
     for (qsizetype i = 0; i < pins.size(); ++i) {
@@ -690,6 +694,14 @@ QJsonObject writeConnector(const Connector &c)
         o[u"factory"] = true;
     else
         o.remove(u"factory");
+    if (c.schematicPinSide != PinSide::Both)
+        o[u"schematicPinSide"] = enumToString(kPinSides, c.schematicPinSide);
+    else
+        o.remove(u"schematicPinSide");
+    if (c.schematicReverseRows)
+        o[u"schematicReverseRows"] = true;
+    else
+        o.remove(u"schematicReverseRows");
     QJsonArray pins;
     for (const Pin &p : c.pins)
         pins.append(writePin(p));

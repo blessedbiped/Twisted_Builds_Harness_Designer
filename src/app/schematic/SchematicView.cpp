@@ -17,6 +17,7 @@
 #include "ui/ConnectorEdits.h"
 #include "ui/Format.h"
 
+#include <QActionGroup>
 #include <QApplication>
 #include <QClipboard>
 #include <QComboBox>
@@ -814,24 +815,27 @@ void SchematicView::editPinCell(const QString &connectorId, int row, int column)
                      }
                      break;
                  }
+                 // Up and down follow the rows as drawn (a connector may list its pins in reverse).
+                 const Connector *shown = model->find<Connector>(connectorId);
+                 const int down = shown && shown->schematicReverseRows ? -1 : 1;
                  int nextRow = row;
                  int nextColumn = column;
                  switch (nav) {
                  case Nav::None:
                      return;
                  case Nav::Down:
-                     ++nextRow;
+                     nextRow += down;
                      break;
                  case Nav::Up:
-                     --nextRow;
+                     nextRow -= down;
                      break;
                  case Nav::Next:
                      nextColumn = column == 0 ? 1 : 0;
-                     nextRow += column == 0 ? 0 : 1;
+                     nextRow += column == 0 ? 0 : down;
                      break;
                  case Nav::Previous:
                      nextColumn = column == 0 ? 1 : 0;
-                     nextRow -= column == 0 ? 1 : 0;
+                     nextRow -= column == 0 ? down : 0;
                      break;
                  }
                  QTimer::singleShot(0, this, [this, connectorId, nextRow, nextColumn] {
@@ -1464,6 +1468,8 @@ void SchematicView::contextMenuEvent(QContextMenuEvent *event)
                        [this, pin] { connectPinByName(pin); });
         menu.addSeparator();
     }
+    if (item && item->type() == ConnectorItemType)
+        addPinLayoutActions(menu.addMenu(tr("Schematic Pins")), static_cast<ConnectorItem *>(item)->id());
     const QPointF scenePos = mapToScene(event->pos());
     if (item && item->type() == WireItemType) {
         const QString wireId = static_cast<WireItem *>(item)->id();
@@ -1495,6 +1501,49 @@ void SchematicView::contextMenuEvent(QContextMenuEvent *event)
         addShowOnSheetActions(menu.addMenu(tr("Also Show on Sheet")));
     addExistingItemActions(menu.addMenu(tr("Add Existing Item to This Sheet")));
     menu.exec(event->globalPos());
+}
+
+void SchematicView::addPinLayoutActions(QMenu *menu, const QString &connectorId)
+{
+    const Connector *connector = m_document->model()->find<Connector>(connectorId);
+    if (!connector)
+        return;
+    auto *sides = new QActionGroup(menu);
+    const std::pair<PinSide, QString> choices[] = {{PinSide::Both, tr("Leads on &Both Sides")},
+                                                   {PinSide::Left, tr("Leads on &Left Side")},
+                                                   {PinSide::Right, tr("Leads on &Right Side")}};
+    for (const auto &[side, label] : choices) {
+        QAction *action = menu->addAction(label, this, [this, connectorId, side] {
+            setConnectorPinLayout(connectorId, side, std::nullopt);
+        });
+        action->setCheckable(true);
+        action->setChecked(connector->schematicPinSide == side);
+        sides->addAction(action);
+    }
+    menu->addSeparator();
+    QAction *reverse = menu->addAction(tr("Re&verse Pin Order"), this, [this, connectorId, connector] {
+        setConnectorPinLayout(connectorId, std::nullopt, !connector->schematicReverseRows);
+    });
+    reverse->setCheckable(true);
+    reverse->setChecked(connector->schematicReverseRows);
+}
+
+void SchematicView::setConnectorPinLayout(const QString &connectorId, std::optional<PinSide> side,
+                                          std::optional<bool> reversed)
+{
+    HarnessModel *model = m_document->model();
+    const Connector *current = model->find<Connector>(connectorId);
+    if (!current)
+        return;
+    Connector updated = *current;
+    if (side)
+        updated.schematicPinSide = *side;
+    if (reversed)
+        updated.schematicReverseRows = *reversed;
+    if (updated == *current)
+        return;
+    m_document->undoStack()->push(
+        new UpdateEntityCommand<Connector>(model, updated, reversed ? tr("Reverse pin order") : tr("Change pin side")));
 }
 
 void SchematicView::clearSharedSelection()

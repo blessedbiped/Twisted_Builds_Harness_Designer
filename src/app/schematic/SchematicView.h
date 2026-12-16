@@ -74,6 +74,10 @@ public:
     void addMoveToSheetActions(QMenu *menu);
     // Asks where the pin's wires go (by name, as the pin table's Wired column) and wires it.
     void connectPinByName(const PinRef &pin);
+    // "Schematic Pins" menu of a connector: lead side and reversed pin order.
+    void addPinLayoutActions(QMenu *menu, const QString &connectorId);
+    void setConnectorPinLayout(const QString &connectorId, std::optional<PinSide> side,
+                               std::optional<bool> reversed);
     // Also shows the selected connectors, splices, free ends and wires on another sheet: the
     // same items (one in the layout and BOM), not copies. Wires need both ends there.
     void showSelectionOnSheet(const QString &sheetId);

@@ -27,6 +27,9 @@ scope and roadmap.
   1.5 and Molex MX150 housings, terminals, seals and plugs, and M22759/16 and /32 (Tefzel)
   wire. Like all seed data they are approximate: check the manufacturer's drawing. Existing
   libraries get them once; parts you deleted are not added back.
+- **Pins on one side:** right-click a connector > **Schematic Pins** to draw its pin leads
+  on the left or right side only (every wire then leaves from that side), or to list its pins
+  in reverse order (last pin at the top). The default stays leads on both sides.
 - **Panels remember how you left them:** the Project, Properties and Problems panels open
   as they were when the application last closed. *Edit > Preferences > Always show the
   Project, Properties and Problems panels at startup* brings them all back on every start.

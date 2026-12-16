@@ -45,6 +45,9 @@ enum class CableSource { Built, Bought };
 // Which lead of a splice or free end a wire end uses on the schematic (in the item's own
 // left/right). Auto: a splice wire meets the dot, a free end wire the lead facing it.
 enum class WireLead { Auto, Left, Right };
+// Which side of a connector's box the pin leads are drawn on in the schematic. Both: a wire
+// attaches on the side facing its other end.
+enum class PinSide { Both, Left, Right };
 // Drawn on a splice or free end on the schematic only, so a ground or supply point stands out
 // at a glance. The part itself (layout, BOM) does not change.
 enum class SchematicSymbol { None, Ground, ChassisGround, Power };
@@ -106,6 +109,8 @@ struct Connector {
     QString backshellPartNumber;     // empty = none
     QString strainReliefPartNumber;  // e.g. the zip tie or clamp on the backshell; empty = none
     bool factory = false; // already exists (factory harness): drawn dimmed, not built or counted
+    PinSide schematicPinSide = PinSide::Both; // schematic drawing only
+    bool schematicReverseRows = false;        // schematic shows the last pin at the top
     QJsonObject extra;
 
     bool operator==(const Connector &) const = default;

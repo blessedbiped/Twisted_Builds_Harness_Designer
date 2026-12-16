@@ -645,6 +645,34 @@ private slots:
         QVERIFY2(error.contains(u"lightning"_s), qPrintable(error));
     }
 
+    void schematicPinLayoutRoundTrips()
+    {
+        Harness h = sampleHarness();
+        h.connectors[0].schematicPinSide = PinSide::Left;
+        h.connectors[0].schematicReverseRows = true;
+        const io::ZipEntries entries = io::serializeHarness(h);
+        const QJsonArray connectors = QJsonDocument::fromJson(entries.at(u"connectors.json"_s)).array();
+        QCOMPARE(connectors[0].toObject()[u"schematicPinSide"].toString(), u"left"_s);
+        QCOMPARE(connectors[0].toObject()[u"schematicReverseRows"].toBool(), true);
+        // Defaults are not written, so older files stay byte for byte the same.
+        QVERIFY(!connectors[1].toObject().contains(u"schematicPinSide"_s));
+        QVERIFY(!connectors[1].toObject().contains(u"schematicReverseRows"_s));
+        const auto reread = io::deserializeHarness(entries, nullptr);
+        QVERIFY(reread);
+        QCOMPARE(reread->connectors[0].schematicPinSide, PinSide::Left);
+        QVERIFY(reread->connectors[0].schematicReverseRows);
+        QCOMPARE(reread->connectors[1].schematicPinSide, PinSide::Both);
+
+        const QString error = readErrorAfter([](io::ZipEntries &e) {
+            QJsonArray array = QJsonDocument::fromJson(e[u"connectors.json"_s]).array();
+            QJsonObject c = array[0].toObject();
+            c[u"schematicPinSide"] = u"top"_s;
+            array[0] = c;
+            e[u"connectors.json"_s] = QJsonDocument(array).toJson();
+        });
+        QVERIFY2(error.contains(u"top"_s), qPrintable(error));
+    }
+
     void outlinesRoundTrip()
     {
         // A schematic note with a frame (an assembly outline) keeps its size; a plain note
