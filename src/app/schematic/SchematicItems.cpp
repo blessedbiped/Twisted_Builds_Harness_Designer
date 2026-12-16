@@ -6,6 +6,7 @@
 #include "ui/CanvasView.h"
 #include "ui/Twist.h"
 #include "ui/WireColors.h"
+#include "ui/theme/Theme.h"
 
 #include <QApplication>
 #include <QFontMetricsF>
@@ -211,6 +212,52 @@ QRectF ConnectorItem::circuitCellRect(int row) const
     return r.isNull() ? r : QRectF(r.left() + kLabelColumn, r.top(), r.width() - kLabelColumn, r.height());
 }
 
+void drawWarningMark(QPainter *painter, const QRectF &rect, const QPalette &palette)
+{
+    painter->save();
+    painter->setRenderHint(QPainter::Antialiasing);
+    painter->setPen(Qt::NoPen);
+    painter->setBrush(warningColor(palette));
+    painter->drawEllipse(rect);
+    // The "!" drawn as a bar and a dot so it reads at any zoom and font.
+    const qreal w = rect.width();
+    painter->setBrush(Qt::white);
+    painter->drawRoundedRect(QRectF(rect.center().x() - w * 0.07, rect.top() + w * 0.18, w * 0.14, w * 0.42),
+                             w * 0.05, w * 0.05);
+    painter->drawEllipse(QPointF(rect.center().x(), rect.top() + w * 0.76), w * 0.08, w * 0.08);
+    painter->restore();
+}
+
+void ConnectorItem::setPartWarnings(const QHash<QString, QString> &messagesByPin)
+{
+    if (messagesByPin == m_partWarnings)
+        return;
+    m_partWarnings = messagesByPin;
+    update();
+}
+
+QString ConnectorItem::partWarning(int row) const
+{
+    if (row < 0 || row >= rowCount())
+        return {};
+    return m_partWarnings.value(m_connector.pins[size_t(row)].id);
+}
+
+QRectF ConnectorItem::partWarningRect(int row) const
+{
+    const QRectF r = rowRect(row);
+    if (r.isNull())
+        return {};
+    // Left of the scroll indicator (kWidth - 6).
+    return QRectF(kWidth - 24, r.top() + 3, kRowHeight - 6, kRowHeight - 6);
+}
+
+QRectF ConnectorItem::headerWarningRect() const
+{
+    // Between the title and the [ - ] N [ + ] buttons.
+    return QRectF(kWidth - 120, 14, 18, 18);
+}
+
 QRectF ConnectorItem::collapseRect() const { return QRectF(4, 6, 18, 18); }
 QRectF ConnectorItem::titleRect() const { return QRectF(24, 4, kWidth - 24 - 100, 22); }
 QRectF ConnectorItem::minusRect() const { return QRectF(kWidth - 94, 12, 22, 22); }
@@ -354,8 +401,10 @@ void ConnectorItem::paint(QPainter *painter, const QStyleOptionGraphicsItem *opt
         painter->setFont(font);
         painter->setPen(text);
         const QString title = m_connector.label.isEmpty() ? QStringLiteral("?") : m_connector.label;
-        painter->drawText(titleRect(), Qt::AlignLeft | Qt::AlignVCenter,
-                          painter->fontMetrics().elidedText(title, Qt::ElideRight, int(titleRect().width())));
+        const qreal markRoom = hasPartWarnings() ? 22 : 0; // keep text off the header mark
+        const QRectF titleArea = titleRect().adjusted(0, 0, -markRoom, 0);
+        painter->drawText(titleArea, Qt::AlignLeft | Qt::AlignVCenter,
+                          painter->fontMetrics().elidedText(title, Qt::ElideRight, int(titleArea.width())));
         font.setBold(false);
         font.setPixelSize(10);
         painter->setFont(font);
@@ -363,8 +412,9 @@ void ConnectorItem::paint(QPainter *painter, const QStyleOptionGraphicsItem *opt
         QString subtitle = m_connector.partNumber;
         if (m_connector.factory)
             subtitle = subtitle.isEmpty() ? Tr::tr("Factory") : Tr::tr("Factory - %1").arg(subtitle);
-        painter->drawText(QRectF(24, 26, kWidth - 124, 16), Qt::AlignLeft | Qt::AlignVCenter,
-                          painter->fontMetrics().elidedText(subtitle, Qt::ElideRight, int(kWidth - 124)));
+        painter->drawText(QRectF(24, 26, kWidth - 124 - markRoom, 16), Qt::AlignLeft | Qt::AlignVCenter,
+                          painter->fontMetrics().elidedText(subtitle, Qt::ElideRight,
+                                                            int(kWidth - 124 - markRoom)));
 
         // Collapse arrow.
         painter->setPen(Qt::NoPen);
@@ -394,6 +444,8 @@ void ConnectorItem::paint(QPainter *painter, const QStyleOptionGraphicsItem *opt
         painter->setPen(text);
         painter->drawText(countRect(), Qt::AlignCenter, QString::number(rowCount()));
     }
+    if (hasPartWarnings())
+        drawWarningMark(painter, headerWarningRect(), pal); // at every zoom: easy to spot
 
     // Rows: only those inside the exposed rect.
     const int visible = visibleRowCount();
@@ -448,10 +500,14 @@ void ConnectorItem::paint(QPainter *painter, const QStyleOptionGraphicsItem *opt
                 const QString circuit = pin.isCavityPlug && pin.circuitText.isEmpty()
                                             ? QApplication::translate("tbh::app::ConnectorItem", "(plug)")
                                             : pin.circuitText;
+                const bool warned = m_partWarnings.contains(pin.id);
+                const qreal circuitWidth = kWidth - kLabelColumn - 12 - (warned ? 22 : 0);
                 painter->setPen(pin.isCavityPlug ? mix(rowText, base, 0.5) : rowText);
-                painter->drawText(QRectF(kLabelColumn + 6, r.top(), kWidth - kLabelColumn - 12, kRowHeight),
+                painter->drawText(QRectF(kLabelColumn + 6, r.top(), circuitWidth, kRowHeight),
                                   Qt::AlignLeft | Qt::AlignVCenter,
-                                  metrics.elidedText(circuit, Qt::ElideRight, int(kWidth - kLabelColumn - 12)));
+                                  metrics.elidedText(circuit, Qt::ElideRight, int(circuitWidth)));
+                if (warned)
+                    drawWarningMark(painter, partWarningRect(row), pal);
             }
             painter->setPen(QPen(mix(base, text, 0.2), 1));
             painter->drawLine(QPointF(kLabelColumn, kHeaderHeight), QPointF(kLabelColumn, body.bottom()));
@@ -616,6 +672,14 @@ WireLead FreeEndItem::leadAt(const QPointF &itemPos) const
     return itemPos.x() > 0 ? WireLead::Right : WireLead::Left;
 }
 
+void FreeEndItem::setPartWarning(const QString &message)
+{
+    if (message == m_partWarning)
+        return;
+    m_partWarning = message;
+    update();
+}
+
 QRectF FreeEndItem::boundingRect() const
 {
     return QRectF(-60, -30, 120, 30 + kHalfWidth + 4).united(symbolRect(kHalfWidth));
@@ -700,8 +764,14 @@ void FreeEndItem::paint(QPainter *painter, const QStyleOptionGraphicsItem *, QWi
     font.setBold(true);
     painter->setFont(font);
     painter->setPen(text);
-    painter->drawText(QRectF(-60, -30, 120, 16), Qt::AlignCenter,
-                      m_end.label.isEmpty() ? freeEndKindName(m_end.kind) : m_end.label);
+    // With a warning mark the label stays left of it; the mark follows the label's end.
+    const QString label = m_end.label.isEmpty() ? freeEndKindName(m_end.kind) : m_end.label;
+    const QRectF labelRect = m_partWarning.isEmpty() ? QRectF(-60, -30, 120, 16) : QRectF(-60, -30, 102, 16);
+    painter->drawText(labelRect, Qt::AlignCenter, label);
+    if (!m_partWarning.isEmpty()) {
+        const qreal labelEnd = labelRect.center().x() + painter->fontMetrics().horizontalAdvance(label) / 2.0;
+        drawWarningMark(painter, QRectF(std::min<qreal>(labelEnd + 4, 43), -29, 14, 14), pal);
+    }
 }
 
 // ---- WireItem -----------------------------------------------------------------

@@ -12,6 +12,7 @@
 
 namespace tbh::app {
 
+class PartWarnings;
 class SelectionModel;
 struct Selection;
 
@@ -26,6 +27,13 @@ public:
     ~SchematicScene() override;
 
     HarnessModel *model() const { return m_model; }
+
+    // Shows `warnings` (may be null: none, as on printed sheets) as red marks on connector
+    // pin rows and free ends, with the reason as a tooltip.
+    void setPartWarnings(PartWarnings *warnings);
+    // The part warning shown at a scene point (a marked pin row, connector header or free
+    // end); empty if none. The header gives every marked pin's reason.
+    QString partWarningAt(const QPointF &scenePos) const;
 
     bool snapToGrid() const { return m_snap; }
     void setSnapToGrid(bool on) { m_snap = on; }
@@ -78,6 +86,7 @@ signals:
 
 protected:
     void drawBackground(QPainter *painter, const QRectF &rect) override;
+    void helpEvent(QGraphicsSceneHelpEvent *event) override;
 
 private:
     void rebuild();
@@ -115,8 +124,13 @@ private:
     void routeWire(const QString &wireId); // updateWire() without its cables
     static QStringList endKeys(const Wire &wire);
 
+    void applyPartWarnings();
+    void applyPartWarnings(ConnectorItem *item);
+    void applyPartWarnings(FreeEndItem *item);
+
     HarnessModel *m_model;
     SelectionModel *m_selection;
+    PartWarnings *m_partWarnings = nullptr;
     bool m_snap = true;
     bool m_building = false;
     bool m_syncingSelection = false;

@@ -8,6 +8,7 @@
 #include "ui/Twist.h"
 
 #include <QGraphicsItem>
+#include <QHash>
 #include <QPainterPath>
 #include <QSet>
 
@@ -30,6 +31,9 @@ struct Anchor
     QPointF point;
     int direction = 0;
 };
+
+// A round red mark with a "!" in `rect`, for a part that does not fit.
+void drawWarningMark(QPainter *painter, const QRectF &rect, const QPalette &palette);
 
 // Base for items with a schematic placement (movable, snap to grid, notify the scene).
 class PlacedItem : public QGraphicsItem
@@ -105,6 +109,14 @@ public:
     void setRelatedPins(bool active, const QSet<QString> &pinIds);
     void setSearchText(const QString &text);
     std::vector<int> searchMatches() const;
+    // Library part misfits by pin id (PartWarnings): a red mark on the pin's row, and one in
+    // the header while any pin has one.
+    void setPartWarnings(const QHash<QString, QString> &messagesByPin);
+    QString partWarning(int row) const;
+    bool hasPartWarnings() const { return !m_partWarnings.isEmpty(); }
+    // Item coordinates of the marks.
+    QRectF partWarningRect(int row) const; // null if the row is hidden
+    QRectF headerWarningRect() const;
 
     QRectF boundingRect() const override;
     QPainterPath shape() const override;
@@ -124,6 +136,7 @@ private:
     bool m_relatedActive = false;
     QSet<QString> m_relatedPins;
     QString m_search;
+    QHash<QString, QString> m_partWarnings;
 };
 
 class SpliceItem : public PlacedItem
@@ -178,6 +191,9 @@ public:
     bool isStubAt(const QPointF &itemPos) const;
     // The lead at `itemPos`, Auto if none.
     WireLead leadAt(const QPointF &itemPos) const;
+    // Why its terminal does not suit its wire (PartWarnings); shown as a red mark.
+    void setPartWarning(const QString &message);
+    QString partWarning() const { return m_partWarning; }
 
     QRectF boundingRect() const override;
     QPainterPath shape() const override;
@@ -188,6 +204,7 @@ private:
 
     FreeEnd m_end;
     bool m_highlighted = false;
+    QString m_partWarning;
 };
 
 // A wire drawn as an orthogonal route between two anchors: out of each end, then along one

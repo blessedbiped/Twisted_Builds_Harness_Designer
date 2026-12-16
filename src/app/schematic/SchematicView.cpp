@@ -54,6 +54,7 @@ SchematicView::SchematicView(Document *document, SelectionModel *selection, QWid
     , m_scene(new SchematicScene(document->model(), selection, this))
 {
     setScene(m_scene);
+    m_scene->setPartWarnings(document->partWarnings());
     setAccessibleName(tr("Schematic editor"));
     setAccessibleDescription(tr("Connectors, splices and wires. Press ] or [ to move between items, arrow "
                                 "keys to move the selection, F2 to rename, Delete to delete."));

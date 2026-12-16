@@ -1808,6 +1808,83 @@ private slots:
         QVERIFY2(zoomedOutMs < 1000, qPrintable(QString::number(zoomedOutMs)));
     }
 
+    void partWarningMarks()
+    {
+        // Terminal T20 takes 20 to 16 AWG (0.50852 to 1.33487 mm2 with the 2 % allowance).
+        // J1.1 has T20 on a 14 AWG wire (2.08091 mm2): too large. J1.2 has T20 on 18 AWG
+        // (0.82280 mm2): fits. The ring terminal R10 takes 12 to 10 AWG (from 3.24259 mm2),
+        // so its 14 AWG wire is too small.
+        Fixture f;
+        Library lib;
+        PinPart t20;
+        t20.partNumber = u"T20"_s;
+        t20.wireMin = Gauge{20, GaugeSystem::Awg};
+        t20.wireMax = Gauge{16, GaugeSystem::Awg};
+        PinPart ring;
+        ring.partNumber = u"R10"_s;
+        ring.wireMin = Gauge{12, GaugeSystem::Awg};
+        ring.wireMax = Gauge{10, GaugeSystem::Awg};
+        lib.pinParts = {t20, ring};
+        f.model()->setUserLibrary(lib);
+
+        Harness h;
+        Connector j1 = makeConnector(u"J1"_s, 3);
+        j1.pins[0].terminalPartNumber = u"T20"_s;
+        j1.pins[1].terminalPartNumber = u"T20"_s;
+        h.connectors = {j1};
+        h.schematic.placements[j1.id] = SchematicPlacement{QPointF(0, 0), false, 0, {}, {}};
+        FreeEnd ringEnd{newId(), FreeEndKind::RingTerminal, u"GND"_s, u"R10"_s, {}};
+        h.freeEnds = {ringEnd};
+        h.schematic.placements[ringEnd.id] = SchematicPlacement{QPointF(450, 40), false, 0, {}, {}};
+        auto wire = [&](int pin, double gauge) {
+            Wire w;
+            w.id = newId();
+            w.endA = PinRef{j1.id, j1.pins[size_t(pin)].id};
+            w.endB = FreeEndRef{ringEnd.id};
+            w.gauge = {gauge, GaugeSystem::Awg};
+            return w;
+        };
+        h.wires = {wire(0, 14), wire(1, 18)};
+        f.reset(h);
+        QTest::qWait(1);
+
+        ConnectorItem *item = f.scene()->connectorItem(j1.id);
+        QVERIFY(item->hasPartWarnings());
+        QVERIFY(item->partWarning(0).contains(u"14 AWG"_s));
+        QVERIFY(item->partWarning(1).isEmpty());
+        QVERIFY(item->partWarning(2).isEmpty());
+        const QPointF row0 = item->mapToScene(item->partWarningRect(0).center());
+        QCOMPARE(f.scene()->partWarningAt(row0), item->partWarning(0));
+        QVERIFY(f.scene()->partWarningAt(item->mapToScene(item->partWarningRect(1).center())).isEmpty());
+        // The header mark lists every marked pin.
+        QCOMPARE(f.scene()->partWarningAt(item->mapToScene(item->headerWarningRect().center())),
+                 item->partWarning(0));
+        // Ring terminal: two wires, 14 + 18 AWG = 2.90 mm2 < 3.24259: too small.
+        FreeEndItem *ringItem = f.scene()->freeEndItem(ringEnd.id);
+        QVERIFY(ringItem->partWarning().contains(u"R10"_s));
+        QCOMPARE(f.scene()->partWarningAt(ringItem->mapToScene(QPointF(0, 0))), ringItem->partWarning());
+
+        if (!imageDir().isEmpty()) {
+            f.view.centerOn(QPointF(300, 60));
+            f.view.scale(2, 2);
+            f.view.grab().save(imageDir() + u"/schematic-part-warnings.png"_s);
+        }
+
+        // Preference off: no marks.
+        preferences::setCheckParts(false);
+        f.document.partWarnings()->refresh();
+        QVERIFY(!item->hasPartWarnings());
+        QVERIFY(ringItem->partWarning().isEmpty());
+        preferences::setCheckParts(true);
+        f.document.partWarnings()->refresh();
+        QVERIFY(item->hasPartWarnings());
+
+        // A scene without warnings attached (as printed) shows none.
+        SelectionModel otherSelection(f.model());
+        SchematicScene printScene(f.model(), &otherSelection);
+        QVERIFY(!printScene.connectorItem(j1.id)->hasPartWarnings());
+    }
+
     // Writes screenshots for manual review when TBH_SCREENSHOT_DIR is set.
     void screenshots()
     {

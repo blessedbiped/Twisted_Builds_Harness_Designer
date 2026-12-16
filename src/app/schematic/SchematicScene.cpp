@@ -1,10 +1,13 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "schematic/SchematicScene.h"
 
+#include "PartWarnings.h"
 #include "SelectionModel.h"
 #include "model/Queries.h"
 #include "ui/CanvasView.h"
 
+#include <QGraphicsSceneHelpEvent>
+#include <QToolTip>
 #include <QPainter>
 #include <QPalette>
 
@@ -152,10 +155,83 @@ void SchematicScene::applyNoteSheet(NoteItem *item)
     item->setVisible(m_model->harness().schematic.resolvedSheetId(item->note().sheetId) == m_sheet);
 }
 
+void SchematicScene::setPartWarnings(PartWarnings *warnings)
+{
+    if (m_partWarnings)
+        disconnect(m_partWarnings, nullptr, this, nullptr);
+    m_partWarnings = warnings;
+    if (warnings)
+        connect(warnings, &PartWarnings::changed, this, qOverload<>(&SchematicScene::applyPartWarnings));
+    applyPartWarnings();
+}
+
+void SchematicScene::applyPartWarnings()
+{
+    for (ConnectorItem *item : std::as_const(m_connectors))
+        applyPartWarnings(item);
+    for (FreeEndItem *item : std::as_const(m_freeEnds))
+        applyPartWarnings(item);
+}
+
+void SchematicScene::applyPartWarnings(ConnectorItem *item)
+{
+    QHash<QString, QString> byPin;
+    if (m_partWarnings) {
+        for (const Pin &pin : item->connector().pins) {
+            const QStringList messages = m_partWarnings->pinMessages(item->id(), pin.id);
+            if (!messages.isEmpty())
+                byPin.insert(pin.id, messages.join(u'\n'));
+        }
+    }
+    item->setPartWarnings(byPin);
+}
+
+void SchematicScene::applyPartWarnings(FreeEndItem *item)
+{
+    item->setPartWarning(m_partWarnings ? m_partWarnings->freeEndMessages(item->id()).join(u'\n') : QString());
+}
+
+QString SchematicScene::partWarningAt(const QPointF &scenePos) const
+{
+    for (QGraphicsItem *g : items(scenePos)) {
+        if (!g->isVisible())
+            continue;
+        if (g->type() == ConnectorItemType) {
+            auto *c = static_cast<ConnectorItem *>(g);
+            const QPointF p = c->mapFromScene(scenePos);
+            if (c->hasPartWarnings() && c->headerWarningRect().contains(p)) {
+                QStringList all;
+                for (int row = 0; row < c->rowCount(); ++row)
+                    if (const QString m = c->partWarning(row); !m.isEmpty())
+                        all << m;
+                return all.join(u'\n');
+            }
+            const ConnectorItem::Hit hit = c->hitTest(p);
+            // Anywhere on a marked row: the mark is small.
+            return hit.row >= 0 ? c->partWarning(hit.row) : QString();
+        }
+        if (g->type() == FreeEndItemType)
+            return static_cast<FreeEndItem *>(g)->partWarning();
+    }
+    return {};
+}
+
+void SchematicScene::helpEvent(QGraphicsSceneHelpEvent *event)
+{
+    const QString text = partWarningAt(event->scenePos());
+    if (text.isEmpty()) {
+        QGraphicsScene::helpEvent(event);
+        return;
+    }
+    QToolTip::showText(event->screenPos(), text, event->widget());
+    event->accept();
+}
+
 void SchematicScene::addConnector(const Connector &connector)
 {
     auto *item = new ConnectorItem(connector);
     item->setSearchText(m_search);
+    applyPartWarnings(item);
     addItem(item);
     m_connectors.insert(connector.id, item);
     applyPlacement(item);
@@ -182,6 +258,7 @@ void SchematicScene::addSplice(const Splice &splice)
 void SchematicScene::addFreeEnd(const FreeEnd &end)
 {
     auto *item = new FreeEndItem(end);
+    applyPartWarnings(item);
     addItem(item);
     m_freeEnds.insert(end.id, item);
     applyPlacement(item);
