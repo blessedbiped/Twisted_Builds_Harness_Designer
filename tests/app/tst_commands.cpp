@@ -555,9 +555,12 @@ private slots:
         QVERIFY(!has(got, u"wireType:seed-txl"_s));
         QVERIFY(!has(got, u"connector:DT04-2P"_s));
         // Saved, and nothing comes back once the user deletes the new entries too.
-        QFile saved(libraryStore::userLibraryPath());
-        QVERIFY(saved.open(QIODevice::ReadOnly));
-        QCOMPARE(io::deserializeLibrary(saved.readAll(), nullptr), std::optional(got));
+        {
+            // Closed before the next save: Windows will not replace a file that is open.
+            QFile saved(libraryStore::userLibraryPath());
+            QVERIFY(saved.open(QIODevice::ReadOnly));
+            QCOMPARE(io::deserializeLibrary(saved.readAll(), nullptr), std::optional(got));
+        }
         QCOMPARE(libraryStore::withNewSeedEntries(mine, seed), mine);
 
         // v0.1.0 user: the v0.1.1 housing arrives as well, but not the v0.1.0 wire type.
