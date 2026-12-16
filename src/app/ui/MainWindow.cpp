@@ -354,6 +354,9 @@ void MainWindow::createDocks()
                     || kind == calc::Problem::Kind::DuplicateCircuitId) {
                     selection.wires.insert(id);
                     showEditor(m_schematic);
+                } else if (kind == calc::Problem::Kind::ConnectorNotInLayout) {
+                    selection.connectors.insert(id);
+                    showEditor(m_layout);
                 } else if (kind == calc::Problem::Kind::CableSplit
                            || kind == calc::Problem::Kind::CableWithoutDiameter) {
                     selection.cables.insert(id);

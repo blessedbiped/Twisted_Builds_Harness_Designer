@@ -1652,8 +1652,9 @@ private slots:
         h.wires.push_back(wire(u"w4"_s, PinRef{u"ecu"_s, u"ecu3"_s}, PinRef{u"lamp"_s, u"lamp1"_s}));
         document.model()->reset(h);
         QVERIFY(count.wait(1000));
-        QCOMPARE(panel.count(), 1); // lamp is not in the layout
+        QCOMPARE(panel.count(), 2); // lamp is not in the layout: w4 is unrouted, and LAMP unplaced
         QVERIFY(panel.item(0)->text().contains(u"LAMP"_s));
+        QVERIFY(panel.item(1)->text().contains(u"Connector LAMP is not placed"_s));
     }
 
     // M3 acceptance: clicking a wire in the schematic shows its explained length.

@@ -251,12 +251,31 @@ private slots:
         Harness h = sample();
         h.layoutSegments[3].lengthMm = 0;
         const auto problems = findProblems(h, h.library);
-        QCOMPARE(problems.size(), size_t(2));
+        QCOMPARE(problems.size(), size_t(3));
         QCOMPARE(problems[0].kind, Problem::Kind::UnroutedWire);
         QCOMPARE(problems[0].itemId, u"w5"_s);
         QVERIFY(problems[0].message.contains(u"LAMP"_s));
-        QCOMPARE(problems[1].kind, Problem::Kind::SegmentWithoutLength);
-        QCOMPARE(problems[1].itemId, u"seg4"_s);
+        // LAMP (wired by w5) has no layout node.
+        QCOMPARE(problems[1].kind, Problem::Kind::ConnectorNotInLayout);
+        QCOMPARE(problems[1].itemId, u"lamp"_s);
+        QCOMPARE(problems[1].message, u"Connector LAMP is not placed in the layout, so its wires have no length."_s);
+        QCOMPARE(problems[2].kind, Problem::Kind::SegmentWithoutLength);
+        QCOMPARE(problems[2].itemId, u"seg4"_s);
+
+        // An unwired connector gets the short message; a placed one none.
+        h.wires.erase(std::remove_if(h.wires.begin(), h.wires.end(), [](const Wire &w) { return w.id == u"w5"_s; }),
+                      h.wires.end());
+        auto found = findProblems(h, h.library);
+        QCOMPARE(found[0].message, u"Connector LAMP is not placed in the layout."_s);
+        LayoutNode lamp;
+        lamp.id = u"nl"_s;
+        lamp.type = LayoutNodeType::Connector;
+        lamp.refId = u"lamp"_s;
+        h.layoutNodes.push_back(lamp);
+        found = findProblems(h, h.library);
+        QVERIFY(std::none_of(found.begin(), found.end(), [](const Problem &p) {
+            return p.kind == Problem::Kind::ConnectorNotInLayout;
+        }));
     }
 
     // A built twisted cable's conductors get the twist take-up (default 5 % of the run);

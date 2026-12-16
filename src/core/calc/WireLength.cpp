@@ -423,6 +423,26 @@ std::vector<Problem> findProblems(const Harness &harness, const Library &library
         add(Problem::Kind::UnroutedWire, w.id,
                             Tr::tr("Wire %1 is not routed: %2.").arg(describeWire(harness, w), reason));
     }
+    QSet<QString> inLayout;
+    for (const LayoutNode &n : harness.layoutNodes) {
+        if (n.type == LayoutNodeType::Connector)
+            inLayout.insert(n.refId);
+    }
+    for (const Connector &c : harness.connectors) {
+        if (inLayout.contains(c.id))
+            continue;
+        const bool wired = std::any_of(harness.wires.begin(), harness.wires.end(), [&](const Wire &w) {
+            for (const WireEnd *end : {&w.endA, &w.endB}) {
+                if (const auto *pin = std::get_if<PinRef>(end); pin && pin->connectorId == c.id)
+                    return true;
+            }
+            return false;
+        });
+        const QString name = c.label.isEmpty() ? Tr::tr("(unlabeled)") : c.label;
+        add(Problem::Kind::ConnectorNotInLayout, c.id,
+            wired ? Tr::tr("Connector %1 is not placed in the layout, so its wires have no length.").arg(name)
+                  : Tr::tr("Connector %1 is not placed in the layout.").arg(name));
+    }
     addPartProblems(harness, library, problems);
     QHash<QString, int> circuitUses;
     for (const Wire &w : harness.wires) {

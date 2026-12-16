@@ -44,6 +44,9 @@ scope and roadmap.
   a length from either end, with a fit check and an optional hand-entered cut length and
   reason. Counted in the BOM. Files with layers use schema 5 (older versions do not open
   them).
+- **Unplaced connectors are flagged:** the Problems panel lists each connector that is not
+  in the layout yet (its wires have no length until it is); double-click the entry to go
+  there. A **middle double-click** fits the drawing to the window.
 - **Panels remember how you left them:** the Project, Properties and Problems panels open
   as they were when the application last closed. *Edit > Preferences > Always show the
   Project, Properties and Problems panels at startup* brings them all back on every start.
@@ -117,7 +120,7 @@ them. That is expected; the steps below get past it.
 | Large connectors | Collapse with the header arrow, or set **Visible rows** to make the box scroll |
 | Rename | **F2** or double-click a title |
 | Find a pin or circuit | **Ctrl+F**, type, **Enter** for the next match |
-| Pan / zoom | Middle-drag (or right-drag / **Space**+drag, set in Preferences) / mouse wheel or pinch (**Ctrl+wheel** over a scrolling connector; Preferences can make the wheel pan and **Ctrl+wheel** zoom), **Ctrl+0** fits |
+| Pan / zoom | Middle-drag (or right-drag / **Space**+drag, set in Preferences) / mouse wheel or pinch (**Ctrl+wheel** over a scrolling connector; Preferences can make the wheel pan and **Ctrl+wheel** zoom), **Ctrl+0** or a middle double-click fits |
 | Copy, paste, duplicate, delete | **Ctrl+C**, **Ctrl+V**, **Ctrl+D**, **Delete** |
 | Align / distribute | **Arrange** menu |
 

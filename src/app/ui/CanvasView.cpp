@@ -242,6 +242,12 @@ bool CanvasView::viewportEvent(QEvent *event)
     default:
         break;
     }
+    // Middle double-click: zoom to fit, as Fit to Window does.
+    if (event->type() == QEvent::MouseButtonDblClick && m_panButton == Qt::NoButton
+        && static_cast<QMouseEvent *>(event)->button() == Qt::MiddleButton) {
+        zoomToFit();
+        return true;
+    }
     switch (event->type()) {
     case QEvent::MouseButtonPress:
     case QEvent::MouseButtonDblClick:

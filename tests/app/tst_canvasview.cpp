@@ -124,6 +124,21 @@ private slots:
         QCOMPARE(m_view->menus, 1);
     }
 
+    void middleDoubleClickZoomsToFit()
+    {
+        // One 100 x 100 item at (2000, 2000). Fit: bounds plus 40 each side = 180 wide in a
+        // 300 wide view would be about 1.6x, held to 1.5x, centered on (2050, 2050).
+        m_scene->addRect(2000, 2000, 100, 100);
+        mouse(QEvent::MouseButtonPress, Qt::MiddleButton, {100, 100});
+        mouse(QEvent::MouseButtonRelease, Qt::MiddleButton, {100, 100});
+        mouse(QEvent::MouseButtonDblClick, Qt::MiddleButton, {100, 100});
+        mouse(QEvent::MouseButtonRelease, Qt::MiddleButton, {100, 100});
+        QCOMPARE(m_view->transform().m11(), 1.5);
+        const QPointF center = m_view->mapToScene(viewport()->rect().center());
+        QVERIFY2(QLineF(center, QPointF(2050, 2050)).length() < 2, qPrintable(u"%1, %2"_s.arg(center.x()).arg(center.y())));
+        QCOMPARE(m_view->doubleClicks, 0); // used by the view, not passed on
+    }
+
     void rightDragPansAndRightClickOpensMenu()
     {
         prefs::setPanInput(prefs::PanInput::RightDrag);

@@ -170,7 +170,8 @@ struct Problem
         PartMismatch,
         CableSplit,
         CableWithoutDiameter,
-        ProtectionOutsideSegment // itemId: the segment
+        ProtectionOutsideSegment, // itemId: the segment
+        ConnectorNotInLayout      // itemId: the connector
     };
     Kind kind;
     QString itemId; // wire, segment, connector, free end or cable id
