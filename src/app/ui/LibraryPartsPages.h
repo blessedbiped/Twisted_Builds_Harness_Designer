@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 
-// Library dialog tabs for connector parts: housings, and the terminals, seals and cavity
-// plugs that go in them. Each page edits a copy; store() validates and hands it back.
+// Library dialog tabs for connector parts: housings, the terminals, seals and cavity
+// plugs that go in them, and heat shrink boots. Each page edits a copy; store() validates and hands it back.
 
 #include "model/Harness.h"
 
@@ -74,6 +74,44 @@ private:
     std::vector<PinPart> m_loaded; // as loaded: each row's extra data and approximate flag
     QLineEdit *m_filter;
     QTableWidget *m_table;
+};
+
+// Boots: a filterable list on the left, the selected boot's fields and openings on the right.
+class BootPartsPage : public QWidget
+{
+    Q_OBJECT
+
+public:
+    explicit BootPartsPage(QWidget *parent = nullptr);
+
+    void load(const std::vector<BootPart> &parts);
+    bool store(std::vector<BootPart> *parts, QString *error);
+
+private:
+    void reloadList(int select);
+    void applyFilter();
+    void show(int index);
+    bool storeCurrent(QString *error);
+    void addPart(BootPart part);
+    // Adds or removes opening rows to the number the selected kind has.
+    void fitOpeningRows();
+    void addOpeningRow(const BootOpening &opening);
+
+    std::vector<BootPart> m_parts;
+    int m_current = -1;
+    QLineEdit *m_filter;
+    QListWidget *m_list;
+    QWidget *m_form;
+    QLineEdit *m_partNumber;
+    QLineEdit *m_manufacturer;
+    QLineEdit *m_family;
+    QLineEdit *m_description;
+    QComboBox *m_kind;
+    QLineEdit *m_material;
+    QLineEdit *m_adhesive;
+    QTableWidget *m_openings;
+    QLineEdit *m_connectors;
+    QLabel *m_message;
 };
 
 } // namespace tbh::app

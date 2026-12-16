@@ -128,6 +128,50 @@ bool readDiameter(const QString &text, std::optional<double> *value)
     return true;
 }
 
+// "A 25.4/11.4; B 12.7/4.3" -> openings; "A; B" has no sizes; "A 25.4/" only expanded.
+// nullopt on a malformed entry.
+std::optional<std::vector<BootOpening>> readOpenings(const QString &text)
+{
+    std::vector<BootOpening> openings;
+    for (const QString &entry : text.split(u';', Qt::SkipEmptyParts)) {
+        const QString trimmed = entry.trimmed();
+        if (trimmed.isEmpty())
+            continue;
+        BootOpening opening;
+        const qsizetype space = trimmed.indexOf(u' ');
+        opening.label = space < 0 ? trimmed : trimmed.left(space);
+        const QString sizes = space < 0 ? QString() : trimmed.mid(space + 1).trimmed();
+        if (!sizes.isEmpty()) {
+            const QStringList parts = sizes.split(u'/');
+            if (parts.size() > 2 || !readDiameter(parts[0], &opening.expandedMm)
+                || (parts.size() == 2 && !readDiameter(parts[1], &opening.recoveredMm)))
+                return std::nullopt;
+        }
+        openings.push_back(opening);
+    }
+    return openings;
+}
+
+std::optional<BootKind> readBootKind(const QString &text)
+{
+    const QString key = columnKey(text);
+    if (key.isEmpty() || key == u"straight")
+        return BootKind::Straight;
+    if (key == u"45" || key == u"45degree")
+        return BootKind::Angle45;
+    if (key == u"90" || key == u"90degree")
+        return BootKind::Angle90;
+    if (key == u"t" || key == u"tbreakout")
+        return BootKind::TBreakout;
+    if (key == u"y" || key == u"ybreakout")
+        return BootKind::YBreakout;
+    if (key == u"multileg")
+        return BootKind::MultiLeg;
+    if (key == u"inline" || key == u"inlinetransition")
+        return BootKind::Inline;
+    return std::nullopt;
+}
+
 template<typename T, typename Same>
 void putLast(std::vector<T> &list, T item, Same same)
 {
@@ -203,6 +247,35 @@ PartsCsv readPartsCsv(const QByteArray &data)
                     [](const ConnectorPart &a, const ConnectorPart &b) { return a.partNumber == b.partNumber; });
             continue;
         }
+        if (type == u"boot") {
+            BootPart boot;
+            boot.partNumber = partNumber;
+            boot.manufacturer = cell("manufacturer");
+            boot.family = cell("family");
+            boot.description = cell("description");
+            boot.material = cell("material");
+            boot.adhesive = cell("adhesive");
+            const std::optional<BootKind> kind = readBootKind(cell("bootkind"));
+            if (!kind) {
+                problem(Tr::tr("%1: boot kind must be straight, 45, 90, t, y, multi-leg or inline.").arg(partNumber));
+                continue;
+            }
+            boot.kind = *kind;
+            const auto openings = readOpenings(cell("openings"));
+            if (!openings) {
+                problem(Tr::tr("%1: openings must read like \"A 25.4/11.4; B 12.7/4.3\" (mm).").arg(partNumber));
+                continue;
+            }
+            boot.openings = *openings;
+            boot.connectors = splitList(cell("fitsconnectors"));
+            if (const QString error = bootPartProblem(boot); !error.isEmpty()) {
+                problem(error);
+                continue;
+            }
+            putLast(result.bootParts, std::move(boot),
+                    [](const BootPart &a, const BootPart &b) { return a.partNumber == b.partNumber; });
+            continue;
+        }
         PinPart part;
         if (type == u"terminal" || type == u"contact")
             part.kind = PinPartKind::Terminal;
@@ -211,7 +284,7 @@ PartsCsv readPartsCsv(const QByteArray &data)
         else if (type == u"plug" || type == u"cavity plug" || type == u"blind plug")
             part.kind = PinPartKind::Plug;
         else {
-            problem(Tr::tr("%1: type \"%2\" is not housing, terminal, seal or plug.").arg(partNumber, cell("type")));
+            problem(Tr::tr("%1: type \"%2\" is not housing, terminal, seal, plug or boot.").arg(partNumber, cell("type")));
             continue;
         }
         part.partNumber = partNumber;
@@ -246,13 +319,16 @@ QByteArray partsCsvTemplate()
 {
     return QByteArrayLiteral(
         "Type,Part number,Manufacturer,Description,Family,Contacts,Cavities,Terminals,Seals,Plugs,"
-        "Wire from,Wire to,Insulation min (mm),Insulation max (mm)\r\n"
+        "Wire from,Wire to,Insulation min (mm),Insulation max (mm),Boot kind,Material,Adhesive,Openings,"
+        "Fits connectors\r\n"
         "housing,EXAMPLE-H4,Example Co,4-way plug,Example series,female,1-4,EXAMPLE-T1;EXAMPLE-T2,"
-        "EXAMPLE-S1,EXAMPLE-P1,,,,\r\n"
-        "terminal,EXAMPLE-T1,Example Co,Socket,,,,,,,20 AWG,16 AWG,1.4,3.0\r\n"
-        "terminal,EXAMPLE-T2,Example Co,Socket,,,,,,,0.75 mm2,1.5 mm2,,\r\n"
-        "seal,EXAMPLE-S1,Example Co,Wire seal,,,,,,,,,1.4,2.1\r\n"
-        "plug,EXAMPLE-P1,Example Co,Cavity plug,,,,,,,,,,\r\n");
+        "EXAMPLE-S1,EXAMPLE-P1,,,,,,,,,\r\n"
+        "terminal,EXAMPLE-T1,Example Co,Socket,,,,,,,20 AWG,16 AWG,1.4,3.0,,,,,\r\n"
+        "terminal,EXAMPLE-T2,Example Co,Socket,,,,,,,0.75 mm2,1.5 mm2,,,,,,,\r\n"
+        "seal,EXAMPLE-S1,Example Co,Wire seal,,,,,,,,,1.4,2.1,,,,,\r\n"
+        "plug,EXAMPLE-P1,Example Co,Cavity plug,,,,,,,,,,,,,,,\r\n"
+        "boot,EXAMPLE-B1,Example Co,Straight boot,Example boots,,,,,,,,,,straight,Polyolefin,none,"
+        "A 25.4/11.4; B 12.7/4.3,EXAMPLE-H4\r\n");
 }
 
 void mergeImportedParts(Library &library, const PartsCsv &imported, int *added, int *replaced)
@@ -264,6 +340,12 @@ void mergeImportedParts(Library &library, const PartsCsv &imported, int *added, 
         ++(exists ? *replaced : *added);
         putLast(library.connectorParts, part,
                 [](const ConnectorPart &a, const ConnectorPart &b) { return a.partNumber == b.partNumber; });
+    }
+    for (const BootPart &part : imported.bootParts) {
+        const bool exists = library.bootPart(part.partNumber);
+        ++(exists ? *replaced : *added);
+        putLast(library.bootParts, part,
+                [](const BootPart &a, const BootPart &b) { return a.partNumber == b.partNumber; });
     }
     for (const PinPart &part : imported.pinParts) {
         const bool exists = library.pinPart(part.kind, part.partNumber);

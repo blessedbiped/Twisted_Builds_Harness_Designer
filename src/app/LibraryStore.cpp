@@ -75,6 +75,8 @@ QStringList seedEntryKeys(const Library &library)
         const char *kind = p.kind == PinPartKind::Seal ? "seal" : p.kind == PinPartKind::Plug ? "plug" : "terminal";
         keys << QLatin1StringView(kind) + u':' + p.partNumber;
     }
+    for (const BootPart &b : library.bootParts)
+        keys << u"boot:"_s + b.partNumber;
     return keys;
 }
 
@@ -100,6 +102,9 @@ Library withNewSeedEntries(const Library &library, const Library &seed)
     for (const ConnectorPart &c : seed.connectorParts)
         if (isNew(u"connector:"_s + c.partNumber))
             fresh.connectorParts.push_back(c);
+    for (const BootPart &b : seed.bootParts)
+        if (isNew(u"boot:"_s + b.partNumber))
+            fresh.bootParts.push_back(b);
     Library onePin;
     for (const PinPart &p : seed.pinParts) {
         onePin.pinParts = {p};

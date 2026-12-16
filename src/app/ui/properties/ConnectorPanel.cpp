@@ -644,6 +644,8 @@ ConnectorPanel::ConnectorPanel(Document *document, QWidget *parent)
     , m_housings(partCompleter(new QStandardItemModel(this), m_partNumber))
     , m_manufacturer(new QLineEdit(this))
     , m_backshell(new QLineEdit(this))
+    , m_boot(new QLineEdit(this))
+    , m_boots(partCompleter(new QStandardItemModel(this), m_boot))
     , m_strainRelief(new QLineEdit(this))
     , m_factory(new QCheckBox(tr("&Factory connector (already there, not built)"), this))
     , m_description(new QLineEdit(this))
@@ -692,6 +694,7 @@ ConnectorPanel::ConnectorPanel(Document *document, QWidget *parent)
     });
     connect(m_housings, qOverload<const QString &>(&QCompleter::activated), this, [this] { commitInfo(); });
     connect(document->model(), &HarnessModel::libraryChanged, this, &ConnectorPanel::refreshHousings);
+    connect(document->model(), &HarnessModel::libraryChanged, this, &ConnectorPanel::refreshBoots);
     connect(document->model(), &HarnessModel::harnessReset, this, &ConnectorPanel::refreshHousings);
     refreshHousings();
 
@@ -712,6 +715,26 @@ ConnectorPanel::ConnectorPanel(Document *document, QWidget *parent)
     m_strainRelief->setToolTip(tr("Strain relief at the connector, e.g. the zip tie or clamp on its backshell. "
                                   "Counted in the BOM with the other ties."));
     form->addRow(tr("&Backshell:"), m_backshell);
+    m_boot->setAccessibleName(tr("Boot part number"));
+    m_boot->setPlaceholderText(tr("none"));
+    m_boot->setCompleter(m_boots);
+    m_boot->setToolTip(tr("Heat shrink boot over the back of the connector. Pick one from the parts "
+                          "library to check that it fits the housing and the wires."));
+    auto *browseBoots = new QToolButton(this);
+    browseBoots->setArrowType(Qt::DownArrow);
+    browseBoots->setToolTip(tr("Show the boots in the parts library"));
+    browseBoots->setAccessibleName(tr("Show library boots"));
+    auto *bootRow = new QHBoxLayout;
+    bootRow->addWidget(m_boot, 1);
+    bootRow->addWidget(browseBoots);
+    auto *bootLabel = new QLabel(tr("Boo&t:"), this);
+    bootLabel->setBuddy(m_boot);
+    form->addRow(bootLabel, bootRow);
+    connect(browseBoots, &QToolButton::clicked, this, [this] {
+        m_boot->setFocus();
+        showCompletions(m_boots, QString());
+    });
+    connect(m_boots, qOverload<const QString &>(&QCompleter::activated), this, [this] { commitInfo(); });
     form->addRow(tr("&Strain relief:"), m_strainRelief);
     m_factory->setToolTip(tr("Part of the existing (factory) harness: drawn dashed, and only the terminals "
                              "of add-on wires in it are counted in the BOM."));
@@ -748,7 +771,7 @@ ConnectorPanel::ConnectorPanel(Document *document, QWidget *parent)
     layout->addWidget(m_table, 1);
     layout->addWidget(m_wiredMessage);
 
-    for (QLineEdit *edit : {m_label, m_partNumber, m_manufacturer, m_description, m_backshell, m_strainRelief})
+    for (QLineEdit *edit : {m_label, m_partNumber, m_manufacturer, m_description, m_backshell, m_boot, m_strainRelief})
         connect(edit, &QLineEdit::editingFinished, this, &ConnectorPanel::commitInfo);
     connect(m_gender, &QComboBox::activated, this, &ConnectorPanel::commitInfo);
     connect(m_factory, &QCheckBox::clicked, this, &ConnectorPanel::commitInfo);
@@ -788,13 +811,15 @@ void ConnectorPanel::refresh()
     const Connector *c = m_document->model()->find<Connector>(m_id);
     if (!c)
         return;
-    const QSignalBlocker b0(m_backshell), b00(m_strainRelief), b1(m_label), b2(m_partNumber), b3(m_manufacturer), b4(m_description), b5(m_gender),
+    const QSignalBlocker b0(m_backshell), b01(m_boot), b00(m_strainRelief), b1(m_label), b2(m_partNumber), b3(m_manufacturer), b4(m_description), b5(m_gender),
         b6(m_pinCount), b7(m_collapsed), b8(m_visibleRows), b9(m_factory);
     m_factory->setChecked(c->factory);
     m_label->setText(c->label);
     m_partNumber->setText(c->partNumber);
     m_manufacturer->setText(c->manufacturer);
     m_backshell->setText(c->backshellPartNumber);
+    m_boot->setText(c->bootPartNumber);
+    refreshBoots();
     m_strainRelief->setText(c->strainReliefPartNumber);
     m_description->setText(c->description);
     m_gender->setCurrentIndex(m_gender->findData(int(c->gender)));
@@ -815,6 +840,7 @@ void ConnectorPanel::commitInfo()
     updated.partNumber = m_partNumber->text();
     updated.manufacturer = m_manufacturer->text();
     updated.backshellPartNumber = m_backshell->text().trimmed();
+    updated.bootPartNumber = m_boot->text().trimmed();
     updated.strainReliefPartNumber = m_strainRelief->text().trimmed();
     updated.description = m_description->text();
     updated.gender = Gender(m_gender->currentData().toInt());
@@ -878,6 +904,37 @@ void ConnectorPanel::refreshHousings()
             text = tr("%1 (approx.)").arg(text);
         auto *item = new QStandardItem(text);
         item->setData(housing.partNumber, Qt::UserRole);
+        items->appendRow(item);
+    }
+}
+
+void ConnectorPanel::refreshBoots()
+{
+    auto *items = static_cast<QStandardItemModel *>(m_boots->model());
+    items->clear();
+    const Connector *c = m_document->model()->find<Connector>(m_id);
+    const QString housing = c ? c->partNumber.trimmed() : QString();
+    std::vector<const BootPart *> boots;
+    for (const BootPart &boot : m_document->model()->library().bootParts)
+        boots.push_back(&boot);
+    auto madeFor = [&](const BootPart *boot) { return !housing.isEmpty() && boot->connectors.contains(housing); };
+    std::stable_partition(boots.begin(), boots.end(), madeFor);
+    for (const BootPart *boot : boots) {
+        QStringList details = QStringList{boot->family, boot->description}.filter(QRegularExpression(u"\\S"_s));
+        if (madeFor(boot))
+            details << tr("made for %1").arg(housing);
+        QString text = boot->partNumber;
+        if (!details.isEmpty())
+            text += u" — "_s + details.join(u", "_s);
+        if (boot->approximate)
+            text = tr("%1 (approx.)").arg(text);
+        auto *item = new QStandardItem(text);
+        item->setData(boot->partNumber, Qt::UserRole);
+        if (madeFor(boot)) {
+            QFont font = item->font();
+            font.setBold(true);
+            item->setFont(font);
+        }
         items->appendRow(item);
     }
 }

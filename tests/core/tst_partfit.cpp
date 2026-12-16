@@ -243,6 +243,123 @@ private slots:
         }
     }
 
+    void boots()
+    {
+        // bootOpeningFit: opening expanded 10 mm, recovered 4 mm, with the 2 % allowance:
+        // a bundle fits from 4 * 0.98 = 3.92 to 10 * 1.02 = 10.2 mm.
+        const BootOpening opening{u"B"_s, 10.0, 4.0};
+        QCOMPARE(bootOpeningFit(opening, 10.2), Fit::Fits);
+        QCOMPARE(bootOpeningFit(opening, 10.3), Fit::TooSmall);
+        QCOMPARE(bootOpeningFit(opening, 3.92), Fit::Fits);
+        QCOMPARE(bootOpeningFit(opening, 3.9), Fit::TooLarge);
+        QCOMPARE(bootOpeningFit(BootOpening{u"B"_s, {}, {}}, 3.0), Fit::Unknown);
+        QCOMPARE(bootOpeningFit(BootOpening{u"B"_s, 10.0, {}}, 2.0), Fit::Fits);
+
+        // Openings per shape, and what makes a boot invalid.
+        BootPart boot;
+        boot.partNumber = u"B1"_s;
+        boot.openings = {BootOpening{u"A"_s, 25.0, 10.0}, BootOpening{u"B"_s, 12.0, 6.0}};
+        QVERIFY(bootPartProblem(boot).isEmpty());
+        BootPart wrong = boot;
+        wrong.partNumber = u" "_s;
+        QVERIFY(!bootPartProblem(wrong).isEmpty());
+        wrong = boot;
+        wrong.kind = BootKind::YBreakout; // needs 3
+        QCOMPARE(bootPartProblem(wrong), u"Boot B1 needs 3 openings."_s);
+        wrong.openings.push_back(BootOpening{u"C"_s, {}, {}});
+        QVERIFY(bootPartProblem(wrong).isEmpty());
+        wrong.kind = BootKind::MultiLeg; // at least 4
+        QCOMPARE(bootPartProblem(wrong), u"Boot B1 needs at least 4 openings."_s);
+        wrong.openings.push_back(BootOpening{u"D"_s, {}, {}});
+        wrong.openings.push_back(BootOpening{u"E"_s, {}, {}});
+        QVERIFY(bootPartProblem(wrong).isEmpty()); // 5 is fine
+        wrong = boot;
+        wrong.openings[1].label = u"a"_s; // same as "A"
+        QVERIFY(!bootPartProblem(wrong).isEmpty());
+        wrong = boot;
+        wrong.openings[1].recoveredMm = 13.0; // above its expanded 12
+        QCOMPARE(bootPartProblem(wrong),
+                 u"Boot B1, opening B: the recovered diameter is larger than the expanded one."_s);
+
+        // X1 (housing DT06-4S) has four 14 AWG GXL wires, OD 2.4 mm each. Bundle with the
+        // default packing factor 0.70: sqrt(4 * 2.4^2 / 0.70) = sqrt(23.04 / 0.70)
+        // = sqrt(32.9143) = 5.7371 mm.
+        Library lib;
+        lib.wireTypes = {WireType{u"gxl"_s, u"GXL"_s, {{awg(14), 2.4}}, false, {}}};
+        BootPart loose = boot; // wire opening B shrinks to 6 > 5.7371 / 0.98: does not grip
+        loose.connectors = {u"DT04-4P"_s};
+        BootPart tight = boot;
+        tight.partNumber = u"B2"_s;
+        tight.openings[1] = BootOpening{u"B"_s, 5.0, 2.0}; // opens to 5 < 5.7371 / 1.02
+        BootPart good = boot;
+        good.partNumber = u"B3"_s;
+        good.connectors = {u"DT06-4S"_s};
+        good.openings[1] = BootOpening{u"B"_s, 8.0, 3.0}; // 3 <= 5.7371 <= 8
+        BootPart breakout = tight;
+        breakout.partNumber = u"B4"_s;
+        breakout.kind = BootKind::TBreakout; // not checked against a connector's wires
+        breakout.openings.push_back(BootOpening{u"C"_s, {}, {}});
+        lib.bootParts = {loose, tight, good, breakout};
+
+        Harness h;
+        Connector c;
+        c.id = u"c1"_s;
+        c.label = u"X1"_s;
+        c.partNumber = u"DT06-4S"_s;
+        for (int i = 1; i <= 4; ++i)
+            c.pins.push_back(Pin{u"p%1"_s.arg(i), QString::number(i), {}, {}, {}, false, {}, {}, {}});
+        h.connectors = {c};
+        for (int i = 0; i < 4; ++i) {
+            Wire w;
+            w.id = u"w%1"_s.arg(i);
+            w.endA = PinRef{u"c1"_s, c.pins[size_t(i)].id};
+            w.endB = SpliceRef{};
+            w.gauge = awg(14);
+            w.wireTypeId = u"gxl"_s;
+            h.wires.push_back(w);
+        }
+        auto messagesWith = [&](const QString &bootPartNumber) {
+            h.connectors[0].bootPartNumber = bootPartNumber;
+            std::vector<Problem> found;
+            addPartProblems(h, lib, found);
+            QStringList messages;
+            for (const Problem &p : found) {
+                if (p.itemId != u"c1"_s || !p.pinId.isEmpty() || p.partKind)
+                    return QStringList{u"misplaced"_s};
+                messages << p.message;
+            }
+            return messages;
+        };
+        QCOMPARE(messagesWith(u"B1"_s),
+                 (QStringList{u"X1: boot B1 is not listed for housing DT06-4S."_s,
+                              u"X1: boot B1 opening B shrinks to 6 mm, so it will not grip its wires (about 5.737 mm across)."_s}));
+        QCOMPARE(messagesWith(u"B2"_s),
+                 QStringList{u"X1: boot B2 opening B opens to 5 mm; its wires are about 5.737 mm across."_s});
+        QVERIFY(messagesWith(u"B3"_s).isEmpty());
+        QVERIFY(messagesWith(u"B4"_s).isEmpty());
+        QVERIFY(messagesWith(u"NOT-IN-LIBRARY"_s).isEmpty());
+        h.connectors[0].factory = true; // already fitted: not checked
+        QVERIFY(messagesWith(u"B1"_s).isEmpty());
+
+        // Saved with the library, embedded when used, and the BOM counts it.
+        h.connectors[0].factory = false;
+        h.connectors[0].bootPartNumber = u"B3"_s;
+        const Library used = usedLibraryEntries(h, lib);
+        QCOMPARE(used.bootParts.size(), size_t(1));
+        QCOMPARE(used.bootParts[0].partNumber, u"B3"_s);
+        QString error;
+        const auto back = io::deserializeLibrary(io::serializeLibrary(lib), &error);
+        QVERIFY2(back, qPrintable(error));
+        QVERIFY(*back == lib);
+        QVERIFY(mergeLibraries(Library{}, lib).bootPart(u"B4"_s));
+        // A library without boots is written as before: no bootParts key.
+        QVERIFY(!io::serializeLibrary(Library{}).contains("bootParts"));
+        Library twice = lib;
+        twice.bootParts.push_back(good);
+        QVERIFY(!io::deserializeLibrary(io::serializeLibrary(twice), &error));
+        QVERIFY(error.contains(u"B3"_s));
+    }
+
     void jsonRoundTrip()
     {
         Library lib = sampleLibrary();

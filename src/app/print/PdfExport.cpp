@@ -359,6 +359,8 @@ std::vector<TableBlock> pinoutBlocks(const Harness &harness)
             heading << Tr::tr("backshell %1").arg(table.backshellPartNumber);
         if (!table.strainReliefPartNumber.isEmpty())
             heading << Tr::tr("strain relief %1").arg(table.strainReliefPartNumber);
+        if (!table.bootPartNumber.isEmpty())
+            heading << Tr::tr("boot %1").arg(table.bootPartNumber);
         block.heading = heading.join(QStringLiteral(" — "));
         block.columns = columns;
         for (const bom::PinoutRow &r : table.rows) {

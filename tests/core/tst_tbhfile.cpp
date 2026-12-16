@@ -645,6 +645,20 @@ private slots:
         QVERIFY2(error.contains(u"lightning"_s), qPrintable(error));
     }
 
+    void connectorBootRoundTrips()
+    {
+        Harness h = sampleHarness();
+        h.connectors[0].bootPartNumber = u"202K153-25-0"_s;
+        const io::ZipEntries entries = io::serializeHarness(h);
+        const QJsonArray connectors = QJsonDocument::fromJson(entries.at(u"connectors.json"_s)).array();
+        QCOMPARE(connectors[0].toObject()[u"bootPartNumber"].toString(), u"202K153-25-0"_s);
+        QVERIFY(!connectors[1].toObject().contains(u"bootPartNumber"_s)); // none: not written
+        const auto reread = io::deserializeHarness(entries, nullptr);
+        QVERIFY(reread);
+        QCOMPARE(reread->connectors[0].bootPartNumber, u"202K153-25-0"_s);
+        QVERIFY(reread->connectors[1].bootPartNumber.isEmpty());
+    }
+
     void schematicPinLayoutRoundTrips()
     {
         Harness h = sampleHarness();

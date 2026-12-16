@@ -13,6 +13,7 @@ namespace tbh::app {
 
 class ConnectorPartsPage;
 class PinPartsPage;
+class BootPartsPage;
 
 // Edits the user's parts library: wire types with outer diameter per gauge, the sleeving
 // catalog, connector housings, and terminals, seals and plugs. Edited entries lose their
@@ -54,6 +55,7 @@ private:
     QTableWidget *m_sleevings;
     ConnectorPartsPage *m_connectorParts;
     PinPartsPage *m_pinParts;
+    BootPartsPage *m_bootParts;
 };
 
 } // namespace tbh::app

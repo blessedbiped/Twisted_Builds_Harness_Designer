@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "ui/LibraryPartsPages.h"
 
+#include "model/Library.h"
 #include "model/PinLabels.h"
 #include "model/Queries.h"
 #include "ui/properties/PanelWidgets.h"
@@ -460,6 +461,311 @@ bool PinPartsPage::store(std::vector<PinPart> *parts, QString *error)
         result.push_back(std::move(p));
     }
     *parts = std::move(result);
+    return true;
+}
+
+} // namespace tbh::app
+
+namespace tbh::app {
+
+using namespace Qt::StringLiterals;
+
+// ---- BootPartsPage ----------------------------------------------------------------
+
+namespace {
+
+QString bootKindName(BootKind kind)
+{
+    switch (kind) {
+    case BootKind::Angle45:
+        return BootPartsPage::tr("45-degree");
+    case BootKind::Angle90:
+        return BootPartsPage::tr("90-degree");
+    case BootKind::TBreakout:
+        return BootPartsPage::tr("T breakout");
+    case BootKind::YBreakout:
+        return BootPartsPage::tr("Y breakout");
+    case BootKind::MultiLeg:
+        return BootPartsPage::tr("Multi-leg breakout");
+    case BootKind::Inline:
+        return BootPartsPage::tr("Inline transition");
+    case BootKind::Straight:
+        break;
+    }
+    return BootPartsPage::tr("Straight");
+}
+
+} // namespace
+
+BootPartsPage::BootPartsPage(QWidget *parent)
+    : QWidget(parent)
+    , m_filter(new QLineEdit(this))
+    , m_list(new QListWidget(this))
+    , m_form(new QWidget(this))
+    , m_partNumber(new QLineEdit(m_form))
+    , m_manufacturer(new QLineEdit(m_form))
+    , m_family(new QLineEdit(m_form))
+    , m_description(new QLineEdit(m_form))
+    , m_kind(new QComboBox(m_form))
+    , m_material(new QLineEdit(m_form))
+    , m_adhesive(new QLineEdit(m_form))
+    , m_openings(new QTableWidget(0, 3, m_form))
+    , m_connectors(new QLineEdit(m_form))
+    , m_message(new QLabel(m_form))
+{
+    m_filter->setPlaceholderText(tr("Filter by part number, family, maker..."));
+    m_filter->setClearButtonEnabled(true);
+    m_filter->setAccessibleName(tr("Filter boots"));
+    m_list->setAccessibleName(tr("Boots"));
+    for (BootKind kind : {BootKind::Straight, BootKind::Angle45, BootKind::Angle90, BootKind::TBreakout,
+                          BootKind::YBreakout, BootKind::MultiLeg, BootKind::Inline})
+        m_kind->addItem(bootKindName(kind), int(kind));
+    m_partNumber->setAccessibleName(tr("Boot part number"));
+    m_manufacturer->setAccessibleName(tr("Boot manufacturer"));
+    m_family->setAccessibleName(tr("Boot family"));
+    m_description->setAccessibleName(tr("Boot description"));
+    m_kind->setAccessibleName(tr("Boot shape"));
+    m_material->setAccessibleName(tr("Boot material"));
+    m_adhesive->setAccessibleName(tr("Boot adhesive"));
+    m_adhesive->setPlaceholderText(tr("e.g. none, pre-coated"));
+    m_openings->setAccessibleName(tr("Boot openings"));
+    m_openings->setHorizontalHeaderLabels({tr("Opening"), tr("Expanded Ø (mm)"), tr("Recovered Ø (mm)")});
+    m_openings->horizontalHeader()->setSectionResizeMode(QHeaderView::Stretch);
+    m_openings->verticalHeader()->hide();
+    m_openings->setToolTip(tr("Inside diameters as supplied (expanded) and fully shrunk (recovered). "
+                              "For a connector boot the first opening goes on the connector and the "
+                              "last one grips the wires."));
+    m_connectors->setAccessibleName(tr("Connectors the boot fits"));
+    m_connectors->setToolTip(tr("Connector housing part numbers the boot is made for, separated by commas."));
+    m_message->setWordWrap(true);
+
+    auto *add = new QPushButton(tr("Add"), this);
+    auto *duplicate = new QPushButton(tr("Duplicate"), this);
+    auto *remove = new QPushButton(tr("Remove"), this);
+    auto *left = new QWidget(this);
+    auto *leftLayout = new QVBoxLayout(left);
+    leftLayout->setContentsMargins(0, 0, 0, 0);
+    leftLayout->addWidget(m_filter);
+    leftLayout->addWidget(m_list, 1);
+    auto *buttons = new QHBoxLayout;
+    buttons->addWidget(add);
+    buttons->addWidget(duplicate);
+    buttons->addWidget(remove);
+    leftLayout->addLayout(buttons);
+
+    auto *addOpening = new QPushButton(tr("Add Opening"), m_form);
+    auto *removeOpening = new QPushButton(tr("Remove Opening"), m_form);
+    auto *openingButtons = new QHBoxLayout;
+    openingButtons->addWidget(addOpening);
+    openingButtons->addWidget(removeOpening);
+    openingButtons->addStretch();
+    auto *form = new QFormLayout;
+    form->addRow(tr("Part number:"), m_partNumber);
+    form->addRow(tr("Manufacturer:"), m_manufacturer);
+    form->addRow(tr("Family:"), m_family);
+    form->addRow(tr("Description:"), m_description);
+    form->addRow(tr("Shape:"), m_kind);
+    form->addRow(tr("Material:"), m_material);
+    form->addRow(tr("Adhesive:"), m_adhesive);
+    form->addRow(tr("Fits connectors:"), m_connectors);
+    auto *formLayout = new QVBoxLayout(m_form);
+    formLayout->setContentsMargins(0, 0, 0, 0);
+    formLayout->addLayout(form);
+    formLayout->addWidget(m_openings, 1);
+    formLayout->addLayout(openingButtons);
+    formLayout->addWidget(m_message);
+
+    auto *splitter = new QSplitter(this);
+    splitter->addWidget(left);
+    splitter->addWidget(m_form);
+    splitter->setSizes({320, 460});
+    auto *layout = new QVBoxLayout(this);
+    layout->addWidget(splitter);
+
+    connect(m_filter, &QLineEdit::textChanged, this, &BootPartsPage::applyFilter);
+    connect(m_list, &QListWidget::currentRowChanged, this, [this](int row) {
+        QString error;
+        if (!storeCurrent(&error)) {
+            const QSignalBlocker blocker(m_list);
+            m_list->setCurrentRow(m_current);
+            m_message->setText(error);
+            return;
+        }
+        show(row);
+    });
+    connect(m_kind, &QComboBox::activated, this, &BootPartsPage::fitOpeningRows);
+    connect(addOpening, &QPushButton::clicked, this, [this] {
+        addOpeningRow(BootOpening{QString(QChar(u'A' + m_openings->rowCount() % 26)), {}, {}});
+    });
+    connect(removeOpening, &QPushButton::clicked, this, [this] {
+        if (m_openings->currentRow() >= 0)
+            m_openings->removeRow(m_openings->currentRow());
+    });
+    connect(add, &QPushButton::clicked, this, [this] {
+        BootPart part;
+        part.partNumber = tr("NEW-BOOT");
+        part.openings = {BootOpening{u"A"_s, {}, {}}, BootOpening{u"B"_s, {}, {}}};
+        addPart(part);
+    });
+    connect(duplicate, &QPushButton::clicked, this, [this] {
+        QString error;
+        if (m_current < 0 || !storeCurrent(&error))
+            return;
+        BootPart copy = m_parts[size_t(m_current)];
+        copy.partNumber += tr(" (copy)");
+        copy.approximate = false;
+        addPart(copy);
+    });
+    connect(remove, &QPushButton::clicked, this, [this] {
+        if (m_current < 0)
+            return;
+        m_parts.erase(m_parts.begin() + m_current);
+        m_current = -1;
+        reloadList(-1);
+    });
+    show(-1);
+}
+
+void BootPartsPage::addOpeningRow(const BootOpening &opening)
+{
+    const int row = m_openings->rowCount();
+    m_openings->insertRow(row);
+    m_openings->setItem(row, 0, new QTableWidgetItem(opening.label));
+    m_openings->setItem(row, 1, new QTableWidgetItem(number(opening.expandedMm)));
+    m_openings->setItem(row, 2, new QTableWidgetItem(number(opening.recoveredMm)));
+}
+
+void BootPartsPage::fitOpeningRows()
+{
+    bool exact = true;
+    const int count = bootOpeningCount(BootKind(m_kind->currentData().toInt()), &exact);
+    while (m_openings->rowCount() < count)
+        addOpeningRow(BootOpening{QString(QChar(u'A' + m_openings->rowCount() % 26)), {}, {}});
+    while (exact && m_openings->rowCount() > count)
+        m_openings->removeRow(m_openings->rowCount() - 1);
+}
+
+void BootPartsPage::addPart(BootPart part)
+{
+    QString error;
+    if (!storeCurrent(&error)) {
+        m_message->setText(error);
+        return;
+    }
+    m_filter->clear();
+    m_parts.push_back(std::move(part));
+    m_current = -1;
+    reloadList(int(m_parts.size()) - 1);
+    m_partNumber->setFocus();
+    m_partNumber->selectAll();
+}
+
+void BootPartsPage::load(const std::vector<BootPart> &parts)
+{
+    m_parts = parts;
+    m_current = -1;
+    reloadList(m_parts.empty() ? -1 : 0);
+}
+
+void BootPartsPage::reloadList(int select)
+{
+    {
+        const QSignalBlocker blocker(m_list);
+        m_list->clear();
+        for (const BootPart &p : m_parts) {
+            QString text = p.partNumber + u" — "_s + bootKindName(p.kind);
+            if (!p.family.isEmpty())
+                text += u", "_s + p.family;
+            if (p.approximate)
+                text = tr("%1 (approx.)").arg(text);
+            m_list->addItem(text);
+        }
+        m_list->setCurrentRow(select);
+    }
+    applyFilter();
+    show(select);
+}
+
+void BootPartsPage::applyFilter()
+{
+    for (int row = 0; row < m_list->count(); ++row) {
+        const BootPart &p = m_parts[size_t(row)];
+        m_list->item(row)->setHidden(!matchesFilter(
+            m_filter->text(), {p.partNumber, p.family, p.manufacturer, p.description, bootKindName(p.kind)}));
+    }
+}
+
+void BootPartsPage::show(int index)
+{
+    m_current = index >= 0 && index < int(m_parts.size()) ? index : -1;
+    m_form->setEnabled(m_current >= 0);
+    m_message->clear();
+    const BootPart part = m_current >= 0 ? m_parts[size_t(m_current)] : BootPart{};
+    m_partNumber->setText(part.partNumber);
+    m_manufacturer->setText(part.manufacturer);
+    m_family->setText(part.family);
+    m_description->setText(part.description);
+    m_kind->setCurrentIndex(m_kind->findData(int(part.kind)));
+    m_material->setText(part.material);
+    m_adhesive->setText(part.adhesive);
+    m_connectors->setText(joinList(part.connectors));
+    m_openings->setRowCount(0);
+    for (const BootOpening &opening : part.openings)
+        addOpeningRow(opening);
+}
+
+bool BootPartsPage::storeCurrent(QString *error)
+{
+    if (m_current < 0)
+        return true;
+    BootPart edited = m_parts[size_t(m_current)];
+    edited.partNumber = m_partNumber->text().trimmed();
+    edited.manufacturer = m_manufacturer->text().trimmed();
+    edited.family = m_family->text().trimmed();
+    edited.description = m_description->text().trimmed();
+    edited.kind = BootKind(m_kind->currentData().toInt());
+    edited.material = m_material->text().trimmed();
+    edited.adhesive = m_adhesive->text().trimmed();
+    edited.connectors = splitList(m_connectors->text());
+    edited.openings.clear();
+    for (int row = 0; row < m_openings->rowCount(); ++row) {
+        auto text = [&](int column) {
+            const QTableWidgetItem *item = m_openings->item(row, column);
+            return item ? item->text() : QString();
+        };
+        BootOpening opening;
+        opening.label = text(0).trimmed();
+        bool expandedOk = true, recoveredOk = true;
+        opening.expandedMm = parseOptionalNumber(text(1), &expandedOk);
+        opening.recoveredMm = parseOptionalNumber(text(2), &recoveredOk);
+        if (!expandedOk || !recoveredOk) {
+            *error = tr("Boot %1, opening %2: diameters must be positive numbers in millimeters.")
+                         .arg(edited.partNumber, opening.label);
+            return false;
+        }
+        edited.openings.push_back(opening);
+    }
+    if (const QString problem = bootPartProblem(edited); !problem.isEmpty()) {
+        *error = problem;
+        return false;
+    }
+    m_parts[size_t(m_current)] = edited;
+    return true;
+}
+
+bool BootPartsPage::store(std::vector<BootPart> *parts, QString *error)
+{
+    if (!storeCurrent(error))
+        return false;
+    QSet<QString> seen;
+    for (const BootPart &p : m_parts) {
+        if (seen.contains(p.partNumber)) {
+            *error = tr("Boot part number %1 is listed twice.").arg(p.partNumber);
+            return false;
+        }
+        seen.insert(p.partNumber);
+    }
+    *parts = m_parts;
     return true;
 }
 

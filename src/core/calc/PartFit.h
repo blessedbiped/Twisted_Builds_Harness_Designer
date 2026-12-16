@@ -21,6 +21,11 @@ Fit wireSizeFit(const PinPart &part, const Gauge &gauge);
 // Insulation outer diameter against insulationMinMm / insulationMaxMm.
 Fit insulationFit(const PinPart &part, double outerDiameterMm);
 
+// A boot opening over a bundle of `bundleMm`: TooSmall when the bundle is larger than the
+// expanded diameter (it does not go on), TooLarge when the recovered diameter is larger than
+// the bundle (it does not grip when shrunk). Same 2 % allowance; Unknown without diameters.
+Fit bootOpeningFit(const BootOpening &opening, double bundleMm);
+
 struct Problem;
 
 // Problems with library parts, using the library's part data (parts it lacks are not checked):
@@ -29,7 +34,10 @@ struct Problem;
 // - a terminal or seal whose insulation range does not take a wire's outer diameter (from
 //   the wire's wire type; single-wire cavities only);
 // - a terminal, seal or plug the connector's library housing does not list;
-// - a free end terminal (ring, eyelet) that does not take its wire's size.
+// - a free end terminal (ring, eyelet) that does not take its wire's size;
+// - a connector's boot that its library entry does not list for the connector's housing,
+//   or whose last (wire end) opening does not fit the bundle of the connector's wires
+//   (straight and angled boots).
 // Kind PartMismatch, one per finding, appended to `problems`.
 void addPartProblems(const Harness &harness, const Library &library, std::vector<Problem> &problems);
 

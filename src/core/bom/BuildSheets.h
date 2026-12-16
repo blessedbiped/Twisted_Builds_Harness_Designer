@@ -42,6 +42,7 @@ struct PinoutTable
     std::vector<PinoutRow> rows;
     QString backshellPartNumber; // connectors
     QString strainReliefPartNumber;
+    QString bootPartNumber;
 };
 
 // Connectors (every pin, in pin order; each pin's wires in model order), then splices that

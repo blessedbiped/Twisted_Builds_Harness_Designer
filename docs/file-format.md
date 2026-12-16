@@ -134,6 +134,9 @@ Loading fails with a message if:
 - `backshellPartNumber`, `strainReliefPartNumber` (schema 3, may be empty): the connector's
   backshell and the strain relief fitted at it (e.g. a zip tie or clamp on the backshell),
   counted in the BOM (strain relief with the layout ties).
+- `bootPartNumber` (v0.1.2, optional, written only when not empty): the heat shrink boot over
+  the back of the connector, a part number from the library's `bootParts` (or any other
+  part number). Counted in the BOM; checked against the boot's library entry.
 - `schematicPinSide` (v0.1.2, optional, `both` | `left` | `right`, default `both`, written
   only when not `both`): the side of the connector's schematic box its pin leads are drawn on.
   With `both` a wire attaches on the side facing its other end. Schematic drawing only.
@@ -451,6 +454,42 @@ Bump `kSchemaVersion` and add a `migrate_vN_to_vN+1` step to `src/core/io/Migrat
 for every change older readers cannot handle. Files with a newer schema than the build
 supports are refused, never silently downgraded.
 
+
+### Boots (`bootParts`; v0.1.2)
+
+```json
+{
+  "bootParts": [
+    {
+      "adhesive": "none", "approximate": false, "connectors": ["DT06-4S"],
+      "description": "Straight boot", "family": "Example boots", "kind": "straight",
+      "manufacturer": "Example Co", "material": "Polyolefin",
+      "openings": [
+        { "expandedMm": 25.4, "label": "A", "recoveredMm": 11.4 },
+        { "expandedMm": 12.7, "label": "B", "recoveredMm": 4.3 }
+      ],
+      "partNumber": "EXAMPLE-B1"
+    }
+  ]
+}
+```
+
+(Example values for the format only.)
+
+- Optional; written only when the library has boots, so older versions read the file as
+  before (they ignore the key, and an older version that saves the user library drops it).
+  No schema bump.
+- Identified by `partNumber`, unique in the list. Connectors refer to one by
+  `bootPartNumber`; boots used by the harness are embedded on save.
+- `kind`: `straight` | `45` | `90` (connector boots, and `inline`: 2 openings), `t` | `y`
+  (3 openings), `multiLeg` (4 or more).
+- `openings`: in drawing order, labels unique (case ignored). `expandedMm` is the inside
+  diameter as supplied, `recoveredMm` fully shrunk (not above `expandedMm`); both optional.
+  On a connector boot the first opening goes on the connector and the last one grips the
+  wires: the app warns when the bundle of the connector's wires (`calc::bundleDiameter`) is
+  larger than its expanded diameter or smaller than its recovered one (2 % allowance), and
+  when `connectors` is not empty and does not list the connector's housing.
+
 ### History
 
 - **2**: free ends became entities in `freeEnds.json`. In schema 1 a wire end held the free
@@ -486,6 +525,14 @@ semicolon separated, quotes allowed, UTF-8. *Save CSV Template...* writes an exa
 | Terminals, Seals, Plugs | housings | part numbers separated by `;` or `,` |
 | Wire from, Wire to | terminals | `20 AWG`, `0.5 mm2`; no unit = AWG |
 | Insulation min, Insulation max | terminals, seals | outer diameter in mm |
+
+| Boot kind | boots | `straight` (default), `45`, `90`, `t`, `y`, `multi-leg` or `inline` |
+| Material, Adhesive | boots | text |
+| Openings | boots | `label expanded/recovered` per opening in mm, separated by `;`, connector end first: `A 25.4/11.4; B 12.7/4.3`; sizes may be left out (`A; B`) |
+| Fits connectors | boots | housing part numbers separated by `;` or `,` |
+
+Boot rows are `Type` `boot`; Family and Description apply to them too. In a semicolon
+separated file, quote the Openings cell.
 
 Rows with a problem are skipped and listed by line number. Imported parts are not marked
 approximate.

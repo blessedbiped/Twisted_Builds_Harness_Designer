@@ -103,6 +103,8 @@ private:
     // `edited` carries the other fields as typed.
     void applyHousing(Connector edited, const ConnectorPart &housing);
     void refreshHousings();
+    // Library boots for m_boot: those made for the connector's housing first.
+    void refreshBoots();
     void openPatternDialog();
 
     Document *m_document;
@@ -112,6 +114,8 @@ private:
     QCompleter *m_housings; // library housings for m_partNumber
     QLineEdit *m_manufacturer;
     QLineEdit *m_backshell;
+    QLineEdit *m_boot;
+    QCompleter *m_boots;
     QLineEdit *m_strainRelief;
     QCheckBox *m_factory;
     QLineEdit *m_description;

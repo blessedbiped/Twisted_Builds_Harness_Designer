@@ -1,13 +1,13 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 
-// Connector parts from a spreadsheet: one CSV file with a row per housing, terminal, seal
-// or cavity plug. Columns are found by their header, in any order; unknown columns are
+// Connector parts from a spreadsheet: one CSV file with a row per housing, terminal, seal,
+// cavity plug or boot. Columns are found by their header, in any order; unknown columns are
 // ignored. Comma or semicolon separated (whichever the header line uses), optional quotes,
 // UTF-8 with or without a byte order mark.
 //
 // Columns (header text, case-insensitive):
-//   Type            housing | terminal | seal | plug          (required)
+//   Type            housing | terminal | seal | plug | boot   (required)
 //   Part number                                                (required)
 //   Manufacturer, Description
 //   Family          housings
@@ -16,6 +16,11 @@
 //   Terminals, Seals, Plugs   housings: compatible part numbers, separated by ";" or ","
 //   Wire from, Wire to        terminals: e.g. "20 AWG", "0.5 mm2" (no unit = AWG)
 //   Insulation min, Insulation max   terminals and seals: outer diameter in mm
+//   Boot kind       boots: straight | 45 | 90 | t | y | multi-leg | inline (default straight)
+//   Material, Adhesive   boots
+//   Openings        boots: "label expanded/recovered" per opening in mm, separated by ";",
+//                   e.g. "A 25.4/11.4; B 12.7/4.3" (connector end first); a size may be blank
+//   Fits connectors boots: housing part numbers, separated by ";" or ","
 
 #include "model/Harness.h"
 
@@ -28,6 +33,7 @@ struct PartsCsv
 {
     std::vector<ConnectorPart> connectorParts;
     std::vector<PinPart> pinParts;
+    std::vector<BootPart> bootParts;
     // "Line 4: ..." for each row that was skipped, or why the file was not read at all.
     QStringList problems;
 };
@@ -40,7 +46,7 @@ PartsCsv readPartsCsv(const QByteArray &data);
 QByteArray partsCsvTemplate();
 
 // Adds `imported` to `library`: parts with a part number already there (same kind for pin
-// parts) replace that entry, others are appended. Counts go to `added` and `replaced`.
+// parts; boots among boots) replace that entry, others are appended. Counts go to `added` and `replaced`.
 void mergeImportedParts(Library &library, const PartsCsv &imported, int *added, int *replaced);
 
 } // namespace tbh::io

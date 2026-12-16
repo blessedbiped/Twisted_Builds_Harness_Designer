@@ -47,6 +47,10 @@ struct EnumName
 
 constexpr EnumName<AccessoryKind> kAccessoryKinds[] = {{AccessoryKind::Label, "label"},
                                                        {AccessoryKind::Tie, "tie"}};
+constexpr EnumName<BootKind> kBootKinds[] = {{BootKind::Straight, "straight"}, {BootKind::Angle45, "45"},
+                                             {BootKind::Angle90, "90"},       {BootKind::TBreakout, "t"},
+                                             {BootKind::YBreakout, "y"},      {BootKind::MultiLeg, "multiLeg"},
+                                             {BootKind::Inline, "inline"}};
 constexpr EnumName<PinPartKind> kPinPartKinds[] = {{PinPartKind::Terminal, "terminal"},
                                                    {PinPartKind::Seal, "seal"},
                                                    {PinPartKind::Plug, "plug"}};
@@ -302,6 +306,7 @@ Connector readConnector(ObjectReader r)
     c.notes = r.string("notes");
     c.backshellPartNumber = r.string("backshellPartNumber");
     c.strainReliefPartNumber = r.string("strainReliefPartNumber");
+    c.bootPartNumber = r.string("bootPartNumber");
     c.factory = r.boolean("factory", false);
     c.schematicPinSide = r.enumValue("schematicPinSide", kPinSides, PinSide::Both);
     c.schematicReverseRows = r.boolean("schematicReverseRows", false);
@@ -694,6 +699,10 @@ QJsonObject writeConnector(const Connector &c)
     o[u"notes"] = c.notes;
     o[u"backshellPartNumber"] = c.backshellPartNumber;
     o[u"strainReliefPartNumber"] = c.strainReliefPartNumber;
+    if (!c.bootPartNumber.isEmpty())
+        o[u"bootPartNumber"] = c.bootPartNumber;
+    else
+        o.remove(u"bootPartNumber");
     if (c.factory)
         o[u"factory"] = true;
     else
@@ -1075,6 +1084,32 @@ Library readLibrary(ObjectReader r)
                      .arg(enumToString(kPinPartKinds, p.kind), p.partNumber));
         library.pinParts.push_back(p);
     }
+    const QJsonArray bootParts = r.array("bootParts");
+    for (qsizetype i = 0; i < bootParts.size(); ++i) {
+        const QString context = indexed(QStringLiteral("library.bootParts"), i);
+        ObjectReader br(requireObject(bootParts[i], context), context);
+        BootPart p;
+        p.partNumber = br.id("partNumber").trimmed();
+        p.manufacturer = br.string("manufacturer");
+        p.family = br.string("family");
+        p.description = br.string("description");
+        p.kind = br.enumValue("kind", kBootKinds, BootKind::Straight);
+        p.material = br.string("material");
+        p.adhesive = br.string("adhesive");
+        const QJsonArray openings = br.array("openings");
+        for (qsizetype j = 0; j < openings.size(); ++j) {
+            const QString openingContext = indexed(context + QStringLiteral(".openings"), j);
+            ObjectReader orr(requireObject(openings[j], openingContext), openingContext);
+            p.openings.push_back(BootOpening{orr.string("label"), orr.optionalNumber("expandedMm"),
+                                             orr.optionalNumber("recoveredMm")});
+        }
+        p.connectors = strings(br, "connectors");
+        p.approximate = br.boolean("approximate", false);
+        p.extra = br.extra();
+        if (library.bootPart(p.partNumber))
+            fail(Tr::tr("Duplicate boot part number \"%1\".").arg(p.partNumber));
+        library.bootParts.push_back(p);
+    }
     const QJsonArray sleevings = r.array("sleevings");
     for (qsizetype i = 0; i < sleevings.size(); ++i) {
         const QString context = indexed(QStringLiteral("library.sleevings"), i);
@@ -1159,10 +1194,39 @@ QJsonObject writeLibrary(const Library &library)
         o[u"approximate"] = p.approximate;
         pinParts.append(o);
     }
-    return QJsonObject{{u"wireTypes"_s, types},
+    QJsonObject result{{u"wireTypes"_s, types},
                        {u"sleevings"_s, sleevings},
                        {u"connectorParts"_s, connectorParts},
                        {u"pinParts"_s, pinParts}};
+    // Since v0.1.2; left out when there are none, so libraries without boots read the same.
+    if (!library.bootParts.empty()) {
+        QJsonArray bootParts;
+        for (const BootPart &p : library.bootParts) {
+            QJsonObject o = p.extra;
+            o[u"partNumber"] = p.partNumber;
+            o[u"manufacturer"] = p.manufacturer;
+            o[u"family"] = p.family;
+            o[u"description"] = p.description;
+            o[u"kind"] = enumToString(kBootKinds, p.kind);
+            o[u"material"] = p.material;
+            o[u"adhesive"] = p.adhesive;
+            QJsonArray openings;
+            for (const BootOpening &opening : p.openings) {
+                QJsonObject oo{{u"label"_s, opening.label}};
+                if (opening.expandedMm)
+                    oo[u"expandedMm"] = *opening.expandedMm;
+                if (opening.recoveredMm)
+                    oo[u"recoveredMm"] = *opening.recoveredMm;
+                openings.append(oo);
+            }
+            o[u"openings"] = openings;
+            o[u"connectors"] = QJsonArray::fromStringList(p.connectors);
+            o[u"approximate"] = p.approximate;
+            bootParts.append(o);
+        }
+        result[u"bootParts"] = bootParts;
+    }
+    return result;
 }
 
 // Placements whose item no longer exists carry no information; drop them.

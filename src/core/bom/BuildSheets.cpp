@@ -105,10 +105,11 @@ std::vector<PinoutTable> pinoutTables(const Harness &harness)
     std::vector<PinoutTable> tables;
     for (const Connector &c : harness.connectors) {
         PinoutTable table{c.label, c.partNumber, c.description, {}, c.backshellPartNumber,
-                          c.strainReliefPartNumber};
+                          c.strainReliefPartNumber, c.bootPartNumber.trimmed()};
         if (c.factory) { // already fitted
             table.backshellPartNumber.clear();
             table.strainReliefPartNumber.clear();
+            table.bootPartNumber.clear();
         }
         for (const Pin &p : c.pins) {
             const PinRef ref{c.id, p.id};

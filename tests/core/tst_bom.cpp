@@ -44,6 +44,30 @@ private slots:
         QCOMPARE(black.piecesWithoutLength, 1);
     }
 
+    void boots()
+    {
+        // Two connectors with boot B1 (described in the library), one factory connector with
+        // a boot (already fitted: not counted).
+        Harness h = bomSample();
+        QVERIFY(h.connectors.size() >= 2);
+        h.connectors[0].bootPartNumber = u"B1"_s;
+        h.connectors[1].bootPartNumber = u" B1 "_s;
+        Library library = bomLibrary();
+        BootPart boot;
+        boot.partNumber = u"B1"_s;
+        boot.description = u"Straight boot"_s;
+        library.bootParts = {boot};
+        Bom bom = buildBom(h, library);
+        const PartLine *line = findPart(bom, PartCategory::Boot, u"B1"_s);
+        QVERIFY(line);
+        QCOMPARE(line->quantity, 2);
+        QCOMPARE(line->description, u"Straight boot"_s);
+        QCOMPARE(line->references, (QStringList{h.connectors[0].label, h.connectors[1].label}));
+        h.connectors[1].factory = true;
+        bom = buildBom(h, library);
+        QCOMPARE(findPart(bom, PartCategory::Boot, u"B1"_s)->quantity, 1);
+    }
+
     void wasteFactorFromSettings()
     {
         Harness h = bomSample();

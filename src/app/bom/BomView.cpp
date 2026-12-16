@@ -62,6 +62,8 @@ QString categoryName(bom::PartCategory c)
         return QCoreApplication::translate("tbh::app::BomView", "Connector");
     case bom::PartCategory::Backshell:
         return QCoreApplication::translate("tbh::app::BomView", "Backshell");
+    case bom::PartCategory::Boot:
+        return QCoreApplication::translate("tbh::app::BomView", "Boot");
     case bom::PartCategory::Terminal:
         return QCoreApplication::translate("tbh::app::BomView", "Terminal");
     case bom::PartCategory::Seal:

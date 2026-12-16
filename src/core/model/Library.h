@@ -17,6 +17,13 @@ Library mergeLibraries(const Library &user, const Library &embedded);
 // embedding on save.
 Library usedLibraryEntries(const Harness &harness, const Library &library);
 
+// How many openings a boot of `kind` has: 2 (connector boots, inline), 3 (T, Y) or at
+// least 4 (multi-leg; `exact` false).
+int bootOpeningCount(BootKind kind, bool *exact = nullptr);
+// Why `part` cannot be saved (no part number, wrong number of openings, repeated or empty
+// opening labels, a recovered diameter above its expanded one), or empty.
+QString bootPartProblem(const BootPart &part);
+
 // Part numbers to offer for a cavity of housing `housingPartNumber`: first the parts of
 // `kind` the housing lists (in its order, also ones missing from the library), then the
 // library's other parts of that kind in library order. `part` is null for listed numbers the

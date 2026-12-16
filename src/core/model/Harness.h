@@ -112,6 +112,7 @@ struct Connector {
     std::vector<Pin> pins; // ordered, kMinPins..kMaxPins
     QString backshellPartNumber;     // empty = none
     QString strainReliefPartNumber;  // e.g. the zip tie or clamp on the backshell; empty = none
+    QString bootPartNumber;          // heat shrink boot over the back of it; empty = none
     bool factory = false; // already exists (factory harness): drawn dimmed, not built or counted
     PinSide schematicPinSide = PinSide::Both; // schematic drawing only
     bool schematicReverseRows = false;        // schematic shows the last pin at the top
@@ -451,22 +452,52 @@ struct ConnectorPart {
     bool operator==(const ConnectorPart &) const = default;
 };
 
+// Molded heat shrink boots (and breakout boots) from the parts library.
+enum class BootKind { Straight, Angle45, Angle90, TBreakout, YBreakout, MultiLeg, Inline };
+
+// One end of a boot. The first opening of a connector boot goes on the connector, the last
+// one grips the wires.
+struct BootOpening {
+    QString label; // as on the drawing, e.g. "A"
+    std::optional<double> expandedMm;  // inside diameter as supplied
+    std::optional<double> recoveredMm; // inside diameter fully shrunk
+    bool operator==(const BootOpening &) const = default;
+};
+
+struct BootPart {
+    QString partNumber;
+    QString manufacturer;
+    QString family;
+    QString description;
+    BootKind kind = BootKind::Straight;
+    QString material;
+    QString adhesive; // e.g. "none", "pre-coated"
+    std::vector<BootOpening> openings;
+    QStringList connectors; // housing part numbers it is made for; empty = not listed
+    bool approximate = false; // see WireType::approximate
+    QJsonObject extra;
+    bool operator==(const BootPart &) const = default;
+};
+
 struct Library {
     std::vector<WireType> wireTypes;
     std::vector<Sleeving> sleevings;
     std::vector<ConnectorPart> connectorParts;
     std::vector<PinPart> pinParts;
+    std::vector<BootPart> bootParts;
 
     const WireType *wireType(const QString &id) const;
     const Sleeving *sleeving(const QString &id) const;
     // By part number; empty part numbers match nothing.
     const ConnectorPart *connectorPart(const QString &partNumber) const;
     const PinPart *pinPart(PinPartKind kind, const QString &partNumber) const;
+    const BootPart *bootPart(const QString &partNumber) const;
     // Distinct sleeving families in catalog order.
     QStringList sleevingFamilies() const;
     bool isEmpty() const
     {
-        return wireTypes.empty() && sleevings.empty() && connectorParts.empty() && pinParts.empty();
+        return wireTypes.empty() && sleevings.empty() && connectorParts.empty() && pinParts.empty()
+               && bootParts.empty();
     }
     bool operator==(const Library &) const = default;
 };

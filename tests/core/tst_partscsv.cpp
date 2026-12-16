@@ -83,6 +83,46 @@ private slots:
         QCOMPARE(parts.connectorParts[0].terminals, (QStringList{u"EXAMPLE-T1"_s, u"EXAMPLE-T2"_s}));
         QCOMPARE(parts.pinParts.size(), size_t(4));
         QCOMPARE(parts.pinParts[1].wireMax, std::optional<Gauge>(Gauge{1.5, GaugeSystem::Mm2}));
+        QCOMPARE(parts.bootParts.size(), size_t(1));
+        QCOMPARE(parts.bootParts[0].connectors, QStringList{u"EXAMPLE-H4"_s});
+    }
+
+    void boots()
+    {
+        const QByteArray commas = "Type,Part number,Boot kind,Openings,Fits connectors,Material\n"
+                                  "boot,B90,90-degree,A 30/12; B 14.5/5,\"DT06-4S, DT06-6S\",Polyolefin\n"
+                                  "boot,BY,y,A; B; C,,\n"
+                                  "boot,BAD1,sideways,A; B,,\n"
+                                  "boot,BAD2,straight,A 10/20; B,,\n"
+                                  "boot,BAD3,t,A; B,,\n"
+                                  "boot,BAD4,straight,A x/1; B,,\n";
+        const PartsCsv read = readPartsCsv(commas);
+        QCOMPARE(read.bootParts.size(), size_t(2));
+        const BootPart &b90 = read.bootParts[0];
+        QCOMPARE(b90.kind, BootKind::Angle90);
+        QCOMPARE(b90.material, u"Polyolefin"_s);
+        QCOMPARE(b90.connectors, (QStringList{u"DT06-4S"_s, u"DT06-6S"_s}));
+        QCOMPARE(b90.openings.size(), size_t(2));
+        QCOMPARE(b90.openings[1].label, u"B"_s);
+        QCOMPARE(b90.openings[1].expandedMm, std::optional(14.5));
+        QCOMPARE(b90.openings[1].recoveredMm, std::optional(5.0));
+        QCOMPARE(read.bootParts[1].kind, BootKind::YBreakout);
+        QVERIFY(!read.bootParts[1].openings[0].expandedMm);
+        // BAD1 unknown kind, BAD2 recovered above expanded, BAD3 a T with two openings,
+        // BAD4 a size that is not a number.
+        QCOMPARE(read.problems.size(), 4);
+        QVERIFY(read.problems[0].startsWith(u"Line 4: BAD1"_s));
+        QVERIFY(read.problems[1].contains(u"BAD2"_s));
+        QVERIFY(read.problems[2].contains(u"BAD3"_s));
+        QVERIFY(read.problems[3].startsWith(u"Line 7: BAD4"_s));
+
+        Library library;
+        library.bootParts = {read.bootParts[1]};
+        int added = 0, replaced = 0;
+        mergeImportedParts(library, read, &added, &replaced);
+        QCOMPARE(added, 1);
+        QCOMPARE(replaced, 1);
+        QCOMPARE(library.bootParts.size(), size_t(2));
     }
 
     void mergeReplacesByPartNumber()

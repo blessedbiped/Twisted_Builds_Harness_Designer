@@ -85,6 +85,7 @@ LibraryDialog::LibraryDialog(const Library &library, QWidget *parent)
     , m_sleevings(new QTableWidget(0, 6, this))
     , m_connectorParts(new ConnectorPartsPage(this))
     , m_pinParts(new PinPartsPage(this))
+    , m_bootParts(new BootPartsPage(this))
 {
     setWindowTitle(tr("Parts Library"));
     resize(820, 560);
@@ -161,13 +162,14 @@ LibraryDialog::LibraryDialog(const Library &library, QWidget *parent)
     tabs->addTab(sleevingPage, tr("Sleeving"));
     tabs->addTab(m_connectorParts, tr("Connectors"));
     tabs->addTab(m_pinParts, tr("Terminals, Seals && Plugs"));
+    tabs->addTab(m_bootParts, tr("Boots"));
 
     auto *buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel
                                              | QDialogButtonBox::RestoreDefaults,
                                          this);
     auto *importCsv = new QPushButton(tr("Import Parts CSV..."), this);
     auto *csvTemplate = new QPushButton(tr("Save CSV Template..."), this);
-    importCsv->setToolTip(tr("Add connector housings, terminals, seals and plugs from a CSV file, e.g. "
+    importCsv->setToolTip(tr("Add connector housings, terminals, seals, plugs and boots from a CSV file, e.g. "
                              "saved from a spreadsheet. Parts with a part number already in the library "
                              "are replaced."));
     csvTemplate->setToolTip(tr("Save an example CSV file with every column, to fill in a spreadsheet."));
@@ -198,6 +200,7 @@ LibraryDialog::LibraryDialog(const Library &library, QWidget *parent)
         loadSleevings();
         m_connectorParts->load(m_library.connectorParts);
         m_pinParts->load(m_library.pinParts);
+        m_bootParts->load(m_library.bootParts);
     });
     connect(m_types, &QListWidget::currentRowChanged, this, [this](int row) {
         QString error;
@@ -247,12 +250,13 @@ LibraryDialog::LibraryDialog(const Library &library, QWidget *parent)
     loadSleevings();
     m_connectorParts->load(m_library.connectorParts);
     m_pinParts->load(m_library.pinParts);
+    m_bootParts->load(m_library.bootParts);
 }
 
 bool LibraryDialog::importPartsCsv(const QByteArray &data, QString *summary)
 {
     const io::PartsCsv parts = io::readPartsCsv(data);
-    if (parts.connectorParts.empty() && parts.pinParts.empty()) {
+    if (parts.connectorParts.empty() && parts.pinParts.empty() && parts.bootParts.empty()) {
         *summary = tr("No parts were imported.");
         if (!parts.problems.isEmpty())
             *summary += u'\n' + parts.problems.join(u'\n');
@@ -261,7 +265,7 @@ bool LibraryDialog::importPartsCsv(const QByteArray &data, QString *summary)
     // Take the pages' current edits first, so the import adds to them.
     QString error;
     if (!m_connectorParts->store(&m_library.connectorParts, &error)
-        || !m_pinParts->store(&m_library.pinParts, &error)) {
+        || !m_pinParts->store(&m_library.pinParts, &error) || !m_bootParts->store(&m_library.bootParts, &error)) {
         *summary = tr("Fix this before importing: %1").arg(error);
         return false;
     }
@@ -270,6 +274,7 @@ bool LibraryDialog::importPartsCsv(const QByteArray &data, QString *summary)
     io::mergeImportedParts(m_library, parts, &added, &replaced);
     m_connectorParts->load(m_library.connectorParts);
     m_pinParts->load(m_library.pinParts);
+    m_bootParts->load(m_library.bootParts);
     QStringList lines{tr("Imported %1 new parts and replaced %2 with the same part number.").arg(added).arg(replaced)};
     if (!parts.problems.isEmpty()) {
         constexpr qsizetype kShown = 20;
@@ -449,7 +454,8 @@ void LibraryDialog::accept()
     QString error;
     if (!storeType(m_currentType, &error) || !storeSleevings(&error)
         || !m_connectorParts->store(&m_library.connectorParts, &error)
-        || !m_pinParts->store(&m_library.pinParts, &error)) {
+        || !m_pinParts->store(&m_library.pinParts, &error)
+        || !m_bootParts->store(&m_library.bootParts, &error)) {
         QMessageBox::warning(this, tr("Parts Library"), error);
         return;
     }
@@ -488,6 +494,18 @@ void LibraryDialog::accept()
             continue;
         }
         PinPart compare = *old;
+        compare.approximate = p.approximate;
+        compare.extra = p.extra;
+        if (compare != p)
+            p.approximate = false;
+    }
+    for (BootPart &p : m_library.bootParts) {
+        const BootPart *old = m_original.bootPart(p.partNumber);
+        if (!old) {
+            p.approximate = false;
+            continue;
+        }
+        BootPart compare = *old;
         compare.approximate = p.approximate;
         compare.extra = p.extra;
         if (compare != p)

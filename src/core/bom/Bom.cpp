@@ -271,6 +271,13 @@ Bom buildBom(const Harness &harness, const Library &library)
                   c.label);
         if (!c.backshellPartNumber.trimmed().isEmpty())
             parts.add(PartCategory::Backshell, c.backshellPartNumber, {}, c.label);
+        if (!c.bootPartNumber.trimmed().isEmpty())
+            parts.add(PartCategory::Boot, c.bootPartNumber,
+                      [&] {
+                          const BootPart *boot = library.bootPart(c.bootPartNumber);
+                          return boot ? boot->description : QString();
+                      }(),
+                      c.label);
         if (!c.strainReliefPartNumber.trimmed().isEmpty())
             parts.add(PartCategory::Tie, c.strainReliefPartNumber, {}, c.label);
         for (const Pin &p : c.pins) {

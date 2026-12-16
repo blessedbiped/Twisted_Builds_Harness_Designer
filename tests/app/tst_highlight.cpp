@@ -17,8 +17,11 @@
 #include "ui/LibraryPartsPages.h"
 #include "ui/MainWindow.h"
 #include "ui/theme/Theme.h"
+#include "ui/properties/ConnectorPanel.h"
 #include "ui/properties/LayoutPanels.h"
 
+#include <QComboBox>
+#include <QCompleter>
 #include <QDir>
 #include <QFile>
 #include <QLabel>
@@ -27,6 +30,7 @@
 #include <QSettings>
 #include <QSignalSpy>
 #include <QSplitter>
+#include <QStandardItemModel>
 #include <QToolBar>
 #include <QStandardPaths>
 #include <QTableWidget>
@@ -527,6 +531,99 @@ private slots:
             tabs->setCurrentIndex(3);
             QTest::qWait(50);
             seeded.grab().save(out + u"/library-pin-parts.png"_s);
+        }
+    }
+
+    void bootPartsPage()
+    {
+        auto named = [](QWidget *parent, const QString &name) -> QWidget * {
+            for (QWidget *w : parent->findChildren<QWidget *>()) {
+                if (w->accessibleName() == name)
+                    return w;
+            }
+            return nullptr;
+        };
+        BootPart boot;
+        boot.partNumber = u"B1"_s;
+        boot.openings = {BootOpening{u"A"_s, 25.0, 10.0}, BootOpening{u"B"_s, 12.0, 6.0}};
+        boot.approximate = true;
+        BootPartsPage page;
+        page.load({boot});
+        auto *openings = qobject_cast<QTableWidget *>(named(&page, u"Boot openings"_s));
+        auto *shape = qobject_cast<QComboBox *>(named(&page, u"Boot shape"_s));
+        auto *connectors = qobject_cast<QLineEdit *>(named(&page, u"Connectors the boot fits"_s));
+        QVERIFY(openings && shape && connectors);
+        QCOMPARE(openings->rowCount(), 2);
+        QCOMPARE(openings->item(1, 1)->text(), u"12"_s);
+        openings->item(1, 2)->setText(u"5.5"_s);
+        connectors->setText(u"DT06-4S, , DT06-6S"_s);
+        std::vector<BootPart> stored;
+        QString error;
+        QVERIFY2(page.store(&stored, &error), qPrintable(error));
+        QCOMPARE(stored[0].openings[1].recoveredMm, std::optional(5.5));
+        QCOMPARE(stored[0].connectors, (QStringList{u"DT06-4S"_s, u"DT06-6S"_s}));
+        QVERIFY(stored[0].approximate); // the dialog decides about the flag
+
+        // Picking a Y breakout adds the third opening; back to straight removes it.
+        shape->setCurrentIndex(shape->findData(int(BootKind::YBreakout)));
+        emit shape->activated(shape->currentIndex());
+        QCOMPARE(openings->rowCount(), 3);
+        QCOMPARE(openings->item(2, 0)->text(), u"C"_s);
+        QVERIFY2(page.store(&stored, &error), qPrintable(error));
+        QCOMPARE(stored[0].kind, BootKind::YBreakout);
+        shape->setCurrentIndex(shape->findData(int(BootKind::Straight)));
+        emit shape->activated(shape->currentIndex());
+        QCOMPARE(openings->rowCount(), 2);
+
+        // Invalid entries are refused with the reason.
+        openings->item(1, 2)->setText(u"20"_s); // above its expanded 12
+        QVERIFY(!page.store(&stored, &error));
+        QVERIFY(error.contains(u"recovered"_s));
+        openings->item(1, 2)->setText(u"wide"_s);
+        QVERIFY(!page.store(&stored, &error));
+        openings->item(1, 2)->setText(QString());
+        QVERIFY2(page.store(&stored, &error), qPrintable(error));
+        QVERIFY(!stored[0].openings[1].recoveredMm);
+
+        // In the dialog an edited boot loses "approximate"; a CSV can add boots.
+        Library lib;
+        lib.bootParts = {boot};
+        LibraryDialog dialog(lib);
+        QString summary;
+        QVERIFY(dialog.importPartsCsv("Type,Part number,Boot kind,Openings\nboot,B2,90,A 30/12; B 14/5\n",
+                                      &summary));
+        auto *dialogConnectors = qobject_cast<QLineEdit *>(named(&dialog, u"Connectors the boot fits"_s));
+        dialogConnectors->setText(u"DT06-4S"_s); // B1 is shown
+        dialog.accept();
+        QCOMPARE(dialog.result(), int(QDialog::Accepted));
+        QVERIFY(!dialog.library().bootPart(u"B1"_s)->approximate);
+        QCOMPARE(dialog.library().bootPart(u"B2"_s)->kind, BootKind::Angle90);
+
+        // The connector panel's Boot field sets the connector's boot, undoably.
+        Document document;
+        document.model()->reset(testing::sample());
+        document.model()->setUserLibrary(dialog.library());
+        ConnectorPanel panel(&document);
+        const QString id = document.model()->harness().connectors.front().id;
+        panel.setConnector(id);
+        auto *field = qobject_cast<QLineEdit *>(named(&panel, u"Boot part number"_s));
+        QVERIFY(field);
+        auto *completions = qobject_cast<QStandardItemModel *>(field->completer()->model());
+        QCOMPARE(completions->rowCount(), 2);
+        field->setText(u" B2 "_s);
+        emit field->editingFinished();
+        QCOMPARE(document.model()->find<Connector>(id)->bootPartNumber, u"B2"_s);
+        document.undoStack()->undo();
+        QVERIFY(document.model()->find<Connector>(id)->bootPartNumber.isEmpty());
+        QVERIFY(field->text().isEmpty());
+
+        const QString out = qEnvironmentVariable("TBH_SCREENSHOT_DIR");
+        if (!out.isEmpty()) {
+            dialog.resize(1000, 620);
+            dialog.show();
+            dialog.findChild<QTabWidget *>()->setCurrentIndex(4);
+            QTest::qWait(50);
+            dialog.grab().save(out + u"/library-boots.png"_s);
         }
     }
 

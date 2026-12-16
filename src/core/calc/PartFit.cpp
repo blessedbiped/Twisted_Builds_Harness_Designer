@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "calc/PartFit.h"
 
+#include "calc/Bundle.h"
+
 #include "calc/WireLength.h"
 #include "model/Queries.h"
 
@@ -60,6 +62,18 @@ Fit wireSizeFit(const PinPart &part, const Gauge &gauge)
 Fit insulationFit(const PinPart &part, double outerDiameterMm)
 {
     return rangeFit(outerDiameterMm, part.insulationMinMm, part.insulationMaxMm);
+}
+
+Fit bootOpeningFit(const BootOpening &opening, double bundleMm)
+{
+    if (!opening.expandedMm && !opening.recoveredMm)
+        return Fit::Unknown;
+    // The bundle must lie between the recovered (smallest) and expanded (largest) diameters.
+    if (opening.expandedMm && bundleMm > *opening.expandedMm * (1 + kTolerance))
+        return Fit::TooSmall;
+    if (opening.recoveredMm && bundleMm < *opening.recoveredMm * (1 - kTolerance))
+        return Fit::TooLarge;
+    return Fit::Fits;
 }
 
 namespace {
@@ -194,6 +208,48 @@ void addPartProblems(const Harness &harness, const Library &library, std::vector
         }
     }
     pinId.clear();
+    partKind.reset();
+    for (const Connector &c : harness.connectors) {
+        const BootPart *boot = library.bootPart(c.bootPartNumber);
+        if (!boot || c.factory)
+            continue;
+        const QString where = c.label.isEmpty() ? Tr::tr("A connector") : c.label;
+        if (!boot->connectors.isEmpty() && !c.partNumber.trimmed().isEmpty()
+            && !boot->connectors.contains(c.partNumber.trimmed()))
+            report(c.id, Tr::tr("%1: boot %2 is not listed for housing %3.").arg(where, boot->partNumber,
+                                                                                    c.partNumber.trimmed()));
+        const bool connectorBoot = boot->kind == BootKind::Straight || boot->kind == BootKind::Angle45
+                                   || boot->kind == BootKind::Angle90;
+        if (!connectorBoot || boot->openings.size() < 2)
+            continue;
+        std::vector<QString> wireIds;
+        for (const Wire &w : harness.wires) {
+            const auto *a = std::get_if<PinRef>(&w.endA);
+            const auto *b = std::get_if<PinRef>(&w.endB);
+            if ((a && a->connectorId == c.id) || (b && b->connectorId == c.id))
+                wireIds.push_back(w.id);
+        }
+        if (wireIds.empty())
+            continue;
+        const double bundleMm = bundleDiameter(harness, library, wireIds).diameterMm;
+        const BootOpening &opening = boot->openings.back();
+        switch (bootOpeningFit(opening, bundleMm)) {
+        case Fit::TooSmall:
+            report(c.id, Tr::tr("%1: boot %2 opening %3 opens to %4; its wires are about %5 across.")
+                             .arg(where, boot->partNumber, opening.label, millimeters(*opening.expandedMm),
+                                  millimeters(bundleMm)));
+            break;
+        case Fit::TooLarge:
+            report(c.id, Tr::tr("%1: boot %2 opening %3 shrinks to %4, so it will not grip its wires "
+                                "(about %5 across).")
+                             .arg(where, boot->partNumber, opening.label, millimeters(*opening.recoveredMm),
+                                  millimeters(bundleMm)));
+            break;
+        case Fit::Unknown:
+        case Fit::Fits:
+            break;
+        }
+    }
     partKind = PinPartKind::Terminal;
     for (const FreeEnd &f : harness.freeEnds) {
         if (const PinPart *part = library.pinPart(PinPartKind::Terminal, f.terminalPartNumber))

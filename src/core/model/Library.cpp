@@ -1,9 +1,18 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "model/Library.h"
 
+#include <QCoreApplication>
 #include <QSet>
 
 namespace tbh {
+
+namespace {
+// Translation context for this file (picked up by lupdate).
+class Tr
+{
+    Q_DECLARE_TR_FUNCTIONS(tbh::Library)
+};
+} // namespace
 
 std::optional<double> WireType::outerDiameterMm(const Gauge &gauge) const
 {
@@ -67,6 +76,62 @@ const PinPart *Library::pinPart(PinPartKind kind, const QString &partNumber) con
     return nullptr;
 }
 
+const BootPart *Library::bootPart(const QString &partNumber) const
+{
+    if (partNumber.trimmed().isEmpty())
+        return nullptr;
+    for (const BootPart &p : bootParts) {
+        if (p.partNumber == partNumber.trimmed())
+            return &p;
+    }
+    return nullptr;
+}
+
+int bootOpeningCount(BootKind kind, bool *exact)
+{
+    if (exact)
+        *exact = kind != BootKind::MultiLeg;
+    switch (kind) {
+    case BootKind::TBreakout:
+    case BootKind::YBreakout:
+        return 3;
+    case BootKind::MultiLeg:
+        return 4;
+    case BootKind::Straight:
+    case BootKind::Angle45:
+    case BootKind::Angle90:
+    case BootKind::Inline:
+        break;
+    }
+    return 2;
+}
+
+QString bootPartProblem(const BootPart &part)
+{
+    if (part.partNumber.trimmed().isEmpty())
+        return Tr::tr("A boot needs a part number.");
+    bool exact = true;
+    const int count = bootOpeningCount(part.kind, &exact);
+    const int openings = int(part.openings.size());
+    if (exact ? openings != count : openings < count)
+        // count is 2 to 4: always plural.
+        return exact ? Tr::tr("Boot %1 needs %2 openings.").arg(part.partNumber).arg(count)
+                     : Tr::tr("Boot %1 needs at least %2 openings.").arg(part.partNumber).arg(count);
+    QSet<QString> labels;
+    for (const BootOpening &o : part.openings) {
+        const QString label = o.label.trimmed().toCaseFolded();
+        if (label.isEmpty() || labels.contains(label))
+            return Tr::tr("Boot %1: give each opening its own label.").arg(part.partNumber);
+        labels.insert(label);
+        if ((o.expandedMm && *o.expandedMm <= 0) || (o.recoveredMm && *o.recoveredMm <= 0))
+            return Tr::tr("Boot %1: diameters must be positive.").arg(part.partNumber);
+        if (o.expandedMm && o.recoveredMm && *o.recoveredMm > *o.expandedMm)
+            return Tr::tr("Boot %1, opening %2: the recovered diameter is larger than the expanded one.")
+                .arg(part.partNumber, o.label);
+    }
+    return {};
+}
+
 QStringList Library::sleevingFamilies() const
 {
     QStringList families;
@@ -95,6 +160,10 @@ Library mergeLibraries(const Library &user, const Library &embedded)
     for (const PinPart &p : embedded.pinParts) {
         if (!user.pinPart(p.kind, p.partNumber))
             merged.pinParts.push_back(p);
+    }
+    for (const BootPart &p : embedded.bootParts) {
+        if (!user.bootPart(p.partNumber))
+            merged.bootParts.push_back(p);
     }
     return merged;
 }
@@ -130,9 +199,10 @@ Library usedLibraryEntries(const Harness &harness, const Library &library)
     for (const LayoutAccessory &a : harness.accessories)
         sleevings.insert(a.coverSleevingId);
     QSet<QString> connectors;
-    QSet<QString> terminals, seals, plugs;
+    QSet<QString> terminals, seals, plugs, boots;
     for (const Connector &c : harness.connectors) {
         connectors.insert(c.partNumber.trimmed());
+        boots.insert(c.bootPartNumber.trimmed());
         for (const Pin &p : c.pins) {
             terminals.insert(p.terminalPartNumber.trimmed());
             seals.insert(p.sealPartNumber.trimmed());
@@ -152,6 +222,10 @@ Library usedLibraryEntries(const Harness &harness, const Library &library)
                                                                        : plugs;
         if (numbers.contains(p.partNumber))
             used.pinParts.push_back(p);
+    }
+    for (const BootPart &p : library.bootParts) {
+        if (boots.contains(p.partNumber))
+            used.bootParts.push_back(p);
     }
     for (const WireType &t : library.wireTypes) {
         if (wireTypes.contains(t.id))

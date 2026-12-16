@@ -34,6 +34,11 @@ scope and roadmap.
   in their own lanes; a dashed red line marks a wire with no clear way past. Right-click a
   wire > **Wire Style** for rounded square corners (the default), 45-degree corners or
   straight wires.
+- **Boot library:** a *Boots* tab in *Edit > Parts Library* for straight, angled and
+  breakout heat shrink boots with their openings' expanded and recovered diameters (also
+  from the parts CSV). Pick a boot in a connector's Properties: it is counted in the BOM,
+  printed on the pinout, and checked against the connector's housing and the bundle of its
+  wires.
 - **Panels remember how you left them:** the Project, Properties and Problems panels open
   as they were when the application last closed. *Edit > Preferences > Always show the
   Project, Properties and Problems panels at startup* brings them all back on every start.
