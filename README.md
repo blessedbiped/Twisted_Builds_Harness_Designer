@@ -18,6 +18,15 @@ scope and roadmap.
 
 - **Click empty space to deselect** everything, in the schematic and the layout.
 - **Right-click empty space > Add Note** puts a note where you clicked.
+- **Part fit warnings where you work:** a terminal or seal from the parts library that does
+  not suit its wire (wire too big for a DTM pin, thin TXL or Tefzel in a seal made for
+  thicker insulation) turns its pin table cell red, and a red ! marks the pin on the
+  schematic (hover for the reason). *Edit > Preferences > Check terminals, seals and plugs
+  against the parts library* turns the checks off.
+- **More parts in the library:** Aptiv Weather Pack, Metri-Pack 150 and 280, TE Superseal
+  1.5 and Molex MX150 housings, terminals, seals and plugs, and M22759/16 and /32 (Tefzel)
+  wire. Like all seed data they are approximate: check the manufacturer's drawing. Existing
+  libraries get them once; parts you deleted are not added back.
 - **Panels remember how you left them:** the Project, Properties and Problems panels open
   as they were when the application last closed. *Edit > Preferences > Always show the
   Project, Properties and Problems panels at startup* brings them all back on every start.

@@ -99,6 +99,14 @@ run the `screenshots`/`screenshot` test functions in `tests/app`.
   canvas > Add Note at that point (`addNoteAt`, opened after the menu closes so the editor keeps
   focus), panels/toolbars saved with `QMainWindow::saveState` on close (`view/windowState`) and
   restored at startup unless Preferences > always show panels (`preferences::alwaysShowPanels`).
+  Part fit warnings where they are edited: `Problem::pinId/partKind`, `app/PartWarnings`
+  (owned by `Document`, recomputed after edits) drives red pin table cells and red ! marks on
+  schematic pin rows, connector headers and free ends (`SchematicScene::setPartWarnings`;
+  printed scenes get none); Preferences > check parts (`preferences::checkParts`, on by
+  default). Seed library: Weather Pack, Metri-Pack 150/280, Superseal 1.5, MX150 (female
+  side), M22759/16 and /32; existing libraries get new seed entries once
+  (`libraryStore::withNewSeedEntries`, QSettings `library/seedEntriesOffered`,
+  `seeded-before-0.1.2.json`).
 - Still open (not in any finished milestone): UI for manual wire route overrides (`routeSegmentIds`), keyboard-only wire/segment drawing,
   translations for languages other than English.
 - User preferences: inches by default (mm/cm optional, set in Edit > Preferences); work on a
