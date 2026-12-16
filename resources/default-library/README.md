@@ -1,7 +1,8 @@
 # Default library (approximate)
 
 `library.json` seeds a new user's parts library: typical insulated outer diameters for
-TXL, GXL, SXL (SAE J1128) and FLRY-B (ISO 6722) wire, and common sleeving sizes.
+TXL, GXL, SXL (SAE J1128), FLRY-B (ISO 6722) and M22759/16 and /32 (ETFE, "Tefzel") wire,
+and common sleeving sizes.
 
 **These numbers are approximate.** They are reasonable starting points, not datasheet
 values. Every entry is marked `"approximate": true` and the app labels it as such until
@@ -27,3 +28,37 @@ sometimes disagree with each other (e.g. 0460-202-20141 is listed as 20 AWG, 18-
 before ordering or crimping.** Wedgelocks (Deutsch W2P, W2S, ...) and other housing
 accessories are not cavity parts and are not included. Cavity labels are plain numbers.
 Deutsch DT seals are part of the housing grommet, so DT housings list no seals.
+
+## Added in v0.1.2 (unverified)
+
+Existing user libraries get these once on the first start of v0.1.2
+(`seeded-before-0.1.2.json` lists what older versions already offered, so parts a user
+deleted are not added back).
+
+- **M22759/16 and M22759/32 wire types** (ETFE): nominal finished diameters, 22-10 AWG for
+  /16 (Safsale and Glenair data sheets) and 24-12 AWG for /32 (NASA NEPP parts list,
+  nepp.nasa.gov/npsl/wire/22759/22759_32.htm). /32 is thin wall: often too thin for seals
+  sized for TXL/GXL.
+- **Aptiv Weather Pack**: 1, 2, 3, 4 and 6 way female (sleeve) and male (pin) connectors,
+  terminals for 24-22, 20-18, 16-14 and 12 AWG, six cable seals with their cable diameter
+  ranges, cavity plug 12010300. Housings, seals and plug from the Delphi Weather-Pack
+  catalog section; terminal AWG ranges from White Products.
+- **Aptiv Metri-Pack 150 sealed** (push-to-seat): 2, 3, 4, 6 and 8 way female and male
+  connectors, terminals, three cable seals, cavity plug 12059168 (Delphi Metri-Pack 150
+  catalog section). The catalog gives terminal ranges in metric sizes (0.35, 0.5, 0.8,
+  1.0 mm2); they are entered as the AWG sizes those stand for (22, 20, 18, 16), otherwise
+  18 AWG (0.82 mm2) would be flagged against a "0.8 mm2" terminal.
+- **Aptiv Metri-Pack 280 sealed**: 1, 2 and 3 way female and 1 and 2 way male connectors and
+  terminals, from a distributor listing (White Products), not Aptiv's catalog. It uses the
+  Weather Pack cable seals. The 3 way male connector is left out: the listing gives two
+  different part numbers for it. No cavity plug is listed.
+- **TE AMP Superseal 1.5**: 1 to 6 position plug housings (receptacle contacts) and cap
+  housings (tab contacts), contacts for 0.35-0.5, 0.75-1.5 and 1.5-2.5 mm2, the three single
+  wire seals, cavity plug 282081-1 (TE catalog 1654292-2). A contact's insulation range is
+  the catalog's FLR minimum to its FLK maximum.
+- **Molex MX150** (female side only): 2 and 3 way sealed single row receptacles 33471-0201 /
+  -0301, terminals 33012-2002, 33012-3001 and 33001-2003, cavity plug 34345-0001, from
+  distributor listings. MX150 is mat sealed (no single wire seals). Male blade housings and
+  terminals are not included: their part numbers could not be confirmed.
+- **Not included:** FLRY-A wire (no outer diameter table could be found), Metri-Pack 280
+  male 3 way, MX150 male side.

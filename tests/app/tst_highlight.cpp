@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+#include "calc/PartFit.h"
 #include "../core/SampleHarness.h"
 #include "Autosave.h"
 #include "Document.h"
@@ -556,6 +557,28 @@ private slots:
         QVERIFY(dt);
         QCOMPARE(dt->gender, Gender::Female);
         QCOMPARE(dt->cavityLabels.size(), 4);
+        // v0.1.2 additions: Weather Pack, Metri-Pack 150 / 280, Superseal 1.5, MX150, Tefzel.
+        QVERIFY(seed.connectorParts.size() >= 69);
+        QVERIFY(seed.pinParts.size() >= 63);
+        for (const char *number : {"12015792", "12162000", "12040977", "282080-1", "282104-1", "33471-0201"})
+            QVERIFY2(seed.connectorPart(QString::fromLatin1(number)), number);
+        // The tester's case: a Superseal 1.5 yellow seal (1.7 to 2.4 mm) does not seal on thin
+        // TXL. 18 AWG TXL is 1.57 mm < 1.7 * 0.98 = 1.666 mm: too small. 18 AWG GXL is 2.06 mm:
+        // fits. Thin wall Tefzel M22759/32 at 18 AWG is 0.060 in = 1.52 mm: too small too.
+        const PinPart *yellow = seed.pinPart(PinPartKind::Seal, u"281934-2"_s);
+        QVERIFY(yellow);
+        const Gauge awg18{18, GaugeSystem::Awg};
+        QCOMPARE(calc::insulationFit(*yellow, *seed.wireType(u"seed-txl"_s)->outerDiameterMm(awg18)),
+                 calc::Fit::TooSmall);
+        QCOMPARE(calc::insulationFit(*yellow, *seed.wireType(u"seed-gxl"_s)->outerDiameterMm(awg18)),
+                 calc::Fit::Fits);
+        QCOMPARE(*seed.wireType(u"seed-m22759-32"_s)->outerDiameterMm(awg18), 1.52);
+        QCOMPARE(calc::insulationFit(*yellow, 1.52), calc::Fit::TooSmall);
+        // A Weather Pack 20-18 AWG terminal does not take 14 AWG: 2.08091 mm2 > 0.82280 * 1.02.
+        const PinPart *wp = seed.pinPart(PinPartKind::Terminal, u"12089188"_s);
+        QVERIFY(wp);
+        QCOMPARE(calc::wireSizeFit(*wp, Gauge{14, GaugeSystem::Awg}), calc::Fit::TooLarge);
+        QCOMPARE(calc::wireSizeFit(*wp, awg18), calc::Fit::Fits);
 
         QFile::remove(libraryStore::userLibraryPath());
         QString warning;
@@ -574,13 +597,17 @@ private slots:
         QVERIFY(!warning.isEmpty());
 
         // A v0.1.0 library (no connector parts) gets the seed parts once, saved to the file;
-        // after the user deletes them they stay deleted.
+        // after the user deletes them they stay deleted. Of the seed wire types it gets only
+        // those added after v0.1.0 (the two Tefzel types): it had the others.
         QSettings().remove(u"library/connectorPartsSeeded"_s);
+        QSettings().remove(u"library/seedEntriesOffered"_s);
         QVERIFY(libraryStore::saveUserLibrary(testLibrary(), &error));
         warning.clear();
         Library upgraded = libraryStore::loadUserLibrary(&warning);
         QVERIFY(warning.isEmpty());
-        QCOMPARE(upgraded.wireTypes, testLibrary().wireTypes);
+        QCOMPARE(upgraded.wireTypes.size(), testLibrary().wireTypes.size() + 2);
+        QVERIFY(upgraded.wireType(u"seed-m22759-32"_s));
+        QVERIFY(!upgraded.wireType(u"seed-txl"_s));
         QCOMPARE(upgraded.connectorParts.size(), seed.connectorParts.size());
         QVERIFY(libraryStore::loadUserLibrary(&warning) == upgraded); // saved, not added again
         upgraded.connectorParts.clear();

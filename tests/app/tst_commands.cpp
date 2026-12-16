@@ -5,6 +5,7 @@
 #include "Translations.h"
 #include "commands/EditOps.h"
 #include "commands/EntityCommands.h"
+#include "io/HarnessJson.h"
 #include "model/Fragment.h"
 #include "model/Queries.h"
 #include "commands/HarnessCommands.h"
@@ -554,8 +555,9 @@ private slots:
         QVERIFY(!has(got, u"wireType:seed-txl"_s));
         QVERIFY(!has(got, u"connector:DT04-2P"_s));
         // Saved, and nothing comes back once the user deletes the new entries too.
-        QString warning;
-        QCOMPARE(libraryStore::loadUserLibrary(&warning).wireTypes.size(), got.wireTypes.size());
+        QFile saved(libraryStore::userLibraryPath());
+        QVERIFY(saved.open(QIODevice::ReadOnly));
+        QCOMPARE(io::deserializeLibrary(saved.readAll(), nullptr), std::optional(got));
         QCOMPARE(libraryStore::withNewSeedEntries(mine, seed), mine);
 
         // v0.1.0 user: the v0.1.1 housing arrives as well, but not the v0.1.0 wire type.

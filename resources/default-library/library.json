@@ -745,6 +745,1067 @@
         "770520-1",
         "770520-3"
       ]
+    },
+    {
+      "approximate": true,
+      "cavityLabels": [
+        "1"
+      ],
+      "description": "1-way female connector (sleeves), black",
+      "family": "Aptiv Weather Pack",
+      "gender": "female",
+      "manufacturer": "Aptiv",
+      "partNumber": "12015791",
+      "plugs": [
+        "12010300"
+      ],
+      "seals": [
+        "15324981",
+        "15324980",
+        "15324982",
+        "15324984",
+        "15324985",
+        "15324983"
+      ],
+      "terminals": [
+        "12124581",
+        "12124580",
+        "12089188",
+        "12020801"
+      ]
+    },
+    {
+      "approximate": true,
+      "cavityLabels": [
+        "1",
+        "2"
+      ],
+      "description": "2-way female connector (sleeves), black",
+      "family": "Aptiv Weather Pack",
+      "gender": "female",
+      "manufacturer": "Aptiv",
+      "partNumber": "12015792",
+      "plugs": [
+        "12010300"
+      ],
+      "seals": [
+        "15324981",
+        "15324980",
+        "15324982",
+        "15324984",
+        "15324985",
+        "15324983"
+      ],
+      "terminals": [
+        "12124581",
+        "12124580",
+        "12089188",
+        "12020801"
+      ]
+    },
+    {
+      "approximate": true,
+      "cavityLabels": [
+        "1",
+        "2",
+        "3"
+      ],
+      "description": "3-way female connector (sleeves), black",
+      "family": "Aptiv Weather Pack",
+      "gender": "female",
+      "manufacturer": "Aptiv",
+      "partNumber": "12020829",
+      "plugs": [
+        "12010300"
+      ],
+      "seals": [
+        "15324981",
+        "15324980",
+        "15324982",
+        "15324984",
+        "15324985",
+        "15324983"
+      ],
+      "terminals": [
+        "12124581",
+        "12124580",
+        "12089188",
+        "12020801"
+      ]
+    },
+    {
+      "approximate": true,
+      "cavityLabels": [
+        "1",
+        "2",
+        "3",
+        "4"
+      ],
+      "description": "4-way female connector (sleeves), black",
+      "family": "Aptiv Weather Pack",
+      "gender": "female",
+      "manufacturer": "Aptiv",
+      "partNumber": "12015798",
+      "plugs": [
+        "12010300"
+      ],
+      "seals": [
+        "15324981",
+        "15324980",
+        "15324982",
+        "15324984",
+        "15324985",
+        "15324983"
+      ],
+      "terminals": [
+        "12124581",
+        "12124580",
+        "12089188",
+        "12020801"
+      ]
+    },
+    {
+      "approximate": true,
+      "cavityLabels": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6"
+      ],
+      "description": "6-way female connector (sleeves), black",
+      "family": "Aptiv Weather Pack",
+      "gender": "female",
+      "manufacturer": "Aptiv",
+      "partNumber": "12020926",
+      "plugs": [
+        "12010300"
+      ],
+      "seals": [
+        "15324981",
+        "15324980",
+        "15324982",
+        "15324984",
+        "15324985",
+        "15324983"
+      ],
+      "terminals": [
+        "12124581",
+        "12124580",
+        "12089188",
+        "12020801"
+      ]
+    },
+    {
+      "approximate": true,
+      "cavityLabels": [
+        "1"
+      ],
+      "description": "1-way male connector (pins)",
+      "family": "Aptiv Weather Pack",
+      "gender": "male",
+      "manufacturer": "Aptiv",
+      "partNumber": "12010996",
+      "plugs": [
+        "12010300"
+      ],
+      "seals": [
+        "15324981",
+        "15324980",
+        "15324982",
+        "15324984",
+        "15324985",
+        "15324983"
+      ],
+      "terminals": [
+        "12124587",
+        "12124582",
+        "12089040",
+        "12089307"
+      ]
+    },
+    {
+      "approximate": true,
+      "cavityLabels": [
+        "1",
+        "2"
+      ],
+      "description": "2-way male connector (pins)",
+      "family": "Aptiv Weather Pack",
+      "gender": "male",
+      "manufacturer": "Aptiv",
+      "partNumber": "12010973",
+      "plugs": [
+        "12010300"
+      ],
+      "seals": [
+        "15324981",
+        "15324980",
+        "15324982",
+        "15324984",
+        "15324985",
+        "15324983"
+      ],
+      "terminals": [
+        "12124587",
+        "12124582",
+        "12089040",
+        "12089307"
+      ]
+    },
+    {
+      "approximate": true,
+      "cavityLabels": [
+        "1",
+        "2",
+        "3"
+      ],
+      "description": "3-way male connector (pins)",
+      "family": "Aptiv Weather Pack",
+      "gender": "male",
+      "manufacturer": "Aptiv",
+      "partNumber": "12020827",
+      "plugs": [
+        "12010300"
+      ],
+      "seals": [
+        "15324981",
+        "15324980",
+        "15324982",
+        "15324984",
+        "15324985",
+        "15324983"
+      ],
+      "terminals": [
+        "12124587",
+        "12124582",
+        "12089040",
+        "12089307"
+      ]
+    },
+    {
+      "approximate": true,
+      "cavityLabels": [
+        "1",
+        "2",
+        "3",
+        "4"
+      ],
+      "description": "4-way male connector (pins)",
+      "family": "Aptiv Weather Pack",
+      "gender": "male",
+      "manufacturer": "Aptiv",
+      "partNumber": "12015024",
+      "plugs": [
+        "12010300"
+      ],
+      "seals": [
+        "15324981",
+        "15324980",
+        "15324982",
+        "15324984",
+        "15324985",
+        "15324983"
+      ],
+      "terminals": [
+        "12124587",
+        "12124582",
+        "12089040",
+        "12089307"
+      ]
+    },
+    {
+      "approximate": true,
+      "cavityLabels": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6"
+      ],
+      "description": "6-way male connector (pins)",
+      "family": "Aptiv Weather Pack",
+      "gender": "male",
+      "manufacturer": "Aptiv",
+      "partNumber": "12020786",
+      "plugs": [
+        "12010300"
+      ],
+      "seals": [
+        "15324981",
+        "15324980",
+        "15324982",
+        "15324984",
+        "15324985",
+        "15324983"
+      ],
+      "terminals": [
+        "12124587",
+        "12124582",
+        "12089040",
+        "12089307"
+      ]
+    },
+    {
+      "approximate": true,
+      "cavityLabels": [
+        "1",
+        "2"
+      ],
+      "description": "2-way sealed female connector",
+      "family": "Aptiv Metri-Pack 150",
+      "gender": "female",
+      "manufacturer": "Aptiv",
+      "partNumber": "12052641",
+      "plugs": [
+        "12059168"
+      ],
+      "seals": [
+        "15324973",
+        "15324976",
+        "15324974"
+      ],
+      "terminals": [
+        "12048074",
+        "12084200"
+      ]
+    },
+    {
+      "approximate": true,
+      "cavityLabels": [
+        "1",
+        "2",
+        "3"
+      ],
+      "description": "3-way sealed female connector",
+      "family": "Aptiv Metri-Pack 150",
+      "gender": "female",
+      "manufacturer": "Aptiv",
+      "partNumber": "12110293",
+      "plugs": [
+        "12059168"
+      ],
+      "seals": [
+        "15324973",
+        "15324976",
+        "15324974"
+      ],
+      "terminals": [
+        "12048074",
+        "12084200"
+      ]
+    },
+    {
+      "approximate": true,
+      "cavityLabels": [
+        "1",
+        "2",
+        "3",
+        "4"
+      ],
+      "description": "4-way sealed female connector",
+      "family": "Aptiv Metri-Pack 150",
+      "gender": "female",
+      "manufacturer": "Aptiv",
+      "partNumber": "12162144",
+      "plugs": [
+        "12059168"
+      ],
+      "seals": [
+        "15324973",
+        "15324976",
+        "15324974"
+      ],
+      "terminals": [
+        "12048074",
+        "12084200"
+      ]
+    },
+    {
+      "approximate": true,
+      "cavityLabels": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6"
+      ],
+      "description": "6-way sealed female connector",
+      "family": "Aptiv Metri-Pack 150",
+      "gender": "female",
+      "manufacturer": "Aptiv",
+      "partNumber": "12052848",
+      "plugs": [
+        "12059168"
+      ],
+      "seals": [
+        "15324973",
+        "15324976",
+        "15324974"
+      ],
+      "terminals": [
+        "12048074",
+        "12084200"
+      ]
+    },
+    {
+      "approximate": true,
+      "cavityLabels": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6",
+        "7",
+        "8"
+      ],
+      "description": "8-way sealed female connector",
+      "family": "Aptiv Metri-Pack 150",
+      "gender": "female",
+      "manufacturer": "Aptiv",
+      "partNumber": "12047937",
+      "plugs": [
+        "12059168"
+      ],
+      "seals": [
+        "15324973",
+        "15324976",
+        "15324974"
+      ],
+      "terminals": [
+        "12048074",
+        "12084200"
+      ]
+    },
+    {
+      "approximate": true,
+      "cavityLabels": [
+        "1",
+        "2"
+      ],
+      "description": "2-way sealed male connector",
+      "family": "Aptiv Metri-Pack 150",
+      "gender": "male",
+      "manufacturer": "Aptiv",
+      "partNumber": "12162000",
+      "plugs": [
+        "12059168"
+      ],
+      "seals": [
+        "15324973",
+        "15324976",
+        "15324974"
+      ],
+      "terminals": [
+        "12045773",
+        "12077628"
+      ]
+    },
+    {
+      "approximate": true,
+      "cavityLabels": [
+        "1",
+        "2",
+        "3"
+      ],
+      "description": "3-way sealed male connector",
+      "family": "Aptiv Metri-Pack 150",
+      "gender": "male",
+      "manufacturer": "Aptiv",
+      "partNumber": "12129615",
+      "plugs": [
+        "12059168"
+      ],
+      "seals": [
+        "15324973",
+        "15324976",
+        "15324974"
+      ],
+      "terminals": [
+        "12045773",
+        "12077628"
+      ]
+    },
+    {
+      "approximate": true,
+      "cavityLabels": [
+        "1",
+        "2",
+        "3",
+        "4"
+      ],
+      "description": "4-way sealed male connector",
+      "family": "Aptiv Metri-Pack 150",
+      "gender": "male",
+      "manufacturer": "Aptiv",
+      "partNumber": "12162102",
+      "plugs": [
+        "12059168"
+      ],
+      "seals": [
+        "15324973",
+        "15324976",
+        "15324974"
+      ],
+      "terminals": [
+        "12045773",
+        "12077628"
+      ]
+    },
+    {
+      "approximate": true,
+      "cavityLabels": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6"
+      ],
+      "description": "6-way sealed male connector",
+      "family": "Aptiv Metri-Pack 150",
+      "gender": "male",
+      "manufacturer": "Aptiv",
+      "partNumber": "12124107",
+      "plugs": [
+        "12059168"
+      ],
+      "seals": [
+        "15324973",
+        "15324976",
+        "15324974"
+      ],
+      "terminals": [
+        "12045773",
+        "12077628"
+      ]
+    },
+    {
+      "approximate": true,
+      "cavityLabels": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6",
+        "7",
+        "8"
+      ],
+      "description": "8-way sealed male connector",
+      "family": "Aptiv Metri-Pack 150",
+      "gender": "male",
+      "manufacturer": "Aptiv",
+      "partNumber": "12047931",
+      "plugs": [
+        "12059168"
+      ],
+      "seals": [
+        "15324973",
+        "15324976",
+        "15324974"
+      ],
+      "terminals": [
+        "12045773",
+        "12077628"
+      ]
+    },
+    {
+      "approximate": true,
+      "cavityLabels": [
+        "1"
+      ],
+      "description": "1-way sealed female connector",
+      "family": "Aptiv Metri-Pack 280",
+      "gender": "female",
+      "manufacturer": "Aptiv",
+      "partNumber": "12065172",
+      "plugs": [],
+      "seals": [
+        "15324981",
+        "15324980",
+        "15324982",
+        "15324984",
+        "15324985",
+        "15324983"
+      ],
+      "terminals": [
+        "12077413",
+        "12129493",
+        "12077411",
+        "12084201"
+      ]
+    },
+    {
+      "approximate": true,
+      "cavityLabels": [
+        "1",
+        "2"
+      ],
+      "description": "2-way sealed female connector",
+      "family": "Aptiv Metri-Pack 280",
+      "gender": "female",
+      "manufacturer": "Aptiv",
+      "partNumber": "15300027",
+      "plugs": [],
+      "seals": [
+        "15324981",
+        "15324980",
+        "15324982",
+        "15324984",
+        "15324985",
+        "15324983"
+      ],
+      "terminals": [
+        "12077413",
+        "12129493",
+        "12077411",
+        "12084201"
+      ]
+    },
+    {
+      "approximate": true,
+      "cavityLabels": [
+        "1",
+        "2",
+        "3"
+      ],
+      "description": "3-way sealed female connector",
+      "family": "Aptiv Metri-Pack 280",
+      "gender": "female",
+      "manufacturer": "Aptiv",
+      "partNumber": "12040977",
+      "plugs": [],
+      "seals": [
+        "15324981",
+        "15324980",
+        "15324982",
+        "15324984",
+        "15324985",
+        "15324983"
+      ],
+      "terminals": [
+        "12077413",
+        "12129493",
+        "12077411",
+        "12084201"
+      ]
+    },
+    {
+      "approximate": true,
+      "cavityLabels": [
+        "1"
+      ],
+      "description": "1-way sealed male connector",
+      "family": "Aptiv Metri-Pack 280",
+      "gender": "male",
+      "manufacturer": "Aptiv",
+      "partNumber": "12065171",
+      "plugs": [],
+      "seals": [
+        "15324981",
+        "15324980",
+        "15324982",
+        "15324984",
+        "15324985",
+        "15324983"
+      ],
+      "terminals": [
+        "12129497",
+        "12048159",
+        "12124977"
+      ]
+    },
+    {
+      "approximate": true,
+      "cavityLabels": [
+        "1",
+        "2"
+      ],
+      "description": "2-way sealed male connector",
+      "family": "Aptiv Metri-Pack 280",
+      "gender": "male",
+      "manufacturer": "Aptiv",
+      "partNumber": "15300002",
+      "plugs": [],
+      "seals": [
+        "15324981",
+        "15324980",
+        "15324982",
+        "15324984",
+        "15324985",
+        "15324983"
+      ],
+      "terminals": [
+        "12129497",
+        "12048159",
+        "12124977"
+      ]
+    },
+    {
+      "approximate": true,
+      "cavityLabels": [
+        "1"
+      ],
+      "description": "1-way plug housing (receptacle contacts)",
+      "family": "TE Superseal 1.5",
+      "gender": "female",
+      "manufacturer": "TE Connectivity",
+      "partNumber": "282079-2",
+      "plugs": [
+        "282081-1"
+      ],
+      "seals": [
+        "281934-4",
+        "281934-2",
+        "281934-3"
+      ],
+      "terminals": [
+        "282403-1",
+        "282110-1",
+        "282466-1"
+      ]
+    },
+    {
+      "approximate": true,
+      "cavityLabels": [
+        "1",
+        "2"
+      ],
+      "description": "2-way plug housing (receptacle contacts)",
+      "family": "TE Superseal 1.5",
+      "gender": "female",
+      "manufacturer": "TE Connectivity",
+      "partNumber": "282080-1",
+      "plugs": [
+        "282081-1"
+      ],
+      "seals": [
+        "281934-4",
+        "281934-2",
+        "281934-3"
+      ],
+      "terminals": [
+        "282403-1",
+        "282110-1",
+        "282466-1"
+      ]
+    },
+    {
+      "approximate": true,
+      "cavityLabels": [
+        "1",
+        "2",
+        "3"
+      ],
+      "description": "3-way plug housing (receptacle contacts)",
+      "family": "TE Superseal 1.5",
+      "gender": "female",
+      "manufacturer": "TE Connectivity",
+      "partNumber": "282087-1",
+      "plugs": [
+        "282081-1"
+      ],
+      "seals": [
+        "281934-4",
+        "281934-2",
+        "281934-3"
+      ],
+      "terminals": [
+        "282403-1",
+        "282110-1",
+        "282466-1"
+      ]
+    },
+    {
+      "approximate": true,
+      "cavityLabels": [
+        "1",
+        "2",
+        "3",
+        "4"
+      ],
+      "description": "4-way plug housing (receptacle contacts)",
+      "family": "TE Superseal 1.5",
+      "gender": "female",
+      "manufacturer": "TE Connectivity",
+      "partNumber": "282088-1",
+      "plugs": [
+        "282081-1"
+      ],
+      "seals": [
+        "281934-4",
+        "281934-2",
+        "281934-3"
+      ],
+      "terminals": [
+        "282403-1",
+        "282110-1",
+        "282466-1"
+      ]
+    },
+    {
+      "approximate": true,
+      "cavityLabels": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5"
+      ],
+      "description": "5-way plug housing (receptacle contacts)",
+      "family": "TE Superseal 1.5",
+      "gender": "female",
+      "manufacturer": "TE Connectivity",
+      "partNumber": "282089-1",
+      "plugs": [
+        "282081-1"
+      ],
+      "seals": [
+        "281934-4",
+        "281934-2",
+        "281934-3"
+      ],
+      "terminals": [
+        "282403-1",
+        "282110-1",
+        "282466-1"
+      ]
+    },
+    {
+      "approximate": true,
+      "cavityLabels": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6"
+      ],
+      "description": "6-way plug housing (receptacle contacts)",
+      "family": "TE Superseal 1.5",
+      "gender": "female",
+      "manufacturer": "TE Connectivity",
+      "partNumber": "282090-1",
+      "plugs": [
+        "282081-1"
+      ],
+      "seals": [
+        "281934-4",
+        "281934-2",
+        "281934-3"
+      ],
+      "terminals": [
+        "282403-1",
+        "282110-1",
+        "282466-1"
+      ]
+    },
+    {
+      "approximate": true,
+      "cavityLabels": [
+        "1"
+      ],
+      "description": "1-way cap housing (tab contacts)",
+      "family": "TE Superseal 1.5",
+      "gender": "male",
+      "manufacturer": "TE Connectivity",
+      "partNumber": "282103-1",
+      "plugs": [
+        "282081-1"
+      ],
+      "seals": [
+        "281934-4",
+        "281934-2",
+        "281934-3"
+      ],
+      "terminals": [
+        "282404-1",
+        "282109-1",
+        "282465-1"
+      ]
+    },
+    {
+      "approximate": true,
+      "cavityLabels": [
+        "1",
+        "2"
+      ],
+      "description": "2-way cap housing (tab contacts)",
+      "family": "TE Superseal 1.5",
+      "gender": "male",
+      "manufacturer": "TE Connectivity",
+      "partNumber": "282104-1",
+      "plugs": [
+        "282081-1"
+      ],
+      "seals": [
+        "281934-4",
+        "281934-2",
+        "281934-3"
+      ],
+      "terminals": [
+        "282404-1",
+        "282109-1",
+        "282465-1"
+      ]
+    },
+    {
+      "approximate": true,
+      "cavityLabels": [
+        "1",
+        "2",
+        "3"
+      ],
+      "description": "3-way cap housing (tab contacts)",
+      "family": "TE Superseal 1.5",
+      "gender": "male",
+      "manufacturer": "TE Connectivity",
+      "partNumber": "282105-1",
+      "plugs": [
+        "282081-1"
+      ],
+      "seals": [
+        "281934-4",
+        "281934-2",
+        "281934-3"
+      ],
+      "terminals": [
+        "282404-1",
+        "282109-1",
+        "282465-1"
+      ]
+    },
+    {
+      "approximate": true,
+      "cavityLabels": [
+        "1",
+        "2",
+        "3",
+        "4"
+      ],
+      "description": "4-way cap housing (tab contacts)",
+      "family": "TE Superseal 1.5",
+      "gender": "male",
+      "manufacturer": "TE Connectivity",
+      "partNumber": "282106-1",
+      "plugs": [
+        "282081-1"
+      ],
+      "seals": [
+        "281934-4",
+        "281934-2",
+        "281934-3"
+      ],
+      "terminals": [
+        "282404-1",
+        "282109-1",
+        "282465-1"
+      ]
+    },
+    {
+      "approximate": true,
+      "cavityLabels": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5"
+      ],
+      "description": "5-way cap housing (tab contacts)",
+      "family": "TE Superseal 1.5",
+      "gender": "male",
+      "manufacturer": "TE Connectivity",
+      "partNumber": "282107-1",
+      "plugs": [
+        "282081-1"
+      ],
+      "seals": [
+        "281934-4",
+        "281934-2",
+        "281934-3"
+      ],
+      "terminals": [
+        "282404-1",
+        "282109-1",
+        "282465-1"
+      ]
+    },
+    {
+      "approximate": true,
+      "cavityLabels": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6"
+      ],
+      "description": "6-way cap housing (tab contacts)",
+      "family": "TE Superseal 1.5",
+      "gender": "male",
+      "manufacturer": "TE Connectivity",
+      "partNumber": "282108-1",
+      "plugs": [
+        "282081-1"
+      ],
+      "seals": [
+        "281934-4",
+        "281934-2",
+        "281934-3"
+      ],
+      "terminals": [
+        "282404-1",
+        "282109-1",
+        "282465-1"
+      ]
+    },
+    {
+      "approximate": true,
+      "cavityLabels": [
+        "1",
+        "2"
+      ],
+      "description": "2-way sealed single row receptacle, black, key A",
+      "family": "Molex MX150",
+      "gender": "female",
+      "manufacturer": "Molex",
+      "partNumber": "33471-0201",
+      "plugs": [
+        "34345-0001"
+      ],
+      "seals": [],
+      "terminals": [
+        "33012-2002",
+        "33012-3001",
+        "33001-2003"
+      ]
+    },
+    {
+      "approximate": true,
+      "cavityLabels": [
+        "1",
+        "2",
+        "3"
+      ],
+      "description": "3-way sealed single row receptacle, black, key A",
+      "family": "Molex MX150",
+      "gender": "female",
+      "manufacturer": "Molex",
+      "partNumber": "33471-0301",
+      "plugs": [
+        "34345-0001"
+      ],
+      "seals": [],
+      "terminals": [
+        "33012-2002",
+        "33012-3001",
+        "33001-2003"
+      ]
     }
   ],
   "pinParts": [
@@ -986,6 +2047,575 @@
       "kind": "plug",
       "manufacturer": "Molex",
       "partNumber": "64325-1023"
+    },
+    {
+      "approximate": true,
+      "description": "Weather Pack / Metri-Pack 280 cable seal, blue",
+      "insulationMaxMm": 4.3,
+      "insulationMinMm": 3.45,
+      "kind": "seal",
+      "manufacturer": "Aptiv",
+      "partNumber": "15324981"
+    },
+    {
+      "approximate": true,
+      "description": "Weather Pack / Metri-Pack 280 cable seal, gray",
+      "insulationMaxMm": 3.49,
+      "insulationMinMm": 2.81,
+      "kind": "seal",
+      "manufacturer": "Aptiv",
+      "partNumber": "15324980"
+    },
+    {
+      "approximate": true,
+      "description": "Weather Pack / Metri-Pack 280 cable seal, green",
+      "insulationMaxMm": 2.85,
+      "insulationMinMm": 2.03,
+      "kind": "seal",
+      "manufacturer": "Aptiv",
+      "partNumber": "15324982"
+    },
+    {
+      "approximate": true,
+      "description": "Weather Pack / Metri-Pack 280 cable seal, tan",
+      "insulationMaxMm": 2.42,
+      "insulationMinMm": 2.03,
+      "kind": "seal",
+      "manufacturer": "Aptiv",
+      "partNumber": "15324984"
+    },
+    {
+      "approximate": true,
+      "description": "Weather Pack / Metri-Pack 280 cable seal, purple",
+      "insulationMaxMm": 2.15,
+      "insulationMinMm": 1.6,
+      "kind": "seal",
+      "manufacturer": "Aptiv",
+      "partNumber": "15324985"
+    },
+    {
+      "approximate": true,
+      "description": "Weather Pack / Metri-Pack 280 cable seal, dark red",
+      "insulationMaxMm": 1.7,
+      "insulationMinMm": 1.29,
+      "kind": "seal",
+      "manufacturer": "Aptiv",
+      "partNumber": "15324983"
+    },
+    {
+      "approximate": true,
+      "description": "Weather Pack cavity plug, green",
+      "kind": "plug",
+      "manufacturer": "Aptiv",
+      "partNumber": "12010300"
+    },
+    {
+      "approximate": true,
+      "description": "Weather Pack female (sleeve) terminal",
+      "kind": "terminal",
+      "manufacturer": "Aptiv",
+      "partNumber": "12124581",
+      "wireMax": {
+        "system": "awg",
+        "value": 12
+      },
+      "wireMin": {
+        "system": "awg",
+        "value": 12
+      }
+    },
+    {
+      "approximate": true,
+      "description": "Weather Pack female (sleeve) terminal",
+      "kind": "terminal",
+      "manufacturer": "Aptiv",
+      "partNumber": "12124580",
+      "wireMax": {
+        "system": "awg",
+        "value": 14
+      },
+      "wireMin": {
+        "system": "awg",
+        "value": 16
+      }
+    },
+    {
+      "approximate": true,
+      "description": "Weather Pack female (sleeve) terminal",
+      "kind": "terminal",
+      "manufacturer": "Aptiv",
+      "partNumber": "12089188",
+      "wireMax": {
+        "system": "awg",
+        "value": 18
+      },
+      "wireMin": {
+        "system": "awg",
+        "value": 20
+      }
+    },
+    {
+      "approximate": true,
+      "description": "Weather Pack female (sleeve) terminal",
+      "kind": "terminal",
+      "manufacturer": "Aptiv",
+      "partNumber": "12020801",
+      "wireMax": {
+        "system": "awg",
+        "value": 22
+      },
+      "wireMin": {
+        "system": "awg",
+        "value": 24
+      }
+    },
+    {
+      "approximate": true,
+      "description": "Weather Pack male (pin) terminal",
+      "kind": "terminal",
+      "manufacturer": "Aptiv",
+      "partNumber": "12124587",
+      "wireMax": {
+        "system": "awg",
+        "value": 12
+      },
+      "wireMin": {
+        "system": "awg",
+        "value": 12
+      }
+    },
+    {
+      "approximate": true,
+      "description": "Weather Pack male (pin) terminal",
+      "kind": "terminal",
+      "manufacturer": "Aptiv",
+      "partNumber": "12124582",
+      "wireMax": {
+        "system": "awg",
+        "value": 14
+      },
+      "wireMin": {
+        "system": "awg",
+        "value": 16
+      }
+    },
+    {
+      "approximate": true,
+      "description": "Weather Pack male (pin) terminal",
+      "kind": "terminal",
+      "manufacturer": "Aptiv",
+      "partNumber": "12089040",
+      "wireMax": {
+        "system": "awg",
+        "value": 18
+      },
+      "wireMin": {
+        "system": "awg",
+        "value": 20
+      }
+    },
+    {
+      "approximate": true,
+      "description": "Weather Pack male (pin) terminal",
+      "kind": "terminal",
+      "manufacturer": "Aptiv",
+      "partNumber": "12089307",
+      "wireMax": {
+        "system": "awg",
+        "value": 22
+      },
+      "wireMin": {
+        "system": "awg",
+        "value": 24
+      }
+    },
+    {
+      "approximate": true,
+      "description": "Metri-Pack 150 cable seal, dark red",
+      "insulationMaxMm": 2.85,
+      "insulationMinMm": 2.03,
+      "kind": "seal",
+      "manufacturer": "Aptiv",
+      "partNumber": "15324973"
+    },
+    {
+      "approximate": true,
+      "description": "Metri-Pack 150 cable seal, white",
+      "insulationMaxMm": 2.15,
+      "insulationMinMm": 1.6,
+      "kind": "seal",
+      "manufacturer": "Aptiv",
+      "partNumber": "15324976"
+    },
+    {
+      "approximate": true,
+      "description": "Metri-Pack 150 cable seal, blue",
+      "insulationMaxMm": 1.7,
+      "insulationMinMm": 1.29,
+      "kind": "seal",
+      "manufacturer": "Aptiv",
+      "partNumber": "15324974"
+    },
+    {
+      "approximate": true,
+      "description": "Metri-Pack 150 cavity plug, dark red",
+      "kind": "plug",
+      "manufacturer": "Aptiv",
+      "partNumber": "12059168"
+    },
+    {
+      "approximate": true,
+      "description": "Metri-Pack 150 sealed female terminal (1.0-0.5 mm²)",
+      "kind": "terminal",
+      "manufacturer": "Aptiv",
+      "partNumber": "12048074",
+      "wireMax": {
+        "system": "awg",
+        "value": 16
+      },
+      "wireMin": {
+        "system": "awg",
+        "value": 20
+      }
+    },
+    {
+      "approximate": true,
+      "description": "Metri-Pack 150 sealed female terminal (0.5-0.35 mm²)",
+      "kind": "terminal",
+      "manufacturer": "Aptiv",
+      "partNumber": "12084200",
+      "wireMax": {
+        "system": "awg",
+        "value": 20
+      },
+      "wireMin": {
+        "system": "awg",
+        "value": 22
+      }
+    },
+    {
+      "approximate": true,
+      "description": "Metri-Pack 150 sealed male terminal (0.8-0.5 mm²)",
+      "kind": "terminal",
+      "manufacturer": "Aptiv",
+      "partNumber": "12045773",
+      "wireMax": {
+        "system": "awg",
+        "value": 18
+      },
+      "wireMin": {
+        "system": "awg",
+        "value": 20
+      }
+    },
+    {
+      "approximate": true,
+      "description": "Metri-Pack 150 sealed male terminal (0.5-0.35 mm²)",
+      "kind": "terminal",
+      "manufacturer": "Aptiv",
+      "partNumber": "12077628",
+      "wireMax": {
+        "system": "awg",
+        "value": 20
+      },
+      "wireMin": {
+        "system": "awg",
+        "value": 22
+      }
+    },
+    {
+      "approximate": true,
+      "description": "Metri-Pack 280 sealed female terminal",
+      "kind": "terminal",
+      "manufacturer": "Aptiv",
+      "partNumber": "12077413",
+      "wireMax": {
+        "system": "awg",
+        "value": 12
+      },
+      "wireMin": {
+        "system": "awg",
+        "value": 12
+      }
+    },
+    {
+      "approximate": true,
+      "description": "Metri-Pack 280 sealed female terminal",
+      "kind": "terminal",
+      "manufacturer": "Aptiv",
+      "partNumber": "12129493",
+      "wireMax": {
+        "system": "awg",
+        "value": 12
+      },
+      "wireMin": {
+        "system": "awg",
+        "value": 16
+      }
+    },
+    {
+      "approximate": true,
+      "description": "Metri-Pack 280 sealed female terminal",
+      "kind": "terminal",
+      "manufacturer": "Aptiv",
+      "partNumber": "12077411",
+      "wireMax": {
+        "system": "awg",
+        "value": 16
+      },
+      "wireMin": {
+        "system": "awg",
+        "value": 20
+      }
+    },
+    {
+      "approximate": true,
+      "description": "Metri-Pack 280 sealed female terminal",
+      "kind": "terminal",
+      "manufacturer": "Aptiv",
+      "partNumber": "12084201",
+      "wireMax": {
+        "system": "awg",
+        "value": 20
+      },
+      "wireMin": {
+        "system": "awg",
+        "value": 22
+      }
+    },
+    {
+      "approximate": true,
+      "description": "Metri-Pack 280 sealed male terminal",
+      "kind": "terminal",
+      "manufacturer": "Aptiv",
+      "partNumber": "12129497",
+      "wireMax": {
+        "system": "awg",
+        "value": 12
+      },
+      "wireMin": {
+        "system": "awg",
+        "value": 16
+      }
+    },
+    {
+      "approximate": true,
+      "description": "Metri-Pack 280 sealed male terminal",
+      "kind": "terminal",
+      "manufacturer": "Aptiv",
+      "partNumber": "12048159",
+      "wireMax": {
+        "system": "awg",
+        "value": 18
+      },
+      "wireMin": {
+        "system": "awg",
+        "value": 20
+      }
+    },
+    {
+      "approximate": true,
+      "description": "Metri-Pack 280 sealed male terminal",
+      "kind": "terminal",
+      "manufacturer": "Aptiv",
+      "partNumber": "12124977",
+      "wireMax": {
+        "system": "awg",
+        "value": 20
+      },
+      "wireMin": {
+        "system": "awg",
+        "value": 22
+      }
+    },
+    {
+      "approximate": true,
+      "description": "Superseal 1.5 single wire seal, green",
+      "insulationMaxMm": 1.6,
+      "insulationMinMm": 1.2,
+      "kind": "seal",
+      "manufacturer": "TE Connectivity",
+      "partNumber": "281934-4"
+    },
+    {
+      "approximate": true,
+      "description": "Superseal 1.5 single wire seal, yellow",
+      "insulationMaxMm": 2.4,
+      "insulationMinMm": 1.7,
+      "kind": "seal",
+      "manufacturer": "TE Connectivity",
+      "partNumber": "281934-2"
+    },
+    {
+      "approximate": true,
+      "description": "Superseal 1.5 single wire seal, red",
+      "insulationMaxMm": 3.3,
+      "insulationMinMm": 2.5,
+      "kind": "seal",
+      "manufacturer": "TE Connectivity",
+      "partNumber": "281934-3"
+    },
+    {
+      "approximate": true,
+      "description": "Superseal 1.5 cavity plug, red",
+      "kind": "plug",
+      "manufacturer": "TE Connectivity",
+      "partNumber": "282081-1"
+    },
+    {
+      "approximate": true,
+      "description": "Superseal 1.5 receptacle contact, tin",
+      "insulationMaxMm": 2.2,
+      "insulationMinMm": 1.2,
+      "kind": "terminal",
+      "manufacturer": "TE Connectivity",
+      "partNumber": "282403-1",
+      "wireMax": {
+        "system": "mm2",
+        "value": 0.5
+      },
+      "wireMin": {
+        "system": "mm2",
+        "value": 0.35
+      }
+    },
+    {
+      "approximate": true,
+      "description": "Superseal 1.5 receptacle contact, tin",
+      "insulationMaxMm": 3.35,
+      "insulationMinMm": 1.7,
+      "kind": "terminal",
+      "manufacturer": "TE Connectivity",
+      "partNumber": "282110-1",
+      "wireMax": {
+        "system": "mm2",
+        "value": 1.5
+      },
+      "wireMin": {
+        "system": "mm2",
+        "value": 0.75
+      }
+    },
+    {
+      "approximate": true,
+      "description": "Superseal 1.5 receptacle contact, tin",
+      "insulationMaxMm": 3.8,
+      "insulationMinMm": 2.2,
+      "kind": "terminal",
+      "manufacturer": "TE Connectivity",
+      "partNumber": "282466-1",
+      "wireMax": {
+        "system": "mm2",
+        "value": 2.5
+      },
+      "wireMin": {
+        "system": "mm2",
+        "value": 1.5
+      }
+    },
+    {
+      "approximate": true,
+      "description": "Superseal 1.5 tab contact, tin",
+      "insulationMaxMm": 2.2,
+      "insulationMinMm": 1.2,
+      "kind": "terminal",
+      "manufacturer": "TE Connectivity",
+      "partNumber": "282404-1",
+      "wireMax": {
+        "system": "mm2",
+        "value": 0.5
+      },
+      "wireMin": {
+        "system": "mm2",
+        "value": 0.35
+      }
+    },
+    {
+      "approximate": true,
+      "description": "Superseal 1.5 tab contact, tin",
+      "insulationMaxMm": 3.35,
+      "insulationMinMm": 1.7,
+      "kind": "terminal",
+      "manufacturer": "TE Connectivity",
+      "partNumber": "282109-1",
+      "wireMax": {
+        "system": "mm2",
+        "value": 1.5
+      },
+      "wireMin": {
+        "system": "mm2",
+        "value": 0.75
+      }
+    },
+    {
+      "approximate": true,
+      "description": "Superseal 1.5 tab contact, tin",
+      "insulationMaxMm": 3.8,
+      "insulationMinMm": 2.2,
+      "kind": "terminal",
+      "manufacturer": "TE Connectivity",
+      "partNumber": "282465-1",
+      "wireMax": {
+        "system": "mm2",
+        "value": 2.5
+      },
+      "wireMin": {
+        "system": "mm2",
+        "value": 1.5
+      }
+    },
+    {
+      "approximate": true,
+      "description": "MX150 female terminal, tin, sealed",
+      "insulationMaxMm": 2.54,
+      "kind": "terminal",
+      "manufacturer": "Molex",
+      "partNumber": "33012-2002",
+      "wireMax": {
+        "system": "awg",
+        "value": 18
+      },
+      "wireMin": {
+        "system": "awg",
+        "value": 20
+      }
+    },
+    {
+      "approximate": true,
+      "description": "MX150 female terminal, tin, sealed",
+      "kind": "terminal",
+      "manufacturer": "Molex",
+      "partNumber": "33012-3001",
+      "wireMax": {
+        "system": "awg",
+        "value": 14
+      },
+      "wireMin": {
+        "system": "awg",
+        "value": 16
+      }
+    },
+    {
+      "approximate": true,
+      "description": "MX150 female terminal, gold",
+      "kind": "terminal",
+      "manufacturer": "Molex",
+      "partNumber": "33001-2003",
+      "wireMax": {
+        "system": "awg",
+        "value": 14
+      },
+      "wireMin": {
+        "system": "awg",
+        "value": 16
+      }
+    },
+    {
+      "approximate": true,
+      "description": "MX150 cavity plug",
+      "kind": "plug",
+      "manufacturer": "Molex",
+      "partNumber": "34345-0001"
     }
   ],
   "sleevings": [
@@ -1471,6 +3101,118 @@
             "value": 6.0
           },
           "odMm": 4.3
+        }
+      ]
+    },
+    {
+      "approximate": true,
+      "id": "seed-m22759-16",
+      "name": "M22759/16 (Tefzel)",
+      "outerDiameters": [
+        {
+          "gauge": {
+            "system": "awg",
+            "value": 22
+          },
+          "odMm": 1.32
+        },
+        {
+          "gauge": {
+            "system": "awg",
+            "value": 20
+          },
+          "odMm": 1.52
+        },
+        {
+          "gauge": {
+            "system": "awg",
+            "value": 18
+          },
+          "odMm": 1.8
+        },
+        {
+          "gauge": {
+            "system": "awg",
+            "value": 16
+          },
+          "odMm": 2.01
+        },
+        {
+          "gauge": {
+            "system": "awg",
+            "value": 14
+          },
+          "odMm": 2.36
+        },
+        {
+          "gauge": {
+            "system": "awg",
+            "value": 12
+          },
+          "odMm": 2.9
+        },
+        {
+          "gauge": {
+            "system": "awg",
+            "value": 10
+          },
+          "odMm": 3.53
+        }
+      ]
+    },
+    {
+      "approximate": true,
+      "id": "seed-m22759-32",
+      "name": "M22759/32 (thin wall Tefzel)",
+      "outerDiameters": [
+        {
+          "gauge": {
+            "system": "awg",
+            "value": 24
+          },
+          "odMm": 0.94
+        },
+        {
+          "gauge": {
+            "system": "awg",
+            "value": 22
+          },
+          "odMm": 1.09
+        },
+        {
+          "gauge": {
+            "system": "awg",
+            "value": 20
+          },
+          "odMm": 1.27
+        },
+        {
+          "gauge": {
+            "system": "awg",
+            "value": 18
+          },
+          "odMm": 1.52
+        },
+        {
+          "gauge": {
+            "system": "awg",
+            "value": 16
+          },
+          "odMm": 1.73
+        },
+        {
+          "gauge": {
+            "system": "awg",
+            "value": 14
+          },
+          "odMm": 2.16
+        },
+        {
+          "gauge": {
+            "system": "awg",
+            "value": 12
+          },
+          "odMm": 2.62
         }
       ]
     }
