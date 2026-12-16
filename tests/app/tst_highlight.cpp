@@ -748,6 +748,23 @@ private slots:
                  calc::Fit::Fits);
         QCOMPARE(*seed.wireType(u"seed-m22759-32"_s)->outerDiameterMm(awg18), 1.52);
         QCOMPARE(calc::insulationFit(*yellow, 1.52), calc::Fit::TooSmall);
+        // From the intuitivetuningllc fork's catalog: M22759/18 (18 AWG 0.061 in = 1.55 mm), shrink
+        // boot adapter housings with their base housing's cavities, and boots for them. Boots
+        // list no opening diameters (none of the sources gives a cable range), so they are not
+        // fit checked, but each names housings that are in the seed.
+        QCOMPARE(*seed.wireType(u"seed-m22759-18"_s)->outerDiameterMm(awg18), 1.55);
+        QCOMPARE(seed.connectorPart(u"DTM06-4S-E007"_s)->cavityLabels, seed.connectorPart(u"DTM06-4S"_s)->cavityLabels);
+        QVERIFY(seed.bootParts.size() >= 22);
+        for (const BootPart &b : seed.bootParts) {
+            QVERIFY2(b.approximate, qPrintable(b.partNumber));
+            QVERIFY2(bootPartProblem(b).isEmpty(), qPrintable(bootPartProblem(b)));
+            QVERIFY(!b.connectors.isEmpty());
+            for (const QString &housing : b.connectors)
+                QVERIFY2(seed.connectorPart(housing), qPrintable(b.partNumber + u" -> "_s + housing));
+            for (const BootOpening &o : b.openings)
+                QVERIFY(!o.expandedMm && !o.recoveredMm);
+        }
+        QCOMPARE(seed.bootPart(u"RBT-DTM4"_s)->connectors, QStringList{u"DTM06-4S-E007"_s});
         // A Weather Pack 20-18 AWG terminal does not take 14 AWG: 2.08091 mm2 > 0.82280 * 1.02.
         const PinPart *wp = seed.pinPart(PinPartKind::Terminal, u"12089188"_s);
         QVERIFY(wp);
@@ -772,20 +789,22 @@ private slots:
 
         // A v0.1.0 library (no connector parts) gets the seed parts once, saved to the file;
         // after the user deletes them they stay deleted. Of the seed wire types it gets only
-        // those added after v0.1.0 (the two Tefzel types): it had the others.
+        // those added after v0.1.0 (the three Tefzel types): it had the others.
         QSettings().remove(u"library/connectorPartsSeeded"_s);
         QSettings().remove(u"library/seedEntriesOffered"_s);
         QVERIFY(libraryStore::saveUserLibrary(testLibrary(), &error));
         warning.clear();
         Library upgraded = libraryStore::loadUserLibrary(&warning);
         QVERIFY(warning.isEmpty());
-        QCOMPARE(upgraded.wireTypes.size(), testLibrary().wireTypes.size() + 2);
+        QCOMPARE(upgraded.wireTypes.size(), testLibrary().wireTypes.size() + 3);
+        QCOMPARE(upgraded.bootParts.size(), seed.bootParts.size());
         QVERIFY(upgraded.wireType(u"seed-m22759-32"_s));
         QVERIFY(!upgraded.wireType(u"seed-txl"_s));
         QCOMPARE(upgraded.connectorParts.size(), seed.connectorParts.size());
         QVERIFY(libraryStore::loadUserLibrary(&warning) == upgraded); // saved, not added again
         upgraded.connectorParts.clear();
         upgraded.pinParts.clear();
+        upgraded.bootParts.clear();
         QVERIFY(libraryStore::saveUserLibrary(upgraded, &error));
         QVERIFY(libraryStore::loadUserLibrary(&warning).connectorParts.empty());
         QFile::remove(libraryStore::userLibraryPath());

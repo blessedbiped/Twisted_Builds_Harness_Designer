@@ -60,5 +60,22 @@ deleted are not added back).
   -0301, terminals 33012-2002, 33012-3001 and 33001-2003, cavity plug 34345-0001, from
   distributor listings. MX150 is mat sealed (no single wire seals). Male blade housings and
   terminals are not included: their part numbers could not be confirmed.
+- **From the intuitivetuningllc fork's catalog** (its Dec 2026 review files, cross-checked
+  where we had data: its M22759/32 diameters match ours to 0.01 mm):
+  - **M22759/18 wire type** (thin wall ETFE, tin plated): nominal finished diameters,
+    26-10 AWG, from the family table the fork used.
+  - **Deutsch housings with a shrink boot adapter**: DTM06-2S/3S/4S/6S/08SA/12SA-E007,
+    DTM04-2P-E007, DT06-2S/4S/6S/08SA/12SA-E008, DT04-3P-E008, DTP06-2S/4S-EE01. Each is a
+    copy of its base housing (same cavities, terminals and plugs), as the fork's data says;
+    check the drawing. DTP06-2S-CE09 is left out (it has a reduced diameter seal).
+  - **Boots**: TE DTM2S-BT, DT2S-BT, DT4S-BT and the DTP boots (DTP2P-BT, -BK, DTP2S-BT,
+    DTP4P-BT, DTP4S-BT, DTP4S-BT-EN) for the standard housings, and ProWire RBT-DTM2 to 12,
+    RBT-DT2 to 12 and RBT-DTP2/4 for the adapter housings. None has opening diameters: the
+    sources give no cable range (ProWire's nominal cable exit is in the description), so
+    the app does not fit check them. RBT-DT8 is left out: its listing and drawing disagree.
+  - Not taken: secondary locks (wedgelocks are not cavity parts), backshells, contacts the
+    seed already has, the 851 per-color M22759 part numbers (one wire type per family
+    covers them), and the other fork catalogs (HD30, Superseal 1.0, tapes, labels), which
+    need their own review.
 - **Not included:** FLRY-A wire (no outer diameter table could be found), Metri-Pack 280
   male 3 way, MX150 male side.

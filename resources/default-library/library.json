@@ -1,4 +1,446 @@
 {
+  "bootParts": [
+    {
+      "approximate": true,
+      "connectors": [
+        "DTM06-2S"
+      ],
+      "description": "2-way plug boot (PVC)",
+      "family": "Deutsch DTM",
+      "kind": "straight",
+      "manufacturer": "TE Deutsch",
+      "material": "PVC",
+      "openings": [
+        {
+          "label": "A"
+        },
+        {
+          "label": "B"
+        }
+      ],
+      "partNumber": "DTM2S-BT"
+    },
+    {
+      "approximate": true,
+      "connectors": [
+        "DT06-2S"
+      ],
+      "description": "2-way plug boot (PVC)",
+      "family": "Deutsch DT",
+      "kind": "straight",
+      "manufacturer": "TE Deutsch",
+      "material": "PVC",
+      "openings": [
+        {
+          "label": "A"
+        },
+        {
+          "label": "B"
+        }
+      ],
+      "partNumber": "DT2S-BT"
+    },
+    {
+      "approximate": true,
+      "connectors": [
+        "DT06-4S"
+      ],
+      "description": "4-way plug boot (PVC)",
+      "family": "Deutsch DT",
+      "kind": "straight",
+      "manufacturer": "TE Deutsch",
+      "material": "PVC",
+      "openings": [
+        {
+          "label": "A"
+        },
+        {
+          "label": "B"
+        }
+      ],
+      "partNumber": "DT4S-BT"
+    },
+    {
+      "approximate": true,
+      "connectors": [
+        "DTP04-2P"
+      ],
+      "description": "2-way receptacle boot, gray (PVC)",
+      "family": "Deutsch DTP",
+      "kind": "straight",
+      "manufacturer": "TE Deutsch",
+      "material": "PVC",
+      "openings": [
+        {
+          "label": "A"
+        },
+        {
+          "label": "B"
+        }
+      ],
+      "partNumber": "DTP2P-BT"
+    },
+    {
+      "approximate": true,
+      "connectors": [
+        "DTP04-2P"
+      ],
+      "description": "2-way receptacle boot, black (PVC)",
+      "family": "Deutsch DTP",
+      "kind": "straight",
+      "manufacturer": "TE Deutsch",
+      "material": "PVC",
+      "openings": [
+        {
+          "label": "A"
+        },
+        {
+          "label": "B"
+        }
+      ],
+      "partNumber": "DTP2P-BT-BK"
+    },
+    {
+      "approximate": true,
+      "connectors": [
+        "DTP06-2S"
+      ],
+      "description": "2-way plug boot (PVC)",
+      "family": "Deutsch DTP",
+      "kind": "straight",
+      "manufacturer": "TE Deutsch",
+      "material": "PVC",
+      "openings": [
+        {
+          "label": "A"
+        },
+        {
+          "label": "B"
+        }
+      ],
+      "partNumber": "DTP2S-BT"
+    },
+    {
+      "approximate": true,
+      "connectors": [
+        "DTP04-4P"
+      ],
+      "description": "4-way receptacle boot (PVC)",
+      "family": "Deutsch DTP",
+      "kind": "straight",
+      "manufacturer": "TE Deutsch",
+      "material": "PVC",
+      "openings": [
+        {
+          "label": "A"
+        },
+        {
+          "label": "B"
+        }
+      ],
+      "partNumber": "DTP4P-BT"
+    },
+    {
+      "approximate": true,
+      "connectors": [
+        "DTP06-4S"
+      ],
+      "description": "4-way plug boot (PVC)",
+      "family": "Deutsch DTP",
+      "kind": "straight",
+      "manufacturer": "TE Deutsch",
+      "material": "PVC",
+      "openings": [
+        {
+          "label": "A"
+        },
+        {
+          "label": "B"
+        }
+      ],
+      "partNumber": "DTP4S-BT"
+    },
+    {
+      "approximate": true,
+      "connectors": [
+        "DTP06-4S"
+      ],
+      "description": "4-way plug boot, extended tail (PVC)",
+      "family": "Deutsch DTP",
+      "kind": "straight",
+      "manufacturer": "TE Deutsch",
+      "material": "PVC",
+      "openings": [
+        {
+          "label": "A"
+        },
+        {
+          "label": "B"
+        }
+      ],
+      "partNumber": "DTP4S-BT-EN"
+    },
+    {
+      "approximate": true,
+      "connectors": [
+        "DTM06-2S-E007"
+      ],
+      "description": "Straight rubber boot for DTM06-2S-E007",
+      "family": "Deutsch DTM",
+      "kind": "straight",
+      "manufacturer": "ProWire USA",
+      "material": "Rubber",
+      "openings": [
+        {
+          "label": "A"
+        },
+        {
+          "label": "B"
+        }
+      ],
+      "partNumber": "RBT-DTM2"
+    },
+    {
+      "approximate": true,
+      "connectors": [
+        "DTM06-3S-E007"
+      ],
+      "description": "Straight rubber boot for DTM06-3S-E007, nominal cable exit 5.1 mm (not a cable range)",
+      "family": "Deutsch DTM",
+      "kind": "straight",
+      "manufacturer": "ProWire USA",
+      "material": "Rubber",
+      "openings": [
+        {
+          "label": "A"
+        },
+        {
+          "label": "B"
+        }
+      ],
+      "partNumber": "RBT-DTM3"
+    },
+    {
+      "approximate": true,
+      "connectors": [
+        "DTM06-4S-E007"
+      ],
+      "description": "Straight rubber boot for DTM06-4S-E007",
+      "family": "Deutsch DTM",
+      "kind": "straight",
+      "manufacturer": "ProWire USA",
+      "material": "Rubber",
+      "openings": [
+        {
+          "label": "A"
+        },
+        {
+          "label": "B"
+        }
+      ],
+      "partNumber": "RBT-DTM4"
+    },
+    {
+      "approximate": true,
+      "connectors": [
+        "DTM06-6S-E007"
+      ],
+      "description": "Straight rubber boot for DTM06-6S-E007, nominal cable exit 6.9 mm (not a cable range)",
+      "family": "Deutsch DTM",
+      "kind": "straight",
+      "manufacturer": "ProWire USA",
+      "material": "Rubber",
+      "openings": [
+        {
+          "label": "A"
+        },
+        {
+          "label": "B"
+        }
+      ],
+      "partNumber": "RBT-DTM6"
+    },
+    {
+      "approximate": true,
+      "connectors": [
+        "DTM06-08SA-E007"
+      ],
+      "description": "Straight rubber boot for DTM06-08SA-E007, nominal cable exit 7.6 mm (not a cable range)",
+      "family": "Deutsch DTM",
+      "kind": "straight",
+      "manufacturer": "ProWire USA",
+      "material": "Rubber",
+      "openings": [
+        {
+          "label": "A"
+        },
+        {
+          "label": "B"
+        }
+      ],
+      "partNumber": "RBT-DTM8"
+    },
+    {
+      "approximate": true,
+      "connectors": [
+        "DTM06-12SA-E007"
+      ],
+      "description": "Straight rubber boot for DTM06-12SA-E007, nominal cable exit 8.4 mm (not a cable range)",
+      "family": "Deutsch DTM",
+      "kind": "straight",
+      "manufacturer": "ProWire USA",
+      "material": "Rubber",
+      "openings": [
+        {
+          "label": "A"
+        },
+        {
+          "label": "B"
+        }
+      ],
+      "partNumber": "RBT-DTM12"
+    },
+    {
+      "approximate": true,
+      "connectors": [
+        "DT06-2S-E008"
+      ],
+      "description": "Straight rubber boot for DT06-2S-E008",
+      "family": "Deutsch DT",
+      "kind": "straight",
+      "manufacturer": "ProWire USA",
+      "material": "Rubber",
+      "openings": [
+        {
+          "label": "A"
+        },
+        {
+          "label": "B"
+        }
+      ],
+      "partNumber": "RBT-DT2"
+    },
+    {
+      "approximate": true,
+      "connectors": [
+        "DT04-3P-E008"
+      ],
+      "description": "Straight rubber boot for DT04-3P-E008, nominal cable exit 6.1 mm (not a cable range)",
+      "family": "Deutsch DT",
+      "kind": "straight",
+      "manufacturer": "ProWire USA",
+      "material": "Rubber",
+      "openings": [
+        {
+          "label": "A"
+        },
+        {
+          "label": "B"
+        }
+      ],
+      "partNumber": "RBT-DT3"
+    },
+    {
+      "approximate": true,
+      "connectors": [
+        "DT06-4S-E008"
+      ],
+      "description": "Straight rubber boot for DT06-4S-E008, nominal cable exit 12.2 mm (not a cable range)",
+      "family": "Deutsch DT",
+      "kind": "straight",
+      "manufacturer": "ProWire USA",
+      "material": "Rubber",
+      "openings": [
+        {
+          "label": "A"
+        },
+        {
+          "label": "B"
+        }
+      ],
+      "partNumber": "RBT-DT4"
+    },
+    {
+      "approximate": true,
+      "connectors": [
+        "DT06-6S-E008"
+      ],
+      "description": "Straight rubber boot for DT06-6S-E008, nominal cable exit 7.9 mm (not a cable range)",
+      "family": "Deutsch DT",
+      "kind": "straight",
+      "manufacturer": "ProWire USA",
+      "material": "Rubber",
+      "openings": [
+        {
+          "label": "A"
+        },
+        {
+          "label": "B"
+        }
+      ],
+      "partNumber": "RBT-DT6"
+    },
+    {
+      "approximate": true,
+      "connectors": [
+        "DT06-12SA-E008"
+      ],
+      "description": "Straight rubber boot for DT06-12SA-E008, nominal cable exit 10.2 mm (not a cable range)",
+      "family": "Deutsch DT",
+      "kind": "straight",
+      "manufacturer": "ProWire USA",
+      "material": "Rubber",
+      "openings": [
+        {
+          "label": "A"
+        },
+        {
+          "label": "B"
+        }
+      ],
+      "partNumber": "RBT-DT12"
+    },
+    {
+      "approximate": true,
+      "connectors": [
+        "DTP06-2S-EE01"
+      ],
+      "description": "Straight rubber boot for DTP06-2S-EE01",
+      "family": "Deutsch DTP",
+      "kind": "straight",
+      "manufacturer": "ProWire USA",
+      "material": "Rubber",
+      "openings": [
+        {
+          "label": "A"
+        },
+        {
+          "label": "B"
+        }
+      ],
+      "partNumber": "RBT-DTP2"
+    },
+    {
+      "approximate": true,
+      "connectors": [
+        "DTP06-4S-EE01"
+      ],
+      "description": "Straight rubber boot for DTP06-4S-EE01",
+      "family": "Deutsch DTP",
+      "kind": "straight",
+      "manufacturer": "ProWire USA",
+      "material": "Rubber",
+      "openings": [
+        {
+          "label": "A"
+        },
+        {
+          "label": "B"
+        }
+      ],
+      "partNumber": "RBT-DTP4"
+    }
+  ],
   "connectorParts": [
     {
       "approximate": true,
@@ -1806,6 +2248,351 @@
         "33012-3001",
         "33001-2003"
       ]
+    },
+    {
+      "approximate": true,
+      "cavityLabels": [
+        "1",
+        "2"
+      ],
+      "description": "2-way plug (sockets), shrink boot adapter (E007)",
+      "family": "Deutsch DTM",
+      "gender": "female",
+      "manufacturer": "TE Deutsch",
+      "partNumber": "DTM06-2S-E007",
+      "plugs": [
+        "0413-204-2005"
+      ],
+      "seals": [],
+      "terminals": [
+        "0462-201-20141"
+      ]
+    },
+    {
+      "approximate": true,
+      "cavityLabels": [
+        "1",
+        "2",
+        "3"
+      ],
+      "description": "3-way plug (sockets), shrink boot adapter (E007)",
+      "family": "Deutsch DTM",
+      "gender": "female",
+      "manufacturer": "TE Deutsch",
+      "partNumber": "DTM06-3S-E007",
+      "plugs": [
+        "0413-204-2005"
+      ],
+      "seals": [],
+      "terminals": [
+        "0462-201-20141"
+      ]
+    },
+    {
+      "approximate": true,
+      "cavityLabels": [
+        "1",
+        "2",
+        "3",
+        "4"
+      ],
+      "description": "4-way plug (sockets), shrink boot adapter (E007)",
+      "family": "Deutsch DTM",
+      "gender": "female",
+      "manufacturer": "TE Deutsch",
+      "partNumber": "DTM06-4S-E007",
+      "plugs": [
+        "0413-204-2005"
+      ],
+      "seals": [],
+      "terminals": [
+        "0462-201-20141"
+      ]
+    },
+    {
+      "approximate": true,
+      "cavityLabels": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6"
+      ],
+      "description": "6-way plug (sockets), shrink boot adapter (E007)",
+      "family": "Deutsch DTM",
+      "gender": "female",
+      "manufacturer": "TE Deutsch",
+      "partNumber": "DTM06-6S-E007",
+      "plugs": [
+        "0413-204-2005"
+      ],
+      "seals": [],
+      "terminals": [
+        "0462-201-20141"
+      ]
+    },
+    {
+      "approximate": true,
+      "cavityLabels": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6",
+        "7",
+        "8"
+      ],
+      "description": "8-way plug (sockets), shrink boot adapter (E007)",
+      "family": "Deutsch DTM",
+      "gender": "female",
+      "manufacturer": "TE Deutsch",
+      "partNumber": "DTM06-08SA-E007",
+      "plugs": [
+        "0413-204-2005"
+      ],
+      "seals": [],
+      "terminals": [
+        "0462-201-20141"
+      ]
+    },
+    {
+      "approximate": true,
+      "cavityLabels": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6",
+        "7",
+        "8",
+        "9",
+        "10",
+        "11",
+        "12"
+      ],
+      "description": "12-way plug (sockets), shrink boot adapter (E007)",
+      "family": "Deutsch DTM",
+      "gender": "female",
+      "manufacturer": "TE Deutsch",
+      "partNumber": "DTM06-12SA-E007",
+      "plugs": [
+        "0413-204-2005"
+      ],
+      "seals": [],
+      "terminals": [
+        "0462-201-20141"
+      ]
+    },
+    {
+      "approximate": true,
+      "cavityLabels": [
+        "1",
+        "2"
+      ],
+      "description": "2-way receptacle (pins), shrink boot adapter (E007)",
+      "family": "Deutsch DTM",
+      "gender": "male",
+      "manufacturer": "TE Deutsch",
+      "partNumber": "DTM04-2P-E007",
+      "plugs": [
+        "0413-204-2005"
+      ],
+      "seals": [],
+      "terminals": [
+        "0460-202-20141"
+      ]
+    },
+    {
+      "approximate": true,
+      "cavityLabels": [
+        "1",
+        "2"
+      ],
+      "description": "2-way plug (sockets), shrink boot adapter (E008)",
+      "family": "Deutsch DT",
+      "gender": "female",
+      "manufacturer": "TE Deutsch",
+      "partNumber": "DT06-2S-E008",
+      "plugs": [
+        "114017"
+      ],
+      "seals": [],
+      "terminals": [
+        "0462-201-16141",
+        "0462-209-16141",
+        "1062-16-0122"
+      ]
+    },
+    {
+      "approximate": true,
+      "cavityLabels": [
+        "1",
+        "2",
+        "3",
+        "4"
+      ],
+      "description": "4-way plug (sockets), shrink boot adapter (E008)",
+      "family": "Deutsch DT",
+      "gender": "female",
+      "manufacturer": "TE Deutsch",
+      "partNumber": "DT06-4S-E008",
+      "plugs": [
+        "114017"
+      ],
+      "seals": [],
+      "terminals": [
+        "0462-201-16141",
+        "0462-209-16141",
+        "1062-16-0122"
+      ]
+    },
+    {
+      "approximate": true,
+      "cavityLabels": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6"
+      ],
+      "description": "6-way plug (sockets), shrink boot adapter (E008)",
+      "family": "Deutsch DT",
+      "gender": "female",
+      "manufacturer": "TE Deutsch",
+      "partNumber": "DT06-6S-E008",
+      "plugs": [
+        "114017"
+      ],
+      "seals": [],
+      "terminals": [
+        "0462-201-16141",
+        "0462-209-16141",
+        "1062-16-0122"
+      ]
+    },
+    {
+      "approximate": true,
+      "cavityLabels": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6",
+        "7",
+        "8"
+      ],
+      "description": "8-way plug (sockets), shrink boot adapter (E008)",
+      "family": "Deutsch DT",
+      "gender": "female",
+      "manufacturer": "TE Deutsch",
+      "partNumber": "DT06-08SA-E008",
+      "plugs": [
+        "114017"
+      ],
+      "seals": [],
+      "terminals": [
+        "0462-201-16141",
+        "0462-209-16141",
+        "1062-16-0122"
+      ]
+    },
+    {
+      "approximate": true,
+      "cavityLabels": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6",
+        "7",
+        "8",
+        "9",
+        "10",
+        "11",
+        "12"
+      ],
+      "description": "12-way plug (sockets), shrink boot adapter (E008)",
+      "family": "Deutsch DT",
+      "gender": "female",
+      "manufacturer": "TE Deutsch",
+      "partNumber": "DT06-12SA-E008",
+      "plugs": [
+        "114017"
+      ],
+      "seals": [],
+      "terminals": [
+        "0462-201-16141",
+        "0462-209-16141",
+        "1062-16-0122"
+      ]
+    },
+    {
+      "approximate": true,
+      "cavityLabels": [
+        "1",
+        "2",
+        "3"
+      ],
+      "description": "3-way receptacle (pins), shrink boot adapter (E008)",
+      "family": "Deutsch DT",
+      "gender": "male",
+      "manufacturer": "TE Deutsch",
+      "partNumber": "DT04-3P-E008",
+      "plugs": [
+        "114017"
+      ],
+      "seals": [],
+      "terminals": [
+        "0460-202-16141",
+        "0460-215-16141",
+        "1060-16-0122"
+      ]
+    },
+    {
+      "approximate": true,
+      "cavityLabels": [
+        "1",
+        "2"
+      ],
+      "description": "2-way plug (sockets), shrink boot adapter (EE01)",
+      "family": "Deutsch DTP",
+      "gender": "female",
+      "manufacturer": "TE Deutsch",
+      "partNumber": "DTP06-2S-EE01",
+      "plugs": [
+        "114017"
+      ],
+      "seals": [],
+      "terminals": [
+        "0462-203-12141"
+      ]
+    },
+    {
+      "approximate": true,
+      "cavityLabels": [
+        "1",
+        "2",
+        "3",
+        "4"
+      ],
+      "description": "4-way plug (sockets), shrink boot adapter (EE01)",
+      "family": "Deutsch DTP",
+      "gender": "female",
+      "manufacturer": "TE Deutsch",
+      "partNumber": "DTP06-4S-EE01",
+      "plugs": [
+        "114017"
+      ],
+      "seals": [],
+      "terminals": [
+        "0462-203-12141"
+      ]
     }
   ],
   "pinParts": [
@@ -3213,6 +4000,76 @@
             "value": 12
           },
           "odMm": 2.62
+        }
+      ]
+    },
+    {
+      "approximate": true,
+      "id": "seed-m22759-18",
+      "name": "M22759/18 (thin wall Tefzel)",
+      "outerDiameters": [
+        {
+          "gauge": {
+            "system": "awg",
+            "value": 26
+          },
+          "odMm": 0.81
+        },
+        {
+          "gauge": {
+            "system": "awg",
+            "value": 24
+          },
+          "odMm": 0.91
+        },
+        {
+          "gauge": {
+            "system": "awg",
+            "value": 22
+          },
+          "odMm": 1.09
+        },
+        {
+          "gauge": {
+            "system": "awg",
+            "value": 20
+          },
+          "odMm": 1.3
+        },
+        {
+          "gauge": {
+            "system": "awg",
+            "value": 18
+          },
+          "odMm": 1.55
+        },
+        {
+          "gauge": {
+            "system": "awg",
+            "value": 16
+          },
+          "odMm": 1.78
+        },
+        {
+          "gauge": {
+            "system": "awg",
+            "value": 14
+          },
+          "odMm": 2.16
+        },
+        {
+          "gauge": {
+            "system": "awg",
+            "value": 12
+          },
+          "odMm": 2.72
+        },
+        {
+          "gauge": {
+            "system": "awg",
+            "value": 10
+          },
+          "odMm": 3.4
         }
       ]
     }

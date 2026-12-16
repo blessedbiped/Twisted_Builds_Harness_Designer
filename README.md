@@ -24,8 +24,9 @@ scope and roadmap.
   schematic (hover for the reason). *Edit > Preferences > Check terminals, seals and plugs
   against the parts library* turns the checks off.
 - **More parts in the library:** Aptiv Weather Pack, Metri-Pack 150 and 280, TE Superseal
-  1.5 and Molex MX150 housings, terminals, seals and plugs, and M22759/16 and /32 (Tefzel)
-  wire. Like all seed data they are approximate: check the manufacturer's drawing. Existing
+  1.5 and Molex MX150 housings, terminals, seals and plugs, M22759/16, /18 and /32 (Tefzel)
+  wire, Deutsch DT/DTM/DTP housings with a shrink boot adapter (E007/E008/EE01) and boots
+  for them. Like all seed data they are approximate: check the manufacturer's drawing. Existing
   libraries get them once; parts you deleted are not added back.
 - **Pins on one side:** right-click a connector > **Schematic Pins** to draw its pin leads
   on the left or right side only (every wire then leaves from that side), or to list its pins

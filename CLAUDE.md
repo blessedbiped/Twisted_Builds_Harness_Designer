@@ -112,7 +112,10 @@ run the `screenshots`/`screenshot` test functions in `tests/app`.
   connector boxes with lanes and Wire Style square/45/straight (`schematic/WireRouting.*`,
   `Wire::schematicRouteStyle`), boot library (`BootPart`, Boots tab, `Connector::bootPartNumber`,
   fit checks in `calc/PartFit`), protection layers on segments (`LayoutSegment::protectionLayers`,
-  `calc/Protection.*`, **schema 5**).
+  `calc/Protection.*`, **schema 5**), Problems entry for connectors not in the layout
+  (`Problem::Kind::ConnectorNotInLayout`), middle double-click fits, and seed data from its
+  catalog (M22759/18, Deutsch shrink boot adapter housings, TE/ProWire boots; see
+  `resources/default-library/README.md`).
 - Still open (not in any finished milestone): UI for manual wire route overrides (`routeSegmentIds`), keyboard-only wire/segment drawing,
   translations for languages other than English.
 - User preferences: inches by default (mm/cm optional, set in Edit > Preferences); work on a
