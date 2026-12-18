@@ -365,6 +365,14 @@ Presentation only: where items sit on the schematic canvas.
   `alsoOn` for the others.
 - `sheets`, `sheet`, `alsoOn` and `#sheet` keys were added without a `schemaVersion` change: older files load as one
   sheet, and older versions keep the keys but draw every sheet on one canvas.
+- `shownPins` (optional, v0.1.2, connector placements): the pins shown on a sheet, for
+  connectors too large to show whole on one page: `{ "sheet1": ["p1", "p2"], "k3f9": ["p61"] }`
+  (sheet id -> pin ids). A sheet the connector is on without an entry shows every pin. A
+  wire's pin end counts as shown on a sheet only if its pin is listed there, so the wire is
+  drawn in full on a sheet showing both its ends and gets off-sheet tags otherwise (a pin
+  shown on no sheet is tagged on the connector's home sheet). Pin ids the connector lacks are
+  ignored; entries for sheets the connector is not on are dropped on load. Added without a
+  `schemaVersion` change: older versions keep the key and show every pin.
 - `notes` (optional): free text on the schematic canvas, same shape as the layout notes:
   `[ { "id": "note2", "position": { "x": 500, "y": -80 }, "text": "Check ECU pinout" } ]`.
 - `frame` (schema 3, optional, schematic notes only): `{ "width": 320, "height": 200 }`
@@ -439,6 +447,16 @@ the per-user library file (`library.json` in the app data folder).
   `plugPartNumber`, free end `terminalPartNumber`); those are what is embedded on save.
 - `cavityLabels`: one per cavity, in order. `terminals` / `seals` / `plugs`: part numbers made
   for this housing.
+- `cavitySizes` (optional, v0.1.2): the contact size each cavity takes, in `cavityLabels`
+  order, for housings that mix sizes (Deutsch HDP, MIL-DTL-38999): `["20", "20", "16"]`. An
+  empty string, a missing entry or a missing key means not specified. Entries beyond the
+  cavities are dropped on load. Omitted when no cavity has a size.
+- `contactSize` (optional, v0.1.2, pin parts): the contact size the part is made for, e.g.
+  `"16"` or `"22D"`. Omitted when not specified (fits any cavity). Sizes compare ignoring case,
+  spaces and a leading "size" ("Size 16" = "16"). The pin table offers a cavity only the
+  housing's parts of its size (or of no stated size), and a part of another size is reported
+  as a part problem. Both keys were added without a `schemaVersion` change; older versions
+  keep them.
 - `wireMin` / `wireMax`: conductor sizes the terminal takes (AWG or mm2, compared by
   cross-section; either order). `insulationMinMm` / `insulationMaxMm`: insulation outer
   diameter range. Each is omitted when not specified.

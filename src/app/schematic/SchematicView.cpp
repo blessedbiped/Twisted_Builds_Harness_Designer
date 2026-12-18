@@ -780,6 +780,57 @@ void SchematicView::setConnectorDisplay(const QString &connectorId, bool collaps
         new SetPlacementsCommand(m_document->model(), {{connectorId, placement}}, text));
 }
 
+void SchematicView::setShownPins(const QString &connectorId, const std::optional<QStringList> &pinIds)
+{
+    ConnectorItem *item = m_scene->connectorItem(connectorId);
+    if (!item)
+        return;
+    const QString sheet = m_scene->currentSheet();
+    SchematicPlacement placement = placementAt(connectorId, item->pos());
+    const SchematicPlacement *old = m_document->model()->placement(connectorId);
+    if (pinIds)
+        placement.shownPins[sheet] = *pinIds;
+    else
+        placement.shownPins.erase(sheet);
+    if (old && *old == placement)
+        return;
+    m_document->undoStack()->push(new SetPlacementsCommand(
+        m_document->model(), {{connectorId, placement}},
+        pinIds ? tr("Choose pins shown on sheet") : tr("Show all pins on sheet")));
+}
+
+void SchematicView::askShownPins(const QString &connectorId)
+{
+    const Connector *connector = m_document->model()->find<Connector>(connectorId);
+    if (!connector)
+        return;
+    const SchematicPlacement *placement = m_document->model()->placement(connectorId);
+    const QStringList *shown = placement ? placement->shownPinsOn(m_scene->currentSheet()) : nullptr;
+    QString text = shown ? shownPinsText(*connector, *shown) : QString();
+    for (;;) {
+        bool ok = false;
+        text = QInputDialog::getText(
+            this, tr("Pins on This Sheet"),
+            tr("Pins of %1 to show on this sheet, e.g. \"1-25, 61\". Leave empty to show all %n pin(s). "
+               "Wires on the other pins are drawn on a sheet that shows them.",
+               nullptr, int(connector->pins.size()))
+                .arg(connector->label),
+            QLineEdit::Normal, text, &ok);
+        if (!ok)
+            return;
+        if (text.trimmed().isEmpty()) {
+            setShownPins(connectorId, std::nullopt);
+            return;
+        }
+        QString error;
+        if (const auto ids = parseShownPins(*connector, text, &error)) {
+            setShownPins(connectorId, *ids);
+            return;
+        }
+        QMessageBox::warning(this, tr("Pins on This Sheet"), error);
+    }
+}
+
 // ---- inline editing ---------------------------------------------------------------
 
 void SchematicView::editPinCell(const QString &connectorId, int row, int column)
@@ -787,7 +838,7 @@ void SchematicView::editPinCell(const QString &connectorId, int row, int column)
     ConnectorItem *item = m_scene->connectorItem(connectorId);
     if (!item || row < 0 || row >= item->rowCount())
         return;
-    if (item->isCollapsed())
+    if (item->isCollapsed() || !item->isRowShown(row)) // a pin not on this sheet
         return;
     item->ensureRowVisible(row);
     m_scene->itemMoved(item);
@@ -815,27 +866,29 @@ void SchematicView::editPinCell(const QString &connectorId, int row, int column)
                      }
                      break;
                  }
-                 // Up and down follow the rows as drawn (a connector may list its pins in reverse).
-                 const Connector *shown = model->find<Connector>(connectorId);
-                 const int down = shown && shown->schematicReverseRows ? -1 : 1;
+                 // Up and down follow the rows as drawn (a connector may list its pins in
+                 // reverse, or show only some of them on this sheet).
+                 ConnectorItem *drawn = m_scene->connectorItem(connectorId);
+                 if (!drawn)
+                     return;
                  int nextRow = row;
                  int nextColumn = column;
                  switch (nav) {
                  case Nav::None:
                      return;
                  case Nav::Down:
-                     nextRow += down;
+                     nextRow = drawn->shownRowAfter(row, 1);
                      break;
                  case Nav::Up:
-                     nextRow -= down;
+                     nextRow = drawn->shownRowAfter(row, -1);
                      break;
                  case Nav::Next:
                      nextColumn = column == 0 ? 1 : 0;
-                     nextRow += column == 0 ? 0 : down;
+                     nextRow = column == 0 ? row : drawn->shownRowAfter(row, 1);
                      break;
                  case Nav::Previous:
                      nextColumn = column == 0 ? 1 : 0;
-                     nextRow -= column == 0 ? down : 0;
+                     nextRow = column == 0 ? drawn->shownRowAfter(row, -1) : row;
                      break;
                  }
                  QTimer::singleShot(0, this, [this, connectorId, nextRow, nextColumn] {
@@ -1186,6 +1239,11 @@ QByteArray SchematicView::selectionFragment() const
             placement.position = *pos;
         placement.alsoOn.clear();
         placement.sheetId.clear();
+        // Only the pins shown on this sheet (see pasteFragment()).
+        const auto shown = placement.shownPins.find(m_scene->currentSheet());
+        placement.shownPins = shown == placement.shownPins.end()
+                                  ? std::map<QString, QStringList>{}
+                                  : std::map<QString, QStringList>{{kDefaultSheetId, shown->second}};
     }
     // Mark the selected wires: pasted onto another sheet with the same items, those wires
     // are shown there too (see pasteFragment()).
@@ -1527,6 +1585,22 @@ void SchematicView::addPinLayoutActions(QMenu *menu, const QString &connectorId)
     });
     reverse->setCheckable(true);
     reverse->setChecked(connector->schematicReverseRows);
+
+    // Very large connectors: some pins on this sheet, others on another (issue #6).
+    menu->addSeparator();
+    const SchematicPlacement *placement = m_document->model()->placement(connectorId);
+    const bool filtered = placement && placement->shownPinsOn(m_scene->currentSheet());
+    menu->addAction(tr("&Pins on This Sheet..."), this, [this, connectorId] {
+        // Once the menu has closed.
+        QTimer::singleShot(0, this, [this, connectorId] { askShownPins(connectorId); });
+    });
+    menu->addAction(tr("Only &Wired Pins on This Sheet"), this, [this, connectorId] {
+        if (const Connector *c = m_document->model()->find<Connector>(connectorId))
+            setShownPins(connectorId, wiredPinIds(m_document->model()->harness(), *c));
+    });
+    menu->addAction(tr("&All Pins on This Sheet"), this, [this, connectorId] {
+        setShownPins(connectorId, std::nullopt);
+    })->setEnabled(filtered);
 }
 
 void SchematicView::addWireStyleActions(QMenu *menu, const QString &clickedWireId)

@@ -127,16 +127,42 @@ ConnectorItem::ConnectorItem(const Connector &connector)
 {
     setFlag(ItemUsesExtendedStyleOption);
     setZValue(1);
+    rebuildSlots();
+}
+
+void ConnectorItem::rebuildSlots()
+{
+    m_slots.clear();
+    m_slotOfRow.assign(size_t(rowCount()), -1);
+    for (int position = 0; position < rowCount(); ++position) {
+        const int row = visualIndex(position);
+        if (m_shownPins && !m_shownPins->contains(m_connector.pins[size_t(row)].id))
+            continue;
+        m_slotOfRow[size_t(row)] = int(m_slots.size());
+        m_slots.push_back(row);
+    }
+    m_firstRow = std::clamp(m_firstRow, 0, std::max(0, shownRowCount() - visibleRowCount()));
+}
+
+int ConnectorItem::slotOfRow(int row) const
+{
+    return row >= 0 && row < int(m_slotOfRow.size()) ? m_slotOfRow[size_t(row)] : -1;
+}
+
+int ConnectorItem::shownRowAfter(int row, int steps) const
+{
+    const int slot = slotOfRow(row);
+    if (slot < 0 || slot + steps < 0 || slot + steps >= shownRowCount())
+        return -1;
+    return m_slots[size_t(slot + steps)];
 }
 
 void ConnectorItem::setConnector(const Connector &connector)
 {
-    const bool geometry = connector.pins.size() != m_connector.pins.size()
-                          || connector.schematicPinSide != m_connector.schematicPinSide;
-    if (geometry)
-        prepareGeometryChange();
+    // Pins added or removed, reversed or filtered differently change the box height.
+    prepareGeometryChange();
     m_connector = connector;
-    m_firstRow = std::clamp(m_firstRow, 0, std::max(0, rowCount() - visibleRowCount()));
+    rebuildSlots();
     update();
 }
 
@@ -147,27 +173,40 @@ void ConnectorItem::setDisplay(bool collapsed, int maxVisibleRows)
     prepareGeometryChange();
     m_collapsed = collapsed;
     m_maxVisibleRows = std::max(0, maxVisibleRows);
-    m_firstRow = std::clamp(m_firstRow, 0, std::max(0, rowCount() - visibleRowCount()));
+    m_firstRow = std::clamp(m_firstRow, 0, std::max(0, shownRowCount() - visibleRowCount()));
+    update();
+}
+
+void ConnectorItem::setShownPins(const std::optional<QStringList> &pinIds)
+{
+    std::optional<QSet<QString>> shown;
+    if (pinIds)
+        shown = QSet<QString>(pinIds->begin(), pinIds->end());
+    if (shown == m_shownPins)
+        return;
+    prepareGeometryChange();
+    m_shownPins = std::move(shown);
+    rebuildSlots();
     update();
 }
 
 bool ConnectorItem::isScrollMode() const
 {
-    return !m_collapsed && m_maxVisibleRows > 0 && rowCount() > m_maxVisibleRows;
+    return !m_collapsed && m_maxVisibleRows > 0 && shownRowCount() > m_maxVisibleRows;
 }
 
 int ConnectorItem::visibleRowCount() const
 {
     if (m_collapsed)
         return 0;
-    return isScrollMode() ? m_maxVisibleRows : rowCount();
+    return isScrollMode() ? m_maxVisibleRows : shownRowCount();
 }
 
 bool ConnectorItem::scrollRows(int rows)
 {
     if (!isScrollMode())
         return false;
-    const int first = std::clamp(m_firstRow + rows, 0, rowCount() - visibleRowCount());
+    const int first = std::clamp(m_firstRow + rows, 0, shownRowCount() - visibleRowCount());
     if (first == m_firstRow)
         return false;
     m_firstRow = first;
@@ -177,13 +216,13 @@ bool ConnectorItem::scrollRows(int rows)
 
 void ConnectorItem::ensureRowVisible(int row)
 {
-    if (!isScrollMode())
+    const int slot = slotOfRow(row);
+    if (!isScrollMode() || slot < 0)
         return;
-    row = visualIndex(row);
-    if (row < m_firstRow)
-        scrollRows(row - m_firstRow);
-    else if (row >= m_firstRow + visibleRowCount())
-        scrollRows(row - (m_firstRow + visibleRowCount() - 1));
+    if (slot < m_firstRow)
+        scrollRows(slot - m_firstRow);
+    else if (slot >= m_firstRow + visibleRowCount())
+        scrollRows(slot - (m_firstRow + visibleRowCount() - 1));
 }
 
 int ConnectorItem::rowOfPin(const QString &pinId) const
@@ -208,13 +247,11 @@ bool ConnectorItem::hasLeads(bool right) const
 
 QRectF ConnectorItem::rowRect(int row) const
 {
-    if (row < 0 || row >= rowCount())
-        return {};
-    row = visualIndex(row);
+    const int slot = slotOfRow(row);
     const int first = isScrollMode() ? m_firstRow : 0;
-    if (row < first || row >= first + visibleRowCount())
+    if (slot < first || slot >= first + visibleRowCount())
         return {};
-    return QRectF(0, kHeaderHeight + (row - first) * kRowHeight, kWidth, kRowHeight);
+    return QRectF(0, kHeaderHeight + (slot - first) * kRowHeight, kWidth, kRowHeight);
 }
 
 QRectF ConnectorItem::labelCellRect(int row) const
@@ -295,10 +332,10 @@ ConnectorItem::Hit ConnectorItem::hitTest(const QPointF &p) const
         return {Part::Title};
     }
     const int first = isScrollMode() ? m_firstRow : 0;
-    const int position = first + int((p.y() - kHeaderHeight) / kRowHeight);
-    if (position < 0 || position >= rowCount())
+    const int slot = first + int((p.y() - kHeaderHeight) / kRowHeight);
+    if (slot < 0 || slot >= shownRowCount())
         return {};
-    const int row = visualIndex(position);
+    const int row = m_slots[size_t(slot)];
     if (rowRect(row).isNull() || p.x() < -kStubLength || p.x() > kWidth + kStubLength)
         return {};
     if (p.x() < 0 || p.x() > kWidth)
@@ -317,11 +354,12 @@ Anchor ConnectorItem::pinAnchor(int row, const QPointF &towards) const
     if (!r.isNull()) {
         y = r.center().y();
         x += right ? kStubLength : -kStubLength; // tip of the pin lead
-    } else if (m_collapsed || visibleRowCount() == 0) {
+    } else if (m_collapsed || visibleRowCount() == 0 || !isRowShown(row)) {
+        // Collapsed, or a pin not listed on this sheet (no sheet shows it): the header.
         y = kHeaderHeight / 2;
     } else {
         // Scrolled out of view: attach at the top or bottom edge of the row area.
-        y = (row >= 0 && visualIndex(row) < m_firstRow) ? kHeaderHeight + 2 : boundingRect().bottom() - 2;
+        y = slotOfRow(row) < m_firstRow ? kHeaderHeight + 2 : boundingRect().bottom() - 2;
     }
     return {mapToScene(QPointF(x, y)), right ? 1 : -1};
 }
@@ -364,7 +402,7 @@ std::vector<int> ConnectorItem::searchMatches() const
 {
     std::vector<int> rows;
     for (int i = 0; i < rowCount(); ++i) {
-        if (rowMatches(i))
+        if (rowMatches(i) && isRowShown(i)) // pins not on this sheet are found on theirs
             rows.push_back(i);
     }
     return rows;
@@ -435,6 +473,11 @@ void ConnectorItem::paint(QPainter *painter, const QStyleOptionGraphicsItem *opt
         QString subtitle = m_connector.partNumber;
         if (m_connector.factory)
             subtitle = subtitle.isEmpty() ? Tr::tr("Factory") : Tr::tr("Factory - %1").arg(subtitle);
+        if (isFiltered()) {
+            // Only some pins on this sheet (Schematic Pins > Pins on This Sheet).
+            const QString shown = Tr::tr("%1 of %2 pins").arg(shownRowCount()).arg(rowCount());
+            subtitle = subtitle.isEmpty() ? shown : subtitle + QStringLiteral("  ·  ") + shown;
+        }
         painter->drawText(QRectF(24, 26, kWidth - 124 - markRoom, 16), Qt::AlignLeft | Qt::AlignVCenter,
                           painter->fontMetrics().elidedText(subtitle, Qt::ElideRight,
                                                             int(kWidth - 124 - markRoom)));
@@ -493,7 +536,7 @@ void ConnectorItem::paint(QPainter *painter, const QStyleOptionGraphicsItem *opt
             const QFontMetrics metrics = painter->fontMetrics();
             const bool drawText = lod >= 0.35;
             for (int v = from; v <= to; ++v) {
-                const int row = visualIndex(first + v);
+                const int row = m_slots[size_t(first + v)];
                 const QRectF r(0, kHeaderHeight + v * kRowHeight, kWidth, kRowHeight);
                 QColor fill = ((first + v) % 2) ? alternate : base;
                 if (rowMatches(row))
@@ -534,6 +577,18 @@ void ConnectorItem::paint(QPainter *painter, const QStyleOptionGraphicsItem *opt
                 if (warned)
                     drawWarningMark(painter, partWarningRect(row), pal);
             }
+            // Where pins not on this sheet are left out between two rows: a dashed break.
+            if (isFiltered()) {
+                painter->setPen(QPen(mix(base, text, 0.55), 1, Qt::DashLine));
+                for (int v = std::max(from, 1); v <= to; ++v) {
+                    const int above = visualIndex(m_slots[size_t(first + v - 1)]);
+                    const int below = visualIndex(m_slots[size_t(first + v)]);
+                    if (below - above != 1) {
+                        const qreal y = kHeaderHeight + v * kRowHeight;
+                        painter->drawLine(QPointF(1, y), QPointF(kWidth - 1, y));
+                    }
+                }
+            }
             painter->setPen(QPen(mix(base, text, 0.2), 1));
             painter->drawLine(QPointF(kLabelColumn, kHeaderHeight), QPointF(kLabelColumn, body.bottom()));
         }
@@ -542,9 +597,9 @@ void ConnectorItem::paint(QPainter *painter, const QStyleOptionGraphicsItem *opt
             // Scroll indicator on the right edge.
             const qreal trackTop = kHeaderHeight + 2;
             const qreal trackHeight = visible * kRowHeight - 4;
-            const qreal thumbHeight = std::max<qreal>(12, trackHeight * visible / rowCount());
+            const qreal thumbHeight = std::max<qreal>(12, trackHeight * visible / shownRowCount());
             const qreal thumbTop =
-                trackTop + (trackHeight - thumbHeight) * first / std::max(1, rowCount() - visible);
+                trackTop + (trackHeight - thumbHeight) * first / std::max(1, shownRowCount() - visible);
             painter->setPen(Qt::NoPen);
             painter->setBrush(mix(base, text, 0.35));
             painter->drawRoundedRect(QRectF(kWidth - 6, thumbTop, 4, thumbHeight), 2, 2);

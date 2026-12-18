@@ -34,6 +34,8 @@ struct Problem;
 // - a terminal or seal whose insulation range does not take a wire's outer diameter (from
 //   the wire's wire type; single-wire cavities only);
 // - a terminal, seal or plug the connector's library housing does not list;
+// - a terminal, seal or plug whose contact size differs from its cavity's size
+//   (ConnectorPart::cavitySizes);
 // - a free end terminal (ring, eyelet) that does not take its wire's size;
 // - a connector's boot that its library entry does not list for the connector's housing,
 //   or whose last (wire end) opening does not fit the bundle of the connector's wires

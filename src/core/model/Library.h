@@ -24,10 +24,13 @@ int bootOpeningCount(BootKind kind, bool *exact = nullptr);
 // opening labels, a recovered diameter above its expanded one), or empty.
 QString bootPartProblem(const BootPart &part);
 
-// Part numbers to offer for a cavity of housing `housingPartNumber`: first the parts of
-// `kind` the housing lists (in its order, also ones missing from the library), then the
-// library's other parts of that kind in library order. `part` is null for listed numbers the
-// library lacks.
+// Part numbers to offer for a cavity of housing `housingPartNumber`:
+// - the parts of `kind` the housing lists (in its order, also ones missing from the
+//   library), when it lists any; otherwise the library's parts of that kind;
+// - when `cavitySize` is given (ConnectorPart::cavitySizeFor()), only those of that contact
+//   size or of no stated size. If that leaves none, library parts of that size, then the
+//   unfiltered list, so a cavity whose parts are not in the library still offers something.
+// `part` is null for listed numbers the library lacks.
 struct PartChoice
 {
     QString partNumber;
@@ -35,6 +38,20 @@ struct PartChoice
     bool madeForHousing = false;
 };
 std::vector<PartChoice> pinPartChoices(const Library &library, const QString &housingPartNumber,
-                                       PinPartKind kind);
+                                       PinPartKind kind, const QString &cavitySize = {});
+
+// True unless both sizes are given and differ (compared ignoring case and spaces, and a
+// leading "size": "Size 16" = "16").
+bool contactSizesMatch(const QString &a, const QString &b);
+
+// The housing's cavity sizes as text, one group per size in order of first appearance:
+// "20: 1-26; 16: 27-29". Cavities without a size are left out; empty when none have one.
+QString cavitySizesText(const ConnectorPart &housing);
+// Reads such text against `cavityLabels`: groups separated by ";" or new lines, each
+// "size: cavity pattern" (expandPinPattern()). Each cavity at most once; unlisted ones get no
+// size. Returns one entry per cavity, or an empty list when no cavity has a size; nullopt and
+// `error` for unknown cavities, a missing size or a bad pattern.
+std::optional<QStringList> parseCavitySizes(const QString &text, const QStringList &cavityLabels,
+                                            QString *error);
 
 } // namespace tbh

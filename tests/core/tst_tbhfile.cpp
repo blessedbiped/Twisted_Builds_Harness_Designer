@@ -935,6 +935,38 @@ private slots:
         QVERIFY(!loaded->schematic.isOnSheet(u"sp1"_s, u"dash"_s));
     }
 
+    void shownPinsRoundTrip()
+    {
+        // Issue #6: pins shown per sheet are saved by sheet id; lists for sheets the item is
+        // not on (or that are gone) are dropped on load.
+        Harness h = sampleHarness();
+        h.schematic.sheets = {SchematicSheet{u"engine"_s, {}, {}}, SchematicSheet{u"dash"_s, {}, {}}};
+        SchematicPlacement &ecu = h.schematic.placements[u"c-ecu"_s];
+        ecu.sheetId = u"engine"_s;
+        ecu.alsoOn[u"dash"_s] = QPointF(10, 10);
+        ecu.shownPins[u"engine"_s] = {u"p1"_s, u"p2"_s};
+        ecu.shownPins[u"dash"_s] = {};
+        const QString file = path(u"shownpins.tbh"_s);
+        QVERIFY(io::writeTbhFile(file, h, nullptr));
+        const QJsonObject schematic =
+            QJsonDocument::fromJson(readRaw(file).at(u"schematic.json"_s)).object();
+        QCOMPARE(schematic[u"placements"][u"c-ecu"][u"shownPins"][u"engine"].toArray().size(), 2);
+        QVERIFY(!schematic[u"placements"][u"sp1"].toObject().contains(u"shownPins")); // none: not written
+        const auto loaded = io::readTbhFile(file, nullptr);
+        QVERIFY(loaded);
+        QVERIFY(*loaded == h);
+
+        Harness stale = h;
+        stale.schematic.placements[u"c-ecu"_s].shownPins[u"gone"_s] = {u"p1"_s};
+        stale.schematic.placements[u"c-ecu"_s].alsoOn.erase(u"dash"_s); // not on dash any more
+        QVERIFY(io::writeTbhFile(file, stale, nullptr));
+        const auto cleaned = io::readTbhFile(file, nullptr);
+        QVERIFY(cleaned);
+        const auto &shown = cleaned->schematic.placements.at(u"c-ecu"_s).shownPins;
+        QCOMPARE(shown.size(), size_t(1));
+        QVERIFY(shown.contains(u"engine"_s));
+    }
+
     void fileWithoutSheetsHasOneSheet()
     {
         // Files from before sheets: schematic.json has no "sheets" and placements no "sheet".

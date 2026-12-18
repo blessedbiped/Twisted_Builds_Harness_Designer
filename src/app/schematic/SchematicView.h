@@ -66,6 +66,11 @@ public:
     void align(Qt::Alignment alignment);
     void distribute(Qt::Orientation orientation);
     void setConnectorDisplay(const QString &connectorId, bool collapsed, int maxVisibleRows);
+    // The pins of a connector shown on the current sheet (issue #6: very large connectors);
+    // nullopt shows every pin. Wires on pins left out are drawn on a sheet showing them.
+    void setShownPins(const QString &connectorId, const std::optional<QStringList> &pinIds);
+    // Asks which pins the connector shows on the current sheet ("1-25, 61"; empty = all).
+    void askShownPins(const QString &connectorId);
     // Highlights matches and moves to the next one. Returns the number of matches.
     int find(const QString &text);
     // Moves the selected connectors, splices, free ends and notes to another sheet.

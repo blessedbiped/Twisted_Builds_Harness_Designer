@@ -21,6 +21,9 @@
 //   Openings        boots: "label expanded/recovered" per opening in mm, separated by ";",
 //                   e.g. "A 25.4/11.4; B 12.7/4.3" (connector end first); a size may be blank
 //   Fits connectors boots: housing part numbers, separated by ";" or ","
+//   Contact size    terminals, seals, plugs: the contact size they are made for, e.g. "16";
+//                   housings: sizes of its cavities, "size: cavities" separated by ";",
+//                   e.g. "20: 1-26; 16: 27-29" (also read from "Contact sizes")
 
 #include "model/Harness.h"
 

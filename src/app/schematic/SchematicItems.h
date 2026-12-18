@@ -80,8 +80,17 @@ public:
     void setDisplay(bool collapsed, int maxVisibleRows);
     bool isCollapsed() const { return m_collapsed; }
     int maxVisibleRows() const { return m_maxVisibleRows; }
+    // The pins listed on the current sheet (SchematicPlacement::shownPins); nullopt = all.
+    void setShownPins(const std::optional<QStringList> &pinIds);
+    bool isFiltered() const { return m_shownPins.has_value(); }
 
     int rowCount() const { return int(m_connector.pins.size()); }
+    // Rows on this sheet (all rows unless filtered), whether scrolled into view or not.
+    int shownRowCount() const { return int(m_slots.size()); }
+    // True if the row is listed on this sheet (it may still be scrolled out of view).
+    bool isRowShown(int row) const { return slotOfRow(row) >= 0; }
+    // The shown row `steps` rows below (negative: above) `row` as drawn, or -1.
+    int shownRowAfter(int row, int steps) const;
     bool isScrollMode() const;
     int visibleRowCount() const;
     int firstVisibleRow() const { return m_firstRow; }
@@ -133,11 +142,17 @@ private:
     QRectF plusRect() const;
     QRectF collapseRect() const;
     bool rowMatches(int row) const;
+    // Position of a row among the shown rows as drawn, or -1 if not listed on this sheet.
+    int slotOfRow(int row) const;
+    void rebuildSlots();
 
     Connector m_connector;
     bool m_collapsed = false;
     int m_maxVisibleRows = 0;
-    int m_firstRow = 0;
+    std::optional<QSet<QString>> m_shownPins;
+    std::vector<int> m_slots;     // shown rows, top to bottom
+    std::vector<int> m_slotOfRow; // row -> index in m_slots, -1 if not shown
+    int m_firstRow = 0;           // first visible slot in scroll mode
     int m_hoverRow = -1;
     bool m_relatedActive = false;
     QSet<QString> m_relatedPins;

@@ -75,7 +75,9 @@ QString wireEndItemId(const WireEnd &end);
 // its own sheets that shows both its ends; without any, on the first sheet in order showing
 // both. When the ends share no sheet, each end gets a lead to an off-sheet tag on
 // `tagSheetA` / `tagSheetB`: the wire's first own sheet if that end is shown there, else the
-// end's home sheet.
+// end's home sheet, else the first sheet showing it.
+// An end on a connector pin counts as shown on a sheet only if the connector shows that pin
+// there (SchematicPlacement::shownPins).
 struct WireSheets
 {
     std::vector<QString> sheets; // in sheet order; empty when the ends share no sheet
@@ -151,5 +153,16 @@ PinConnectionPlan planPinConnections(const Harness &harness, const PinRef &pin, 
 std::vector<LayoutRef> layoutRefs(const Harness &harness);
 // Label for whatever a layout node references ("" for none or branch points).
 QString layoutRefLabel(const Harness &harness, const QString &refId);
+
+// Pins of a connector shown on a schematic sheet (SchematicPlacement::shownPins), as text:
+// comma separated pin labels, where three or more pins in a row (in pin order) become a
+// range "first-last", e.g. "1-25, 61". Ids the connector lacks are left out.
+QString shownPinsText(const Connector &connector, const QStringList &pinIds);
+// Reads such text: each item is a pin label, a range "A-B" of the pins from A to B in pin
+// order (either way round), or a pattern such as "A1-8" (expandPinPattern()). Returns the
+// pin ids in pin order; an empty list for empty text; nullopt and `error` for an unknown pin.
+std::optional<QStringList> parseShownPins(const Connector &connector, const QString &text, QString *error);
+// Ids of the pins with at least one wire on them, in pin order.
+QStringList wiredPinIds(const Harness &harness, const Connector &connector);
 
 } // namespace tbh

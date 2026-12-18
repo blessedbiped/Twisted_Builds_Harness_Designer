@@ -137,21 +137,142 @@ private slots:
         PinPart other;
         other.partNumber = u"T20"_s;
         lib.pinParts.insert(lib.pinParts.begin(), other); // library order: T20 first
-        // Listed for the housing first, in its order, then the rest of the library.
+        // Only the parts listed for the housing, in its order (issue #5: no other library parts).
         const auto terminals = pinPartChoices(lib, u"DT04-2P"_s, PinPartKind::Terminal);
-        QCOMPARE(terminals.size(), size_t(3));
+        QCOMPARE(terminals.size(), size_t(2));
         QCOMPARE(terminals[0].partNumber, u"MISSING"_s);
         QVERIFY(terminals[0].madeForHousing && !terminals[0].part);
         QCOMPARE(terminals[1].partNumber, u"T16"_s);
         QVERIFY(terminals[1].madeForHousing && terminals[1].part);
-        QCOMPARE(terminals[2].partNumber, u"T20"_s);
-        QVERIFY(!terminals[2].madeForHousing);
         // Unknown housing: the whole library, nothing marked.
         const auto any = pinPartChoices(lib, u"NOPE"_s, PinPartKind::Terminal);
         QCOMPARE(any.size(), size_t(2));
         QVERIFY(!any[0].madeForHousing);
-        // Kinds stay apart: the seal T16 only among seals.
+        // Kinds stay apart: the seal T16 only among seals. The housing lists no seals: the
+        // library's seals are offered.
         QCOMPARE(pinPartChoices(lib, u"DT04-2P"_s, PinPartKind::Seal).size(), size_t(1));
+    }
+
+    void choicesForCavitySize()
+    {
+        // An HDP-style housing with size 20 cavities 1-3 and size 16 cavity 4, listing
+        // terminals T20 (size 20), T16 (size 16), TANY (no size) and MISSING (not in library).
+        Library lib;
+        ConnectorPart housing;
+        housing.partNumber = u"HDP-4"_s;
+        housing.cavityLabels = {u"1"_s, u"2"_s, u"3"_s, u"4"_s};
+        housing.cavitySizes = {u"20"_s, u"20"_s, u"20"_s, u"16"_s};
+        housing.terminals = {u"T20"_s, u"T16"_s, u"TANY"_s, u"MISSING"_s};
+        lib.connectorParts = {housing};
+        auto terminal = [](const QString &number, const QString &size) {
+            PinPart p;
+            p.partNumber = number;
+            p.contactSize = size;
+            return p;
+        };
+        lib.pinParts = {terminal(u"T20"_s, u"20"_s), terminal(u"T16"_s, u"Size 16"_s), terminal(u"TANY"_s, {}),
+                        terminal(u"T12"_s, u"12"_s), terminal(u"OTHER20"_s, u"20"_s)};
+        auto numbers = [](const std::vector<PartChoice> &choices) {
+            QStringList list;
+            for (const PartChoice &c : choices)
+                list << c.partNumber;
+            return list;
+        };
+        // Pin labeled 1 (cavity 1, size 20): T20 plus those of no known size.
+        QCOMPARE(housing.cavitySizeFor(u"1"_s, 0), u"20"_s);
+        QCOMPARE(numbers(pinPartChoices(lib, u"HDP-4"_s, PinPartKind::Terminal, u"20"_s)),
+                 (QStringList{u"T20"_s, u"TANY"_s, u"MISSING"_s}));
+        // Cavity 4 is size 16; "Size 16" matches "16".
+        QCOMPARE(housing.cavitySizeFor(u"4"_s, 0), u"16"_s); // found by label, not position
+        QCOMPARE(numbers(pinPartChoices(lib, u"HDP-4"_s, PinPartKind::Terminal, u"16"_s)),
+                 (QStringList{u"T16"_s, u"TANY"_s, u"MISSING"_s}));
+        // A pin whose label is no cavity: the cavity at its position; past the sizes: none.
+        QCOMPARE(housing.cavitySizeFor(u"X"_s, 3), u"16"_s);
+        QCOMPARE(housing.cavitySizeFor(u"X"_s, 9), QString());
+        // No size given: everything the housing lists.
+        QCOMPARE(numbers(pinPartChoices(lib, u"HDP-4"_s, PinPartKind::Terminal)).size(), 4);
+        // Size 12: the housing lists no size 12 part, but TANY (no size) and MISSING (not in
+        // the library) may fit, so they are offered.
+        QCOMPARE(numbers(pinPartChoices(lib, u"HDP-4"_s, PinPartKind::Terminal, u"12"_s)),
+                 (QStringList{u"TANY"_s, u"MISSING"_s}));
+        // Housing listing only sized parts, none of size 12: the library's size 12 parts.
+        lib.connectorParts[0].terminals = {u"T20"_s, u"T16"_s};
+        QCOMPARE(numbers(pinPartChoices(lib, u"HDP-4"_s, PinPartKind::Terminal, u"12"_s)), QStringList{u"T12"_s});
+        // Unknown housing, size 20 cavity: the library's size 20 parts and unsized ones.
+        QCOMPARE(numbers(pinPartChoices(lib, u"NOPE"_s, PinPartKind::Terminal, u"20"_s)),
+                 (QStringList{u"T20"_s, u"TANY"_s, u"OTHER20"_s}));
+    }
+
+    void cavitySizesText()
+    {
+        const QStringList cavities{u"1"_s, u"2"_s, u"3"_s, u"4"_s, u"5"_s, u"A"_s};
+        QString error;
+        const auto sizes = parseCavitySizes(u"20: 1-3, 5; 16: 4\n12: A"_s, cavities, &error);
+        QVERIFY2(sizes, qPrintable(error));
+        QCOMPARE(*sizes, (QStringList{u"20"_s, u"20"_s, u"20"_s, u"16"_s, u"20"_s, u"12"_s}));
+        ConnectorPart housing;
+        housing.cavityLabels = cavities;
+        housing.cavitySizes = *sizes;
+        // Groups in order of first appearance; 1, 2, 3 compress to a range.
+        QCOMPARE(tbh::cavitySizesText(housing), u"20: 1-3, 5; 16: 4; 12: A"_s);
+        // Partly sized: unlisted cavities get no size.
+        const auto partial = parseCavitySizes(u"16: 4"_s, cavities, &error);
+        QCOMPARE(*partial, (QStringList{{}, {}, {}, u"16"_s, {}, {}}));
+        // Nothing: an empty list (no sizes).
+        QCOMPARE(parseCavitySizes(u"  "_s, cavities, &error), std::optional<QStringList>(QStringList{}));
+        QCOMPARE(tbh::cavitySizesText(ConnectorPart{}), QString());
+        // Errors.
+        QVERIFY(!parseCavitySizes(u"1-3"_s, cavities, &error)); // no size
+        QVERIFY(error.contains(u"needs a size"_s));
+        QVERIFY(!parseCavitySizes(u"20: 7"_s, cavities, &error)); // no cavity 7
+        QVERIFY(error.contains(u"no cavity 7"_s));
+        QVERIFY(!parseCavitySizes(u"20: 1-2; 16: 2"_s, cavities, &error));
+        QVERIFY(error.contains(u"two sizes"_s));
+        // Sizes compare loosely.
+        QVERIFY(contactSizesMatch(u"Size 16"_s, u"16"_s));
+        QVERIFY(contactSizesMatch(u"22d"_s, u"22D"_s));
+        QVERIFY(contactSizesMatch(QString(), u"12"_s));
+        QVERIFY(!contactSizesMatch(u"16"_s, u"12"_s));
+    }
+
+    void contactSizeProblems()
+    {
+        // Cavity 1 takes size 20, cavity 2 size 16, cavity 3 has no size. T16 is size 16,
+        // plug P20 is size 20, TANY has no size.
+        Library lib;
+        ConnectorPart housing;
+        housing.partNumber = u"HDP-3"_s;
+        housing.cavityLabels = {u"1"_s, u"2"_s, u"3"_s};
+        housing.cavitySizes = {u"20"_s, u"16"_s};
+        housing.terminals = {u"T16"_s, u"TANY"_s};
+        housing.plugs = {u"P20"_s};
+        lib.connectorParts = {housing};
+        PinPart t16;
+        t16.partNumber = u"T16"_s;
+        t16.contactSize = u"16"_s;
+        PinPart any;
+        any.partNumber = u"TANY"_s;
+        PinPart plug;
+        plug.kind = PinPartKind::Plug;
+        plug.partNumber = u"P20"_s;
+        plug.contactSize = u"20"_s;
+        lib.pinParts = {t16, any, plug};
+        Harness h;
+        Connector c;
+        c.id = u"c1"_s;
+        c.label = u"X1"_s;
+        c.partNumber = u"HDP-3"_s;
+        c.pins = {Pin{u"p1"_s, u"1"_s, {}, u"T16"_s, {}, false, {}, {}, {}},  // 16 in a 20: wrong
+                  Pin{u"p2"_s, u"2"_s, {}, u"TANY"_s, {}, true, u"P20"_s, {}, {}}, // plug 20 in a 16: wrong
+                  Pin{u"p3"_s, u"3"_s, {}, u"T16"_s, {}, false, {}, {}, {}}}; // no cavity size: fine
+        h.connectors = {c};
+        std::vector<Problem> found;
+        addPartProblems(h, lib, found);
+        QCOMPARE(found.size(), size_t(2));
+        QCOMPARE(found[0].message, u"X1 : 1: terminal T16 is size 16; cavity 1 of housing HDP-3 takes size 20."_s);
+        QCOMPARE(found[0].pinId, u"p1"_s);
+        QCOMPARE(found[1].message, u"X1 : 2: plug P20 is size 20; cavity 2 of housing HDP-3 takes size 16."_s);
+        QCOMPARE(found[1].partKind, std::optional(PinPartKind::Plug));
     }
 
     void problems()
@@ -364,10 +485,21 @@ private slots:
     {
         Library lib = sampleLibrary();
         lib.connectorParts[0].extra[u"future"_s] = 1;
+        lib.connectorParts[0].cavitySizes = {u"16"_s, u""_s};
+        lib.pinParts[0].contactSize = u"16"_s;
         QString error;
         const auto back = io::deserializeLibrary(io::serializeLibrary(lib), &error);
         QVERIFY2(back, qPrintable(error));
         QVERIFY(*back == lib);
+        // Without sizes the keys are left out, so files of older versions stay as they were.
+        const QByteArray plain = io::serializeLibrary(sampleLibrary());
+        QVERIFY(!plain.contains("cavitySizes"));
+        QVERIFY(!plain.contains("contactSize"));
+        // Sizes for cavities the housing lacks are dropped on load.
+        Library extra = sampleLibrary();
+        extra.connectorParts[0].cavitySizes = {u"16"_s, u"16"_s, u"12"_s};
+        QCOMPARE(io::deserializeLibrary(io::serializeLibrary(extra), &error)->connectorParts[0].cavitySizes,
+                 (QStringList{u"16"_s, u"16"_s}));
 
         // Duplicate part numbers of one kind are rejected.
         Library twice = lib;

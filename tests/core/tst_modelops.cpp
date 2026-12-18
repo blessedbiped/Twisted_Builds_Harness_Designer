@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+#include "SampleHarness.h"
 #include "model/Fragment.h"
 #include "model/HarnessModel.h"
 #include "model/Queries.h"
@@ -65,6 +66,99 @@ class TestModelOps : public QObject
     Q_OBJECT
 
 private slots:
+    void wireSheetsFollowShownPins()
+    {
+        // Issue #6: a large connector shows some pins on one sheet, others on another.
+        // Sheets "main" and "page2". ECU on both: pins 1-2 shown on main, 3-4 on page2.
+        // Sensor on main only; lamp on both; splice on main (no placement: first sheet).
+        Harness h = testing::sample();
+        h.schematic.sheets = {SchematicSheet{u"main"_s, {}, {}}, SchematicSheet{u"page2"_s, {}, {}}};
+        SchematicPlacement ecu;
+        ecu.sheetId = u"main"_s;
+        ecu.alsoOn[u"page2"_s] = QPointF(0, 0);
+        ecu.shownPins[u"main"_s] = {u"ecu1"_s, u"ecu2"_s};
+        ecu.shownPins[u"page2"_s] = {u"ecu3"_s, u"ecu4"_s};
+        h.schematic.placements[u"ecu"_s] = ecu;
+        SchematicPlacement lamp;
+        lamp.sheetId = u"main"_s;
+        lamp.alsoOn[u"page2"_s] = QPointF(0, 0);
+        h.schematic.placements[u"lamp"_s] = lamp;
+        const Schematic &s = h.schematic;
+        QVERIFY(s.isPinOnSheet(u"ecu"_s, u"ecu1"_s, u"main"_s));
+        QVERIFY(!s.isPinOnSheet(u"ecu"_s, u"ecu4"_s, u"main"_s));
+        QVERIFY(s.isPinOnSheet(u"ecu"_s, u"ecu4"_s, u"page2"_s));
+        QVERIFY(s.isPinOnSheet(u"sensor"_s, u"sensor1"_s, u"main"_s)); // no list: every pin
+        QVERIFY(!s.isPinOnSheet(u"sensor"_s, u"sensor1"_s, u"page2"_s)); // not on that sheet
+        auto sheetsOf = [&](const QString &wireId) { return wireSheets(h, testing::wireById(h, wireId)); };
+        // w1 ECU:1 - sensor:1 and w2 ECU:2 - splice: on main, as before.
+        QCOMPARE(sheetsOf(u"w1"_s).sheets, std::vector<QString>{u"main"_s});
+        QCOMPARE(sheetsOf(u"w2"_s).sheets, std::vector<QString>{u"main"_s});
+        // w5 ECU:4 - lamp: both items are on main (first in order), but pin 4 is shown only
+        // on page2, so the wire is drawn there.
+        QCOMPARE(sheetsOf(u"w5"_s).sheets, std::vector<QString>{u"page2"_s});
+        // w4 ECU:3 - sensor:2 share no sheet: tagged where each end is shown. ECU:3 is not
+        // shown on the ECU's home sheet (main), so its tag goes on page2.
+        const WireSheets w4 = sheetsOf(u"w4"_s);
+        QVERIFY(w4.sheets.empty());
+        QCOMPARE(w4.tagSheetA, u"page2"_s);
+        QCOMPARE(w4.tagSheetB, u"main"_s);
+        // Without lists, w5 would be on main and w4 drawn there in full.
+        h.schematic.placements[u"ecu"_s].shownPins.clear();
+        QCOMPARE(sheetsOf(u"w5"_s).sheets, std::vector<QString>{u"main"_s});
+        QCOMPARE(sheetsOf(u"w4"_s).sheets, std::vector<QString>{u"main"_s});
+        // A pin shown on no sheet: tagged on the connector's home sheet.
+        h.schematic.placements[u"ecu"_s].shownPins = {{u"main"_s, {}}, {u"page2"_s, {}}};
+        QCOMPARE(sheetsOf(u"w4"_s).tagSheetA, u"main"_s);
+
+        // Leaving a sheet forgets the pins shown there.
+        SchematicPlacement moved = ecu;
+        moved.setSheetPositions({{u"page2"_s, QPointF(5, 5)}});
+        QCOMPARE(moved.shownPins.size(), size_t(1));
+        QCOMPARE(*moved.shownPinsOn(u"page2"_s), (QStringList{u"ecu3"_s, u"ecu4"_s}));
+        QVERIFY(!moved.shownPinsOn(u"main"_s));
+    }
+
+    void shownPinsAsText()
+    {
+        // A 480-pin connector labeled 1-480, plus a connector with letter labels.
+        const Connector j1 = testing::connector(u"j"_s, 480);
+        QString error;
+        const auto ids = parseShownPins(j1, u"1-25, 61"_s, &error);
+        QVERIFY2(ids, qPrintable(error));
+        QCOMPARE(ids->size(), 26);
+        QCOMPARE(ids->front(), u"j1"_s);
+        QCOMPARE(ids->at(24), u"j25"_s);
+        QCOMPARE(ids->back(), u"j61"_s);
+        QCOMPARE(shownPinsText(j1, *ids), u"1-25, 61"_s);
+        // Two in a row stay separate; a reversed range and repeats are fine; order is pin order.
+        const auto few = parseShownPins(j1, u"8, 7, 12-10, 11"_s, &error);
+        QCOMPARE(shownPinsText(j1, *few), u"7, 8, 10-12"_s);
+        // Empty: no pins listed. Unknown pins: an error naming the pin.
+        QCOMPARE(parseShownPins(j1, u" "_s, &error), std::optional<QStringList>(QStringList{}));
+        QVERIFY(!parseShownPins(j1, u"1-25, 999"_s, &error));
+        QVERIFY2(error.contains(u"999"_s), qPrintable(error));
+        // Ids the connector lacks are left out of the text.
+        QCOMPARE(shownPinsText(j1, {u"gone"_s, u"j3"_s}), u"3"_s);
+
+        // Letter labels, a label holding a dash, and patterns.
+        Connector hdp;
+        hdp.label = u"X2"_s;
+        for (const QString &label : {u"A1"_s, u"A2"_s, u"A3"_s, u"B1"_s, u"CAN-H"_s, u"CAN-L"_s})
+            hdp.pins.push_back(Pin{u"id-"_s + label, label, {}, {}, {}, false, {}, {}, {}});
+        QCOMPARE(*parseShownPins(hdp, u"can-h"_s, &error), QStringList{u"id-CAN-H"_s}); // any case
+        QCOMPARE(parseShownPins(hdp, u"A2-B1"_s, &error)->size(), 3); // by pin order: A2, A3, B1
+        QCOMPARE(parseShownPins(hdp, u"CAN-H-CAN-L"_s, &error)->size(), 2);
+        QCOMPARE(parseShownPins(hdp, u"A1-3"_s, &error)->size(), 3); // pattern A1, A2, A3
+        QCOMPARE(shownPinsText(hdp, *parseShownPins(hdp, u"A1-A3, CAN-L"_s, &error)), u"A1-A3, CAN-L"_s);
+
+        // Wired pins: from the sample harness, ECU pins 1-4 all have wires; the lamp's 1.
+        const Harness h = testing::sample();
+        QCOMPARE(wiredPinIds(h, h.connectors[0]), (QStringList{u"ecu1"_s, u"ecu2"_s, u"ecu3"_s, u"ecu4"_s}));
+        Harness fewer = h;
+        fewer.wires.erase(fewer.wires.begin() + 1); // w2 on ECU:2
+        QCOMPARE(wiredPinIds(fewer, fewer.connectors[0]), (QStringList{u"ecu1"_s, u"ecu3"_s, u"ecu4"_s}));
+    }
+
     void unitConversions()
     {
         // 1 in = 25.4 mm exactly; 1 cm = 10 mm.

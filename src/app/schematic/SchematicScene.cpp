@@ -440,13 +440,18 @@ void SchematicScene::applyPlacement(PlacedItem *item)
     const Schematic &schematic = m_model->harness().schematic;
     if (const SchematicPlacement *p = m_model->placement(item->placementKey())) {
         item->setPos(schematic.positionOn(item->placementKey(), m_sheet).value_or(p->position));
-        if (auto *connector = dynamic_cast<ConnectorItem *>(item))
+        if (auto *connector = dynamic_cast<ConnectorItem *>(item)) {
             connector->setDisplay(p->collapsed, p->maxVisibleRows);
+            const QStringList *shown = p->shownPinsOn(m_sheet);
+            connector->setShownPins(shown ? std::optional(*shown) : std::nullopt);
+        }
     } else if (!m_autoPlaced.contains(item->placementKey())) {
         // Laid out once; switching sheets must not move it again.
         item->setPos(nextFreePosition(sheetOf(item->placementKey())));
         m_autoPlaced.insert(item->placementKey());
     }
+    if (auto *connector = dynamic_cast<ConnectorItem *>(item); connector && !m_model->placement(item->placementKey()))
+        connector->setShownPins(std::nullopt);
     item->setVisible(isOnCurrentSheet(item->placementKey()));
     m_building = wasBuilding;
 }

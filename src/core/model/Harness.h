@@ -328,14 +328,20 @@ struct SchematicPlacement {
     // Connectors, splices, free ends shown on further sheets: sheet id -> position there.
     // The item is the same on every sheet (one connector, one splice in the layout and BOM).
     std::map<QString, QPointF> alsoOn;
+    // Connectors: the pins shown on a sheet (resolved sheet id -> pin ids), for connectors
+    // too large to show whole on one page. A sheet without an entry shows every pin. Wires
+    // on pins not shown on a sheet are drawn on a sheet that shows them (see wireSheets()).
+    std::map<QString, QStringList> shownPins;
     QJsonObject extra;
 
     // Every sheet the item is shown on with its position there, home sheet first.
     // `resolvedHome` is Schematic::resolvedSheetId(sheetId).
     std::vector<std::pair<QString, QPointF>> sheetPositions(const QString &resolvedHome) const;
     // Replaces the sheets the item is shown on; the first entry becomes the home sheet.
-    // Must not be empty.
+    // Must not be empty. Pins shown on sheets no longer listed are forgotten.
     void setSheetPositions(const std::vector<std::pair<QString, QPointF>> &positions);
+    // Pin ids shown on `sheet` (a resolved id), or null when every pin is shown there.
+    const QStringList *shownPinsOn(const QString &sheet) const;
     // Position on `sheet`, or nullopt when not shown there.
     std::optional<QPointF> positionOn(const QString &resolvedHome, const QString &sheet) const;
     // Sets the position on `sheet`, adding the sheet if the item is not shown there yet.
@@ -376,6 +382,8 @@ struct Schematic {
     std::vector<QString> sheetsOf(const QString &placementKey) const;
     // Position of the item on `sheetId`; nullopt without a placement or when not shown there.
     std::optional<QPointF> positionOn(const QString &placementKey, const QString &sheetId) const;
+    // True if connector `connectorId` is on `sheetId` and shows pin `pinId` there.
+    bool isPinOnSheet(const QString &connectorId, const QString &pinId, const QString &sheetId) const;
     // Key of the placement entry holding the sheet a wire was drawn on (its sheetId only).
     static QString wireSheetKey(const QString &wireId) { return wireId + QStringLiteral("#sheet"); }
 
@@ -452,6 +460,10 @@ struct PinPart {
     // Terminals and seals: accepted insulation outer diameter.
     std::optional<double> insulationMinMm;
     std::optional<double> insulationMaxMm;
+    // Contact (cavity) size it is made for, as the maker names it: "20", "16", "12", "22D".
+    // Housings such as the Deutsch HDP or MIL-DTL-38999 mix sizes; see
+    // ConnectorPart::cavitySizes. Empty = not specified (fits any cavity).
+    QString contactSize;
     bool approximate = false; // see WireType::approximate
     QJsonObject extra;
 
@@ -466,6 +478,9 @@ struct ConnectorPart {
     QString description;
     Gender gender = Gender::None;
     QStringList cavityLabels; // one per cavity, in order
+    // Contact size each cavity takes, in cavityLabels order (PinPart::contactSize). Empty
+    // list, or an empty entry = not specified. Shorter than cavityLabels: the rest unspecified.
+    QStringList cavitySizes;
     QStringList terminals;    // compatible part numbers
     QStringList seals;
     QStringList plugs;
@@ -474,6 +489,9 @@ struct ConnectorPart {
 
     // Compatible part numbers of `kind`.
     const QStringList &parts(PinPartKind kind) const;
+    // Contact size of the cavity a connector pin sits in: the cavity labeled like the pin,
+    // else the cavity at the pin's position `pinIndex`. Empty = not specified.
+    QString cavitySizeFor(const QString &pinLabel, int pinIndex) const;
     bool operator==(const ConnectorPart &) const = default;
 };
 

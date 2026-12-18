@@ -317,6 +317,11 @@ std::unique_ptr<QUndoCommand> pasteFragment(HarnessModel *model, Harness fragmen
                                            [&](const Wire &w) { return w.id == key; });
         placement.sheetId = wireRoute ? QString() : targetSheet;
         placement.alsoOn.clear();
+        // The pins a connector showed where it was copied (one list at most) go along.
+        if (placement.shownPins.size() == 1)
+            placement.shownPins = {{targetSheet, placement.shownPins.begin()->second}};
+        else
+            placement.shownPins.clear();
     }
     for (const Wire &w : fragment.wires) {
         SchematicPlacement sheet;
@@ -1035,6 +1040,25 @@ bool isWireSheetEntry(const HarnessModel *model, const QString &key)
     return key.endsWith(suffix) && model->find<Wire>(key.chopped(suffix.size()));
 }
 
+// Pins a connector shows per sheet (SchematicPlacement::shownPins) once each of its sheets
+// moves to `sheetFor(sheet)`. A sheet the item was on already keeps its own setting.
+template<typename SheetFor>
+std::map<QString, QStringList> movedShownPins(const SchematicPlacement &placement, const QString &resolvedHome,
+                                             SheetFor sheetFor)
+{
+    const auto before = placement.sheetPositions(resolvedHome);
+    auto wasOn = [&](const QString &sheet) {
+        return std::any_of(before.begin(), before.end(), [&](const auto &p) { return p.first == sheet; });
+    };
+    std::map<QString, QStringList> moved;
+    for (const auto &[sheet, pins] : placement.shownPins) {
+        const QString target = sheetFor(sheet);
+        if (target == sheet || !wasOn(target))
+            moved[target] = pins;
+    }
+    return moved;
+}
+
 // Child commands that put every sheet item (and wire's own sheet) on `sheetFor(sheet)` for
 // each sheet it is on once the list is `newSheets`, then set the list. Sheet ids are only
 // rewritten where the new list would resolve them differently.
@@ -1063,6 +1087,7 @@ void addSheetChange(HarnessModel *model, std::vector<SchematicSheet> newSheets, 
                 if (std::none_of(positions.begin(), positions.end(), [&](const auto &p) { return p.first == target; }))
                     positions.emplace_back(target, pos);
             }
+            moved.shownPins = movedShownPins(placement, old.resolvedSheetId(placement.sheetId), sheetFor);
             moved.setSheetPositions(positions);
             moved.sheetId = stored(placement.sheetId, moved.sheetId);
         } else {
@@ -1174,6 +1199,8 @@ std::unique_ptr<QUndoCommand> moveToSheet(HarnessModel *model, const QSet<QStrin
             else if (!alreadyThere)
                 positions.emplace_back(toSheetId, pos); // keeps its place in the list (home stays home)
         }
+        moved.shownPins = movedShownPins(moved, schematic.resolvedSheetId(moved.sheetId),
+                                         [&](const QString &sheet) { return sheet == from ? toSheetId : sheet; });
         moved.setSheetPositions(positions);
         placements[key] = moved;
         after.placements[key] = moved;

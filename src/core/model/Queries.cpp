@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "model/Queries.h"
 
+#include "model/PinLabels.h"
+
 #include <QCoreApplication>
 #include <QLocale>
 #include <QSet>
@@ -510,33 +512,44 @@ QString sheetDisplayName(const Schematic &schematic, int index)
 WireSheets wireSheets(const Harness &harness, const Wire &wire)
 {
     const Schematic &schematic = harness.schematic;
-    const QString a = wireEndItemId(wire.endA);
-    const QString b = wireEndItemId(wire.endB);
+    // Whether an end is shown on `sheet`: its item is, and for a pin, the pin is listed there.
+    auto shownOn = [&](const WireEnd &end, const QString &sheet) {
+        if (const auto *pin = std::get_if<PinRef>(&end))
+            return schematic.isPinOnSheet(pin->connectorId, pin->pinId, sheet);
+        return schematic.isOnSheet(wireEndItemId(end), sheet);
+    };
     std::vector<QString> own = schematic.sheetsOf(Schematic::wireSheetKey(wire.id));
     if (!schematic.placements.contains(Schematic::wireSheetKey(wire.id)))
         own.clear(); // sheetsOf() puts an item without a placement on the first sheet
     WireSheets result;
     for (const QString &sheet : own) {
-        if (schematic.isOnSheet(a, sheet) && schematic.isOnSheet(b, sheet))
+        if (shownOn(wire.endA, sheet) && shownOn(wire.endB, sheet))
             result.sheets.push_back(sheet);
     }
     if (!result.sheets.empty())
         return result;
     for (const SchematicSheet &sheet : schematic.sheets) {
-        if (schematic.isOnSheet(a, sheet.id) && schematic.isOnSheet(b, sheet.id)) {
+        if (shownOn(wire.endA, sheet.id) && shownOn(wire.endB, sheet.id)) {
             result.sheets.push_back(sheet.id);
             return result;
         }
     }
-    auto tagSheet = [&](const QString &end) {
+    auto tagSheet = [&](const WireEnd &end) {
         for (const QString &sheet : own) {
-            if (schematic.isOnSheet(end, sheet))
+            if (shownOn(end, sheet))
                 return sheet;
         }
-        return schematic.sheetOf(end);
+        const QString home = schematic.sheetOf(wireEndItemId(end));
+        if (shownOn(end, home))
+            return home;
+        for (const SchematicSheet &sheet : schematic.sheets) {
+            if (shownOn(end, sheet.id))
+                return sheet.id;
+        }
+        return home; // a pin shown on no sheet: tagged on the connector's home sheet
     };
-    result.tagSheetA = tagSheet(a);
-    result.tagSheetB = tagSheet(b);
+    result.tagSheetA = tagSheet(wire.endA);
+    result.tagSheetB = tagSheet(wire.endB);
     return result;
 }
 
@@ -547,6 +560,105 @@ QString wireEndItemId(const WireEnd &end)
     if (const auto *splice = std::get_if<SpliceRef>(&end))
         return splice->spliceId;
     return std::get<FreeEndRef>(end).freeEndId;
+}
+
+QString shownPinsText(const Connector &connector, const QStringList &pinIds)
+{
+    const QSet<QString> ids(pinIds.begin(), pinIds.end());
+    QStringList items;
+    const auto &pins = connector.pins;
+    for (size_t i = 0; i < pins.size();) {
+        if (!ids.contains(pins[i].id)) {
+            ++i;
+            continue;
+        }
+        size_t end = i; // last pin of the run
+        while (end + 1 < pins.size() && ids.contains(pins[end + 1].id))
+            ++end;
+        if (end - i >= 2) {
+            items << pins[i].label + u'-' + pins[end].label;
+        } else {
+            for (size_t k = i; k <= end; ++k)
+                items << pins[k].label;
+        }
+        i = end + 1;
+    }
+    return items.join(QStringLiteral(", "));
+}
+
+std::optional<QStringList> parseShownPins(const Connector &connector, const QString &text, QString *error)
+{
+    const auto &pins = connector.pins;
+    auto indexOf = [&](const QString &label) -> int {
+        for (Qt::CaseSensitivity cs : {Qt::CaseSensitive, Qt::CaseInsensitive}) {
+            for (size_t i = 0; i < pins.size(); ++i) {
+                if (pins[i].label.compare(label, cs) == 0)
+                    return int(i);
+            }
+        }
+        return -1;
+    };
+    std::vector<bool> shown(pins.size(), false);
+    for (const QString &raw : text.split(u',')) {
+        const QString item = raw.trimmed();
+        if (item.isEmpty())
+            continue;
+        if (const int i = indexOf(item); i >= 0) {
+            shown[size_t(i)] = true;
+            continue;
+        }
+        // "A-B" between two pin labels (labels may hold dashes: try every split).
+        bool done = false;
+        for (qsizetype dash = item.indexOf(u'-'); dash > 0 && !done; dash = item.indexOf(u'-', dash + 1)) {
+            const int a = indexOf(item.left(dash).trimmed());
+            const int b = indexOf(item.mid(dash + 1).trimmed());
+            if (a < 0 || b < 0)
+                continue;
+            for (int k = std::min(a, b); k <= std::max(a, b); ++k)
+                shown[size_t(k)] = true;
+            done = true;
+        }
+        if (done)
+            continue;
+        QString patternError;
+        const auto labels = expandPinPattern(item, 1, false, &patternError);
+        if (labels) {
+            for (const QString &label : *labels) {
+                const int i = indexOf(label);
+                if (i < 0) {
+                    *error = Tr::tr("%1 has no pin %2.").arg(connector.label, label);
+                    return std::nullopt;
+                }
+                shown[size_t(i)] = true;
+            }
+            continue;
+        }
+        *error = Tr::tr("%1 has no pin %2.").arg(connector.label, item);
+        return std::nullopt;
+    }
+    QStringList ids;
+    for (size_t i = 0; i < pins.size(); ++i) {
+        if (shown[i])
+            ids << pins[i].id;
+    }
+    return ids;
+}
+
+QStringList wiredPinIds(const Harness &harness, const Connector &connector)
+{
+    QSet<QString> wired;
+    for (const Wire &w : harness.wires) {
+        for (const WireEnd *end : {&w.endA, &w.endB}) {
+            if (const auto *pin = std::get_if<PinRef>(end); pin && pin->connectorId == connector.id)
+                wired.insert(pin->pinId);
+        }
+    }
+    QStringList ids;
+    for (const Pin &p : connector.pins) {
+        if (wired.contains(p.id))
+            ids << p.id;
+    }
+    return ids;
 }
 
 } // namespace tbh

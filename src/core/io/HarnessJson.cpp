@@ -976,6 +976,12 @@ QJsonObject writeSchematic(const Schematic &schematic, const QJsonArray &notes)
                 also[sheet] = QJsonObject{{u"x"_s, pos.x()}, {u"y"_s, pos.y()}};
             po[u"alsoOn"] = also;
         }
+        if (!p.shownPins.empty()) {
+            QJsonObject shown;
+            for (const auto &[sheet, pins] : p.shownPins)
+                shown[sheet] = QJsonArray::fromStringList(pins);
+            po[u"shownPins"] = shown;
+        }
         placements[key] = po;
     }
     o[u"placements"] = placements;
@@ -1010,6 +1016,19 @@ Schematic readSchematic(ObjectReader r)
             const QString alsoContext = context + QStringLiteral(".alsoOn.") + a.key();
             ObjectReader ar(requireObject(a.value(), alsoContext), alsoContext);
             p.alsoOn[a.key()] = QPointF(ar.number("x", 0.0), ar.number("y", 0.0));
+        }
+        const QJsonObject shown = pr.object("shownPins");
+        for (auto s = shown.begin(); s != shown.end(); ++s) {
+            const QString shownContext = context + QStringLiteral(".shownPins.") + s.key();
+            if (!s.value().isArray())
+                fail(Tr::tr("%1 must be a list of pin ids.").arg(shownContext));
+            QStringList pins;
+            for (const QJsonValue &pin : s.value().toArray()) {
+                if (!pin.isString())
+                    fail(Tr::tr("%1 must be a list of pin ids.").arg(shownContext));
+                pins << pin.toString();
+            }
+            p.shownPins[s.key()] = pins;
         }
         p.extra = pr.extra();
         schematic.placements[it.key()] = p;
@@ -1099,6 +1118,9 @@ Library readLibrary(ObjectReader r)
         p.description = pr.string("description");
         p.gender = pr.enumValue("gender", kGenders, Gender::None);
         p.cavityLabels = strings(pr, "cavityLabels");
+        p.cavitySizes = strings(pr, "cavitySizes");
+        if (p.cavitySizes.size() > p.cavityLabels.size())
+            p.cavitySizes.resize(p.cavityLabels.size()); // sizes for cavities it lacks mean nothing
         p.terminals = strings(pr, "terminals");
         p.seals = strings(pr, "seals");
         p.plugs = strings(pr, "plugs");
@@ -1121,6 +1143,7 @@ Library readLibrary(ObjectReader r)
         p.wireMax = optionalGauge(pr, "wireMax");
         p.insulationMinMm = pr.optionalNumber("insulationMinMm");
         p.insulationMaxMm = pr.optionalNumber("insulationMaxMm");
+        p.contactSize = pr.string("contactSize").trimmed();
         p.approximate = pr.boolean("approximate", false);
         p.extra = pr.extra();
         if (library.pinPart(p.kind, p.partNumber))
@@ -1212,6 +1235,10 @@ QJsonObject writeLibrary(const Library &library)
         o[u"description"] = p.description;
         o[u"gender"] = enumToString(kGenders, p.gender);
         o[u"cavityLabels"] = QJsonArray::fromStringList(p.cavityLabels);
+        if (std::any_of(p.cavitySizes.begin(), p.cavitySizes.end(), [](const QString &s) { return !s.isEmpty(); }))
+            o[u"cavitySizes"] = QJsonArray::fromStringList(p.cavitySizes);
+        else
+            o.remove(u"cavitySizes");
         o[u"terminals"] = QJsonArray::fromStringList(p.terminals);
         o[u"seals"] = QJsonArray::fromStringList(p.seals);
         o[u"plugs"] = QJsonArray::fromStringList(p.plugs);
@@ -1235,6 +1262,10 @@ QJsonObject writeLibrary(const Library &library)
         setOptional(u"wireMax", p.wireMax, writeGauge);
         setOptional(u"insulationMinMm", p.insulationMinMm, [](double v) { return QJsonValue(v); });
         setOptional(u"insulationMaxMm", p.insulationMaxMm, [](double v) { return QJsonValue(v); });
+        if (p.contactSize.isEmpty())
+            o.remove(u"contactSize");
+        else
+            o[u"contactSize"] = p.contactSize;
         o[u"approximate"] = p.approximate;
         pinParts.append(o);
     }
@@ -1306,6 +1337,10 @@ void clearUnknownSheetIds(Harness &h)
             p.sheetId.clear();
         const QString home = h.schematic.resolvedSheetId(p.sheetId);
         std::erase_if(p.alsoOn, [&](const auto &entry) { return !ids.contains(entry.first) || entry.first == home; });
+        // Pins shown on a sheet the item is not on (or that is gone) mean nothing.
+        std::erase_if(p.shownPins, [&](const auto &entry) {
+            return entry.first != home && !p.alsoOn.contains(entry.first);
+        });
     }
     for (Note &n : h.notes) {
         if (!ids.contains(n.sheetId))

@@ -4,6 +4,7 @@
 #include "calc/Bundle.h"
 
 #include "calc/WireLength.h"
+#include "model/Library.h"
 #include "model/Queries.h"
 
 #include <QCoreApplication>
@@ -182,9 +183,11 @@ void addPartProblems(const Harness &harness, const Library &library, std::vector
 
     for (const Connector &c : harness.connectors) {
         const ConnectorPart *housing = library.connectorPart(c.partNumber);
-        for (const Pin &pin : c.pins) {
+        for (size_t pinIndex = 0; pinIndex < c.pins.size(); ++pinIndex) {
+            const Pin &pin = c.pins[pinIndex];
             const QString where = describeWireEnd(harness, PinRef{c.id, pin.id});
             const std::vector<const Wire *> wires = wiresAt.value(c.id + u'/' + pin.id);
+            const QString cavitySize = housing ? housing->cavitySizeFor(pin.label, int(pinIndex)) : QString();
             for (const auto &[kind, number] : {std::pair{PinPartKind::Terminal, &pin.terminalPartNumber},
                                                std::pair{PinPartKind::Seal, &pin.sealPartNumber},
                                                std::pair{PinPartKind::Plug, &pin.plugPartNumber}}) {
@@ -200,6 +203,10 @@ void addPartProblems(const Harness &harness, const Library &library, std::vector
                 const PinPart *part = library.pinPart(kind, partNumber);
                 if (!part)
                     continue;
+                if (!contactSizesMatch(part->contactSize, cavitySize))
+                    report(c.id, Tr::tr("%1: %2 %3 is size %4; cavity %5 of housing %6 takes size %7.")
+                                     .arg(where, kindName(kind), partNumber, part->contactSize, pin.label,
+                                          housing->partNumber, cavitySize));
                 if (kind == PinPartKind::Terminal)
                     checkSize(c.id, where, *part, wires);
                 if (kind != PinPartKind::Plug)

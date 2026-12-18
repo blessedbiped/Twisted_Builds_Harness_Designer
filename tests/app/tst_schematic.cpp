@@ -1573,6 +1573,162 @@ private slots:
         QVERIFY(model.harness() == h);
     }
 
+    // Issue #6: a 480-pin connector J1 shows pins 1-25 on sheet 1 (with J2) and only pin 61
+    // on sheet 2 (with J4). Each wire is drawn on the sheet that shows its pin.
+    void largeConnectorShowsChosenPinsPerSheet()
+    {
+        Fixture f;
+        Harness h;
+        h.schematic.sheets.push_back(SchematicSheet{u"page2"_s, {}, {}});
+        Connector j1 = makeConnector(u"J1"_s, 480);
+        Connector j2 = makeConnector(u"J2"_s, 9);
+        Connector j4 = makeConnector(u"J4"_s, 2);
+        h.connectors = {j1, j2, j4};
+        SchematicPlacement j1Place{QPointF(0, 0), false, 0, {}};
+        j1Place.alsoOn[u"page2"_s] = QPointF(0, 0);
+        h.schematic.placements[j1.id] = j1Place;
+        h.schematic.placements[j2.id] = SchematicPlacement{QPointF(700, 0), false, 0, {}};
+        h.schematic.placements[j4.id] = SchematicPlacement{QPointF(700, 200), false, 0, u"page2"_s};
+        auto wire = [&](const QString &id, const Connector &a, int pinA, const Connector &b, int pinB) {
+            Wire w;
+            w.id = id;
+            w.endA = PinRef{a.id, a.pins[size_t(pinA - 1)].id};
+            w.endB = PinRef{b.id, b.pins[size_t(pinB - 1)].id};
+            w.gauge = {20, GaugeSystem::Awg};
+            return w;
+        };
+        // wa J1:1-J2:1, wb J1:25-J2:9 (sheet 1); wc J1:61-J4:1 (sheet 2); we J1:61-J2:3:
+        // pin 61 is not on sheet 1 and J2 not on sheet 2, so off-sheet tags on both.
+        h.wires = {wire(u"wa"_s, j1, 1, j2, 1), wire(u"wb"_s, j1, 25, j2, 9), wire(u"wc"_s, j1, 61, j4, 1),
+                   wire(u"we"_s, j1, 61, j2, 3)};
+        f.reset(h);
+        SchematicScene *scene = f.scene();
+        ConnectorItem *box = scene->connectorItem(j1.id);
+        const QString sheet1 = kDefaultSheetId;
+        // Before: every pin shown, both sheets; we is drawn in full on sheet 1.
+        QCOMPARE(box->shownRowCount(), 480);
+        QVERIFY(wireSheets(f.model()->harness(), testing::wireById(f.model()->harness(), u"we"_s)).drawnOn(sheet1));
+
+        // Choose the pins as the user does: on each sheet, in the view.
+        QString error;
+        scene->setCurrentSheet(sheet1);
+        f.view.setShownPins(j1.id, *parseShownPins(j1, u"1-25"_s, &error));
+        scene->setCurrentSheet(u"page2"_s);
+        f.view.setShownPins(j1.id, *parseShownPins(j1, u"61"_s, &error));
+        const SchematicPlacement &stored = *f.model()->placement(j1.id);
+        QCOMPARE(stored.shownPins.at(sheet1).size(), 25);
+        QCOMPARE(stored.shownPins.at(u"page2"_s), QStringList{j1.pins[60].id});
+
+        // Sheet 2: J1 is one row tall, pin 61 at the top, wired straight to J4.
+        QVERIFY(box->isFiltered());
+        QCOMPARE(box->shownRowCount(), 1);
+        QCOMPARE(box->bodyRect().height(), ConnectorItem::kHeaderHeight + ConnectorItem::kRowHeight);
+        QCOMPARE(box->rowRect(60).top(), ConnectorItem::kHeaderHeight);
+        QVERIFY(box->rowRect(0).isNull());
+        WireItem *wc = scene->wireItem(u"wc"_s);
+        QVERIFY(wc->isVisible() && !wc->isOffSheet());
+        QCOMPARE(wc->anchorA().point.y(), box->mapToScene(box->rowRect(60).center()).y());
+        QVERIFY(scene->wireItem(u"we"_s)->isVisible() && scene->wireItem(u"we"_s)->isOffSheet());
+        QVERIFY(!scene->wireItem(u"wa"_s)->isVisible());
+        if (!imageDir().isEmpty()) {
+            f.view.resetTransform();
+            f.view.centerOn(QPointF(450, 150));
+            f.view.grab().save(imageDir() + u"/schematic-shown-pins-page2.png"_s);
+        }
+
+        // Sheet 1: pins 1-25; pin 61's wire to J2 becomes a tag at J2, not a line to nowhere.
+        scene->setCurrentSheet(sheet1);
+        QCOMPARE(box->shownRowCount(), 25);
+        QCOMPARE(box->bodyRect().height(), ConnectorItem::kHeaderHeight + 25 * ConnectorItem::kRowHeight);
+        QVERIFY(box->rowRect(60).isNull());
+        QVERIFY(!box->rowRect(24).isNull());
+        WireItem *wb = scene->wireItem(u"wb"_s);
+        QVERIFY(wb->isVisible() && !wb->isOffSheet());
+        QCOMPARE(wb->anchorA().point.y(), box->mapToScene(box->rowRect(24).center()).y());
+        WireItem *we = scene->wireItem(u"we"_s);
+        QVERIFY(we->isVisible() && we->isOffSheet());
+        QVERIFY(we->anchorA().point.x() > 600); // the tag hangs off J2 pin 3
+        QVERIFY(!scene->wireItem(u"wc"_s)->isVisible());
+        // Rows navigate over the shown pins only.
+        QCOMPARE(box->shownRowAfter(24, 1), -1);
+        QCOMPARE(box->shownRowAfter(23, 1), 24);
+        if (!imageDir().isEmpty()) {
+            f.view.resetTransform();
+            f.view.centerOn(QPointF(450, 280));
+            f.view.grab().save(imageDir() + u"/schematic-shown-pins-sheet1.png"_s);
+        }
+        // Gaps in the list (pins 4-6 and 8 left out): rows close up, a dashed break marks each gap.
+        f.view.setShownPins(j1.id, *parseShownPins(j1, u"1-3, 7, 9, 25"_s, &error));
+        QCOMPARE(box->shownRowCount(), 6);
+        QCOMPARE(box->rowRect(6).top(), ConnectorItem::kHeaderHeight + 3 * ConnectorItem::kRowHeight); // pin 7
+        QCOMPARE(scene->wireItem(u"wb"_s)->anchorA().point.y(), box->mapToScene(box->rowRect(24).center()).y());
+        if (!imageDir().isEmpty())
+            f.view.grab().save(imageDir() + u"/schematic-shown-pins-gaps.png"_s);
+        f.document.undoStack()->undo();
+        QCOMPARE(box->shownRowCount(), 25);
+
+        // Undo: sheet 2 shows all pins again, and we goes back to sheet 1 in full.
+        f.document.undoStack()->undo();
+        scene->setCurrentSheet(u"page2"_s);
+        QCOMPARE(box->shownRowCount(), 480);
+        scene->setCurrentSheet(sheet1);
+        QCOMPARE(box->shownRowCount(), 25);
+        // we still shares no sheet: J2 is only on sheet 1, which does not show pin 61.
+        QVERIFY(scene->wireItem(u"we"_s)->isOffSheet());
+        f.document.undoStack()->undo();
+        QCOMPARE(box->shownRowCount(), 480);
+        QVERIFY(!scene->wireItem(u"we"_s)->isOffSheet());
+    }
+
+    // Issue #6: the pins a connector shows on a sheet follow sheet edits and copy/paste.
+    void shownPinsFollowSheetEditsAndPaste()
+    {
+        Fixture f;
+        Harness h = placedSample();
+        h.schematic.sheets.push_back(SchematicSheet{u"s2"_s, {}, {}});
+        h.schematic.sheets.push_back(SchematicSheet{u"s3"_s, {}, {}});
+        h.schematic.placements[u"ecu"_s].alsoOn[u"s2"_s] = QPointF(0, 0);
+        h.schematic.placements[u"ecu"_s].shownPins = {{kDefaultSheetId, {u"ecu1"_s}}, {u"s2"_s, {u"ecu2"_s, u"ecu3"_s}}};
+        f.reset(h);
+        QUndoStack *stack = f.document.undoStack();
+        const auto shown = [&] { return f.model()->placement(u"ecu"_s)->shownPins; };
+        const std::map<QString, QStringList> before = shown();
+
+        // Deleting s2 puts its items on sheet1, where the ECU is already: sheet1 keeps its list.
+        stack->push(removeSheet(f.model(), u"s2"_s).release());
+        QCOMPARE(shown(), (std::map<QString, QStringList>{{kDefaultSheetId, {u"ecu1"_s}}}));
+        stack->undo();
+        QCOMPARE(shown(), before);
+
+        // Moving the ECU from s2 to s3 takes s2's list along.
+        stack->push(moveToSheet(f.model(), {u"ecu"_s}, {}, u"s2"_s, u"s3"_s).release());
+        QCOMPARE(shown(), (std::map<QString, QStringList>{{kDefaultSheetId, {u"ecu1"_s}},
+                                                          {u"s3"_s, {u"ecu2"_s, u"ecu3"_s}}}));
+        stack->undo();
+        // Moving it from s2 to sheet1, where it is already: sheet1 keeps its own list.
+        stack->push(moveToSheet(f.model(), {u"ecu"_s}, {}, u"s2"_s, kDefaultSheetId).release());
+        QCOMPARE(shown(), (std::map<QString, QStringList>{{kDefaultSheetId, {u"ecu1"_s}}}));
+        stack->undo();
+        QCOMPARE(shown(), before);
+
+        // Copy the ECU on s2 and paste it there (a copy): the copy shows its own pins 2 and 3.
+        f.scene()->setCurrentSheet(u"s2"_s);
+        Selection s;
+        s.connectors.insert(u"ecu"_s);
+        f.selection.setSelection(s);
+        f.view.copySelection();
+        f.scene()->setCurrentSheet(u"s2"_s); // pasted where it is shown: a new connector
+        f.view.paste();
+        const Harness &after = f.model()->harness();
+        QCOMPARE(after.connectors.size(), size_t(4));
+        const Connector &copy = after.connectors.back();
+        QVERIFY(copy.id != u"ecu"_s);
+        const auto &copyShown = f.model()->placement(copy.id)->shownPins;
+        QCOMPARE(copyShown.size(), size_t(1));
+        QCOMPARE(copyShown.at(u"s2"_s), (QStringList{copy.pins[1].id, copy.pins[2].id}));
+        QCOMPARE(f.scene()->connectorItem(copy.id)->shownRowCount(), 2);
+    }
+
     // The ECU and a ground splice on two sheets: each wire stays on the sheet it was drawn on,
     // and deleting a shared item on one sheet only removes it from that sheet.
     void sharedItemsKeepWiresOnTheirSheets()

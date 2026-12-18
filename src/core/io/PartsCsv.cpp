@@ -240,6 +240,17 @@ PartsCsv readPartsCsv(const QByteArray &data)
                 continue;
             }
             part.cavityLabels = *labels;
+            QString sizesText = cell("contactsize");
+            for (const char *key : {"contactsizes", "cavitysizes"}) {
+                if (sizesText.isEmpty())
+                    sizesText = cell(key);
+            }
+            const auto sizes = parseCavitySizes(sizesText, part.cavityLabels, &error);
+            if (!sizes) {
+                problem(Tr::tr("%1: contact sizes: %2").arg(partNumber, error));
+                continue;
+            }
+            part.cavitySizes = *sizes;
             part.terminals = splitList(cell("terminals"));
             part.seals = splitList(cell("seals"));
             part.plugs = splitList(cell("plugs"));
@@ -290,6 +301,7 @@ PartsCsv readPartsCsv(const QByteArray &data)
         part.partNumber = partNumber;
         part.manufacturer = cell("manufacturer");
         part.description = cell("description");
+        part.contactSize = cell("contactsize");
         bool ok = true;
         for (const auto &[key, gauge] : {std::pair{"wirefrom", &part.wireMin}, std::pair{"wireto", &part.wireMax}}) {
             if (cell(key).isEmpty())
@@ -320,15 +332,15 @@ QByteArray partsCsvTemplate()
     return QByteArrayLiteral(
         "Type,Part number,Manufacturer,Description,Family,Contacts,Cavities,Terminals,Seals,Plugs,"
         "Wire from,Wire to,Insulation min (mm),Insulation max (mm),Boot kind,Material,Adhesive,Openings,"
-        "Fits connectors\r\n"
+        "Fits connectors,Contact size\r\n"
         "housing,EXAMPLE-H4,Example Co,4-way plug,Example series,female,1-4,EXAMPLE-T1;EXAMPLE-T2,"
-        "EXAMPLE-S1,EXAMPLE-P1,,,,,,,,,\r\n"
-        "terminal,EXAMPLE-T1,Example Co,Socket,,,,,,,20 AWG,16 AWG,1.4,3.0,,,,,\r\n"
-        "terminal,EXAMPLE-T2,Example Co,Socket,,,,,,,0.75 mm2,1.5 mm2,,,,,,,\r\n"
-        "seal,EXAMPLE-S1,Example Co,Wire seal,,,,,,,,,1.4,2.1,,,,,\r\n"
-        "plug,EXAMPLE-P1,Example Co,Cavity plug,,,,,,,,,,,,,,,\r\n"
+        "EXAMPLE-S1,EXAMPLE-P1,,,,,,,,,,16: 1-2; 12: 3-4\r\n"
+        "terminal,EXAMPLE-T1,Example Co,Socket,,,,,,,20 AWG,16 AWG,1.4,3.0,,,,,,16\r\n"
+        "terminal,EXAMPLE-T2,Example Co,Socket,,,,,,,0.75 mm2,1.5 mm2,,,,,,,,12\r\n"
+        "seal,EXAMPLE-S1,Example Co,Wire seal,,,,,,,,,1.4,2.1,,,,,,\r\n"
+        "plug,EXAMPLE-P1,Example Co,Cavity plug,,,,,,,,,,,,,,,,\r\n"
         "boot,EXAMPLE-B1,Example Co,Straight boot,Example boots,,,,,,,,,,straight,Polyolefin,none,"
-        "A 25.4/11.4; B 12.7/4.3,EXAMPLE-H4\r\n");
+        "A 25.4/11.4; B 12.7/4.3,EXAMPLE-H4,\r\n");
 }
 
 void mergeImportedParts(Library &library, const PartsCsv &imported, int *added, int *replaced)

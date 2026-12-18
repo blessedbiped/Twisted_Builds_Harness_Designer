@@ -1,7 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "model/Library.h"
 
+#include "model/PinLabels.h"
+
 #include <QCoreApplication>
+#include <QRegularExpression>
 #include <QSet>
 
 namespace tbh {
@@ -52,6 +55,14 @@ const QStringList &ConnectorPart::parts(PinPartKind kind) const
         break;
     }
     return terminals;
+}
+
+QString ConnectorPart::cavitySizeFor(const QString &pinLabel, int pinIndex) const
+{
+    qsizetype cavity = cavityLabels.indexOf(pinLabel);
+    if (cavity < 0)
+        cavity = pinIndex;
+    return cavity >= 0 && cavity < cavitySizes.size() ? cavitySizes[cavity].trimmed() : QString();
 }
 
 const ConnectorPart *Library::connectorPart(const QString &partNumber) const
@@ -169,23 +180,119 @@ Library mergeLibraries(const Library &user, const Library &embedded)
 }
 
 std::vector<PartChoice> pinPartChoices(const Library &library, const QString &housingPartNumber,
-                                       PinPartKind kind)
+                                       PinPartKind kind, const QString &cavitySize)
 {
-    std::vector<PartChoice> choices;
-    QSet<QString> listed;
+    std::vector<PartChoice> listed;
+    QSet<QString> seen;
     if (const ConnectorPart *housing = library.connectorPart(housingPartNumber)) {
         for (const QString &number : housing->parts(kind)) {
-            if (listed.contains(number))
+            if (seen.contains(number))
                 continue;
-            listed.insert(number);
-            choices.push_back({number, library.pinPart(kind, number), true});
+            seen.insert(number);
+            listed.push_back({number, library.pinPart(kind, number), true});
         }
     }
+    std::vector<PartChoice> all;
     for (const PinPart &p : library.pinParts) {
-        if (p.kind == kind && !listed.contains(p.partNumber))
-            choices.push_back({p.partNumber, &p, false});
+        if (p.kind == kind)
+            all.push_back({p.partNumber, &p, false});
     }
-    return choices;
+    // `strict`: only parts that state the size, not those without one.
+    auto ofSize = [&](const std::vector<PartChoice> &choices, bool strict) {
+        std::vector<PartChoice> result;
+        for (const PartChoice &c : choices) {
+            const bool stated = c.part && !c.part->contactSize.trimmed().isEmpty();
+            if (stated ? contactSizesMatch(c.part->contactSize, cavitySize) : !strict)
+                result.push_back(c);
+        }
+        return result;
+    };
+    const std::vector<PartChoice> &candidates = listed.empty() ? all : listed;
+    if (cavitySize.trimmed().isEmpty())
+        return candidates;
+    if (std::vector<PartChoice> fitting = ofSize(candidates, false); !fitting.empty())
+        return fitting;
+    // The housing lists none of this size (incomplete data): the library's of that size.
+    if (std::vector<PartChoice> fitting = ofSize(all, true); !fitting.empty())
+        return fitting;
+    return candidates;
+}
+
+namespace {
+
+QString sizeKey(QString size)
+{
+    size = size.trimmed().toLower();
+    if (size.startsWith(u"size"))
+        size = size.mid(4);
+    return size.remove(u' ');
+}
+
+} // namespace
+
+bool contactSizesMatch(const QString &a, const QString &b)
+{
+    const QString ka = sizeKey(a);
+    const QString kb = sizeKey(b);
+    return ka.isEmpty() || kb.isEmpty() || ka == kb;
+}
+
+QString cavitySizesText(const ConnectorPart &housing)
+{
+    QStringList sizes; // in order of first appearance
+    for (qsizetype i = 0; i < housing.cavityLabels.size() && i < housing.cavitySizes.size(); ++i) {
+        const QString size = housing.cavitySizes[i].trimmed();
+        if (!size.isEmpty() && !sizes.contains(size))
+            sizes << size;
+    }
+    QStringList groups;
+    for (const QString &size : sizes) {
+        QStringList labels;
+        for (qsizetype i = 0; i < housing.cavityLabels.size() && i < housing.cavitySizes.size(); ++i) {
+            if (housing.cavitySizes[i].trimmed() == size)
+                labels << housing.cavityLabels[i];
+        }
+        groups << size + QStringLiteral(": ") + compressPinLabels(labels);
+    }
+    return groups.join(QStringLiteral("; "));
+}
+
+std::optional<QStringList> parseCavitySizes(const QString &text, const QStringList &cavityLabels,
+                                            QString *error)
+{
+    QStringList sizes(cavityLabels.size());
+    bool any = false;
+    static const QRegularExpression groupSeparator(QStringLiteral("[;\\n]"));
+    for (const QString &group : text.split(groupSeparator, Qt::SkipEmptyParts)) {
+        if (group.trimmed().isEmpty())
+            continue;
+        const qsizetype colon = group.indexOf(u':');
+        const QString size = colon < 0 ? QString() : group.left(colon).trimmed();
+        if (size.isEmpty()) {
+            *error = Tr::tr("\"%1\" needs a size first, e.g. \"16: 1-4\".").arg(group.trimmed());
+            return std::nullopt;
+        }
+        QString patternError;
+        const auto labels = expandPinPattern(group.mid(colon + 1), 1, false, &patternError);
+        if (!labels) {
+            *error = Tr::tr("Size %1: %2").arg(size, patternError);
+            return std::nullopt;
+        }
+        for (const QString &label : *labels) {
+            const qsizetype cavity = cavityLabels.indexOf(label);
+            if (cavity < 0) {
+                *error = Tr::tr("Size %1: there is no cavity %2.").arg(size, label);
+                return std::nullopt;
+            }
+            if (!sizes[cavity].isEmpty() && sizes[cavity] != size) {
+                *error = Tr::tr("Cavity %1 is given two sizes.").arg(label);
+                return std::nullopt;
+            }
+            sizes[cavity] = size;
+            any = true;
+        }
+    }
+    return any ? sizes : QStringList{};
 }
 
 Library usedLibraryEntries(const Harness &harness, const Library &library)

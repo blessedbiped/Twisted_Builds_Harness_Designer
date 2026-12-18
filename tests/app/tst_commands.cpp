@@ -352,6 +352,116 @@ private slots:
         panel.hide(); // a top-level panel would get a focus-out from its own destructor
     }
 
+    void connectorPanelShownPinsField()
+    {
+        // Issue #6: "Pins on sheet" in the connector panel edits the current sheet's list.
+        Document doc;
+        Harness h = doc.model()->harness();
+        Connector c;
+        c.id = u"c1"_s;
+        c.label = u"J1"_s;
+        for (int i = 1; i <= 40; ++i)
+            c.pins.push_back(Pin{u"p%1"_s.arg(i), QString::number(i), {}, {}, {}, false, {}, {}, {}});
+        h.connectors.push_back(c);
+        SchematicPlacement placement;
+        placement.shownPins[kDefaultSheetId] = {u"p1"_s, u"p2"_s, u"p3"_s, u"p40"_s};
+        placement.alsoOn[u"other"_s] = QPointF(0, 0);
+        h.schematic.placements[u"c1"_s] = placement;
+        h.schematic.sheets.push_back(SchematicSheet{u"other"_s, {}, {}});
+        doc.model()->reset(h);
+        ConnectorPanel panel(&doc);
+        panel.setSchematicSheet(kDefaultSheetId);
+        panel.setConnector(u"c1"_s);
+        QLineEdit *field = nullptr;
+        for (auto *edit : panel.findChildren<QLineEdit *>()) {
+            if (edit->accessibleName() == u"Pins shown on this schematic sheet"_s)
+                field = edit;
+        }
+        QVERIFY(field);
+        QCOMPARE(field->text(), u"1-3, 40"_s);
+        QSignalSpy requested(&panel, &ConnectorPanel::shownPinsRequested);
+        field->setText(u"5-7"_s);
+        emit field->editingFinished();
+        QCOMPARE(requested.size(), 1);
+        QCOMPARE(requested[0][1].toStringList(), (QStringList{u"p5"_s, u"p6"_s, u"p7"_s}));
+        QVERIFY(!requested[0][2].toBool());
+        field->setText(u"5, 99"_s); // no pin 99: nothing sent, the text stays to be fixed
+        emit field->editingFinished();
+        QCOMPARE(requested.size(), 1);
+        QCOMPARE(field->text(), u"5, 99"_s);
+        field->clear(); // empty: every pin
+        emit field->editingFinished();
+        QCOMPARE(requested.size(), 2);
+        QVERIFY(requested[1][2].toBool());
+        // Another sheet without a list shows all pins (empty field).
+        panel.setSchematicSheet(u"other"_s);
+        QCOMPARE(field->text(), QString());
+    }
+
+    void pinTableOffersContactsOfCavitySize()
+    {
+        // Issue #5: an HDP-style housing with size 20 cavities 1-2 and a size 16 cavity 3.
+        // The Terminal cell's list shows only the contacts that fit each cavity.
+        Document doc;
+        Library lib;
+        ConnectorPart housing;
+        housing.partNumber = u"HDP-3"_s;
+        housing.cavityLabels = {u"1"_s, u"2"_s, u"3"_s};
+        housing.cavitySizes = {u"20"_s, u"20"_s, u"16"_s};
+        housing.terminals = {u"T20"_s, u"T16"_s};
+        lib.connectorParts = {housing};
+        auto terminal = [](const QString &number, const QString &size) {
+            PinPart p;
+            p.partNumber = number;
+            p.contactSize = size;
+            return p;
+        };
+        lib.pinParts = {terminal(u"T20"_s, u"20"_s), terminal(u"T16"_s, u"16"_s), terminal(u"OTHER"_s, {})};
+        doc.model()->setUserLibrary(lib);
+        Harness h = doc.model()->harness();
+        Connector c;
+        c.id = u"c1"_s;
+        c.label = u"X1"_s;
+        c.partNumber = u"HDP-3"_s;
+        for (int i = 1; i <= 3; ++i)
+            c.pins.push_back(Pin{u"p%1"_s.arg(i), QString::number(i), {}, {}, {}, false, {}, {}, {}});
+        h.connectors.push_back(c);
+        doc.model()->reset(h);
+        ConnectorPanel panel(&doc);
+        panel.setConnector(u"c1"_s);
+        panel.resize(600, 500);
+        panel.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&panel));
+        auto *view = panel.findChild<QTableView *>();
+        auto *pins = static_cast<PinTableModel *>(view->model());
+        // What the cell editor's list holds, as the user sees it.
+        auto listed = [&](int row) {
+            const QModelIndex index = pins->index(row, PinTableModel::Terminal);
+            view->setCurrentIndex(index);
+            view->edit(index);
+            QStringList numbers;
+            for (auto *line : view->viewport()->findChildren<QLineEdit *>()) {
+                if (!line->completer())
+                    continue;
+                QAbstractItemModel *model = line->completer()->model();
+                for (int r = 0; r < model->rowCount(); ++r)
+                    numbers << model->index(r, 0).data(Qt::UserRole).toString();
+                emit view->itemDelegate()->closeEditor(line, QAbstractItemDelegate::RevertModelCache);
+            }
+            QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete); // editor gone
+            return numbers;
+        };
+        QCOMPARE(listed(0), QStringList{u"T20"_s});
+        QCOMPARE(listed(1), QStringList{u"T20"_s});
+        QCOMPARE(listed(2), QStringList{u"T16"_s});
+        // The cell says which size the cavity takes.
+        QCOMPARE(pins->index(2, PinTableModel::Terminal).data(Qt::ToolTipRole).toString(),
+                 u"Cavity 3 takes size 16 contacts."_s);
+        // A size 16 terminal typed into a size 20 cavity is flagged.
+        QVERIFY(pins->setData(pins->index(0, PinTableModel::Terminal), u"T16"_s, Qt::EditRole));
+        QTRY_VERIFY(pins->partWarnings(0, PinTableModel::Terminal).join(u' ').contains(u"takes size 20"_s)); // recomputed after the edit
+    }
+
     void connectorFromLibraryHousing()
     {
         Document doc;
@@ -412,13 +522,12 @@ private slots:
         QCOMPARE(connector().pins[3].label, u"D"_s);
         QCOMPARE(doc.undoStack()->count(), undoBase + 2); // the typed text, then the housing
 
-        // Terminal cells: the housing's socket first, then the rest of the library.
+        // Terminal cells: only the housing's socket, not the rest of the library (issue #5).
         auto *pins = static_cast<PinTableModel *>(panel.findChild<QTableView *>()->model());
         const auto choices = pins->partChoices(PinTableModel::Terminal);
-        QCOMPARE(choices.size(), size_t(2));
+        QCOMPARE(choices.size(), size_t(1));
         QCOMPARE(choices[0].partNumber, u"S16"_s);
         QVERIFY(choices[0].madeForHousing);
-        QCOMPARE(choices[1].partNumber, u"OTHER"_s);
         QVERIFY(pins->partChoices(PinTableModel::Notes).empty());
 
         // A smaller housing would lose the wire on pin D: cancelling changes nothing.

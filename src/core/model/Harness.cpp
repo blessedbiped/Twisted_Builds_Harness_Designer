@@ -87,6 +87,16 @@ void SchematicPlacement::setSheetPositions(const std::vector<std::pair<QString, 
         if (positions[i].first != sheetId)
             alsoOn.emplace(positions[i].first, positions[i].second);
     }
+    std::erase_if(shownPins, [&](const auto &entry) {
+        return std::none_of(positions.begin(), positions.end(),
+                            [&](const auto &p) { return p.first == entry.first; });
+    });
+}
+
+const QStringList *SchematicPlacement::shownPinsOn(const QString &sheet) const
+{
+    const auto it = shownPins.find(sheet);
+    return it == shownPins.end() ? nullptr : &it->second;
 }
 
 std::optional<QPointF> SchematicPlacement::positionOn(const QString &resolvedHome, const QString &sheet) const
@@ -144,6 +154,15 @@ std::optional<QPointF> Schematic::positionOn(const QString &placementKey, const 
     if (it == placements.end())
         return std::nullopt;
     return it->second.positionOn(resolvedSheetId(it->second.sheetId), sheetId);
+}
+
+bool Schematic::isPinOnSheet(const QString &connectorId, const QString &pinId, const QString &sheetId) const
+{
+    if (!isOnSheet(connectorId, sheetId))
+        return false;
+    const auto it = placements.find(connectorId);
+    const QStringList *shown = it == placements.end() ? nullptr : it->second.shownPinsOn(sheetId);
+    return !shown || shown->contains(pinId);
 }
 
 } // namespace tbh

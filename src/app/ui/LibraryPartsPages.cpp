@@ -105,6 +105,7 @@ ConnectorPartsPage::ConnectorPartsPage(QWidget *parent)
     , m_gender(new QComboBox(m_form))
     , m_cavities(new QLineEdit(m_form))
     , m_cavityCount(new QLabel(m_form))
+    , m_cavitySizes(new QLineEdit(m_form))
     , m_terminals(new QLineEdit(m_form))
     , m_seals(new QLineEdit(m_form))
     , m_plugs(new QLineEdit(m_form))
@@ -126,6 +127,12 @@ ConnectorPartsPage::ConnectorPartsPage(QWidget *parent)
     m_seals->setAccessibleName(tr("Compatible seals"));
     m_plugs->setAccessibleName(tr("Compatible cavity plugs"));
     m_cavities->setToolTip(tr("Cavity labels in order, as a pattern: \"1-12\", \"A1-A8, B1-B8\" or a list."));
+    m_cavitySizes->setAccessibleName(tr("Contact sizes of the cavities"));
+    m_cavitySizes->setPlaceholderText(tr("e.g. 20: 1-26; 16: 27-29"));
+    m_cavitySizes->setToolTip(tr("For housings that take more than one contact size (Deutsch HDP, MIL-DTL-38999...): "
+                                 "each size and its cavities, separated by \";\". The pin table then offers only "
+                                 "the terminals, seals and plugs of each cavity's size. Leave empty when all "
+                                 "cavities take the same contacts."));
     for (QLineEdit *edit : {m_terminals, m_seals, m_plugs})
         edit->setToolTip(tr("Part numbers made for this housing, separated by commas."));
 
@@ -154,6 +161,7 @@ ConnectorPartsPage::ConnectorPartsPage(QWidget *parent)
     form->addRow(tr("Description:"), m_description);
     form->addRow(tr("Contacts:"), m_gender);
     form->addRow(tr("Cavities:"), cavityRow);
+    form->addRow(tr("Contact sizes:"), m_cavitySizes);
     form->addRow(tr("Terminals:"), m_terminals);
     form->addRow(tr("Seals:"), m_seals);
     form->addRow(tr("Cavity plugs:"), m_plugs);
@@ -267,6 +275,7 @@ void ConnectorPartsPage::show(int index)
     m_description->setText(part.description);
     m_gender->setCurrentIndex(m_gender->findData(int(part.gender)));
     m_cavities->setText(compressPinLabels(part.cavityLabels));
+    m_cavitySizes->setText(cavitySizesText(part));
     m_terminals->setText(joinList(part.terminals));
     m_seals->setText(joinList(part.seals));
     m_plugs->setText(joinList(part.plugs));
@@ -288,12 +297,18 @@ bool ConnectorPartsPage::storeCurrent(QString *error)
         *error = tr("%1: cavities: %2").arg(partNumber, patternError);
         return false;
     }
+    const auto sizes = parseCavitySizes(m_cavitySizes->text(), *labels, &patternError);
+    if (!sizes) {
+        *error = tr("%1: contact sizes: %2").arg(partNumber, patternError);
+        return false;
+    }
     part.partNumber = partNumber;
     part.manufacturer = m_manufacturer->text().trimmed();
     part.family = m_family->text().trimmed();
     part.description = m_description->text().trimmed();
     part.gender = Gender(m_gender->currentData().toInt());
     part.cavityLabels = *labels;
+    part.cavitySizes = *sizes;
     part.terminals = splitList(m_terminals->text());
     part.seals = splitList(m_seals->text());
     part.plugs = splitList(m_plugs->text());
@@ -328,8 +343,11 @@ PinPartsPage::PinPartsPage(QWidget *parent)
     m_filter->setAccessibleName(tr("Filter terminals, seals and plugs"));
     m_table->setAccessibleName(tr("Terminals, seals and plugs"));
     m_table->setHorizontalHeaderLabels({tr("Kind"), tr("Part number"), tr("Manufacturer"), tr("Description"),
-                                        tr("Wire from"), tr("Wire to"), tr("Insulation Ø min (mm)"),
-                                        tr("Insulation Ø max (mm)"), QString()});
+                                        tr("Contact size"), tr("Wire from"), tr("Wire to"),
+                                        tr("Insulation Ø min (mm)"), tr("Insulation Ø max (mm)"), QString()});
+    m_table->horizontalHeaderItem(ContactSize)->setToolTip(
+        tr("Contact (cavity) size the part is made for, e.g. \"16\" or \"22D\", for housings that mix sizes. "
+           "Leave empty if it fits any cavity of its housings."));
     m_table->horizontalHeaderItem(WireMin)->setToolTip(
         tr("Smallest and largest conductor the terminal takes, e.g. \"20 AWG\" and \"16 AWG\", or "
            "\"0.5 mm²\". A number without a unit is AWG."));
@@ -396,6 +414,7 @@ void PinPartsPage::addRow(const PinPart &p, int loaded)
     m_table->setItem(row, PartNumber, partNumber);
     m_table->setItem(row, Manufacturer, new QTableWidgetItem(p.manufacturer));
     m_table->setItem(row, Description, new QTableWidgetItem(p.description));
+    m_table->setItem(row, ContactSize, new QTableWidgetItem(p.contactSize));
     m_table->setItem(row, WireMin, new QTableWidgetItem(p.wireMin ? gaugeText(*p.wireMin) : QString()));
     m_table->setItem(row, WireMax, new QTableWidgetItem(p.wireMax ? gaugeText(*p.wireMax) : QString()));
     m_table->setItem(row, InsulationMin, new QTableWidgetItem(number(p.insulationMinMm)));
@@ -432,6 +451,7 @@ bool PinPartsPage::store(std::vector<PinPart> *parts, QString *error)
         p.partNumber = text(PartNumber);
         p.manufacturer = text(Manufacturer);
         p.description = text(Description);
+        p.contactSize = text(ContactSize);
         if (p.partNumber.isEmpty()) {
             *error = tr("Terminals, seals and plugs, row %1: enter a part number.").arg(row + 1);
             return false;

@@ -74,6 +74,32 @@ private slots:
         QVERIFY(parts.pinParts.empty());
     }
 
+    void contactSizes()
+    {
+        // One "Contact size" column: cavity sizes on housings, the part's size on terminals and
+        // plugs. "Contact sizes" is read for housings too. A bad size list skips the row.
+        const QByteArray csv = "Type,Part number,Cavities,Contact size,Contact sizes\n"
+                               "housing,HDP-6,1-6,\"20: 1-4; 16: 5, 6\",\n"
+                               "housing,HDP-2,1-2,,12: 1-2\n"
+                               "housing,BAD,1-2,20: 3,\n" // line 4: no cavity 3
+                               "terminal,T20,,20,\n"
+                               "plug,P16,,16,\n";
+        const PartsCsv parts = readPartsCsv(csv);
+        QCOMPARE(parts.problems.size(), 1);
+        QVERIFY2(parts.problems[0].startsWith(u"Line 4:"_s), qPrintable(parts.problems[0]));
+        QCOMPARE(parts.connectorParts.size(), size_t(2));
+        QCOMPARE(parts.connectorParts[0].cavitySizes,
+                 (QStringList{u"20"_s, u"20"_s, u"20"_s, u"20"_s, u"16"_s, u"16"_s}));
+        QCOMPARE(parts.connectorParts[1].cavitySizes, (QStringList{u"12"_s, u"12"_s}));
+        QCOMPARE(parts.pinParts.size(), size_t(2));
+        QCOMPARE(parts.pinParts[0].contactSize, u"20"_s);
+        QCOMPARE(parts.pinParts[1].contactSize, u"16"_s);
+        // The template shows it: a housing with two sizes.
+        const PartsCsv example = readPartsCsv(partsCsvTemplate());
+        QCOMPARE(example.connectorParts[0].cavitySizes, (QStringList{u"16"_s, u"16"_s, u"12"_s, u"12"_s}));
+        QCOMPARE(example.pinParts[0].contactSize, u"16"_s);
+    }
+
     void templateReadsBack()
     {
         const PartsCsv parts = readPartsCsv(partsCsvTemplate());

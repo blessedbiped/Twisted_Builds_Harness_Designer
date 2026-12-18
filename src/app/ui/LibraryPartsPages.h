@@ -47,6 +47,7 @@ private:
     QComboBox *m_gender;
     QLineEdit *m_cavities;
     QLabel *m_cavityCount;
+    QLineEdit *m_cavitySizes; // "20: 1-26; 16: 27-29"
     QLineEdit *m_terminals;
     QLineEdit *m_seals;
     QLineEdit *m_plugs;
@@ -58,7 +59,7 @@ class PinPartsPage : public QWidget
     Q_OBJECT
 
 public:
-    enum Column { Kind, PartNumber, Manufacturer, Description, WireMin, WireMax, InsulationMin,
+    enum Column { Kind, PartNumber, Manufacturer, Description, ContactSize, WireMin, WireMax, InsulationMin,
                   InsulationMax, Approximate, ColumnCount };
 
     explicit PinPartsPage(QWidget *parent = nullptr);

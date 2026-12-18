@@ -320,6 +320,13 @@ void MainWindow::createDocks()
     auto *properties = new PropertiesPanel(m_document, m_selection, this);
     connect(properties->connectorPanel(), &ConnectorPanel::displayChangeRequested, m_schematic,
             &SchematicView::setConnectorDisplay);
+    connect(properties->connectorPanel(), &ConnectorPanel::shownPinsRequested, m_schematic,
+            [this](const QString &connectorId, const QStringList &pinIds, bool allPins) {
+                m_schematic->setShownPins(connectorId, allPins ? std::nullopt : std::optional(pinIds));
+            });
+    properties->connectorPanel()->setSchematicSheet(m_schematic->schematicScene()->currentSheet());
+    connect(m_schematic->schematicScene(), &SchematicScene::currentSheetChanged, properties->connectorPanel(),
+            &ConnectorPanel::setSchematicSheet);
     connect(properties->cablePanel(), &CablePanel::addShieldRequested, m_schematic, &SchematicView::addShieldWire);
     auto *scroll = new QScrollArea(this);
     scroll->setWidget(properties);

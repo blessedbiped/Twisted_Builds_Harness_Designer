@@ -140,6 +140,12 @@ QVariant PinTableModel::data(const QModelIndex &index, int role) const
     }
     if (role == Qt::DecorationRole || role == Qt::ToolTipRole || role == Qt::ForegroundRole) {
         const QStringList warnings = partWarnings(index.row(), index.column());
+        const bool partColumn = index.column() == Terminal || index.column() == Seal || index.column() == PlugPart;
+        if (warnings.isEmpty() && role == Qt::ToolTipRole && partColumn) {
+            // Mixed-size housings: say which contact size this cavity takes.
+            if (const QString size = cavitySize(index.row()); !size.isEmpty())
+                return tr("Cavity %1 takes size %2 contacts.").arg(pin.label, size);
+        }
         if (warnings.isEmpty())
             return {};
         if (role == Qt::ToolTipRole)
@@ -270,7 +276,16 @@ QString PinTableModel::housingPartNumber() const
     return c ? c->partNumber : QString();
 }
 
-std::vector<PartChoice> PinTableModel::partChoices(int column) const
+QString PinTableModel::cavitySize(int row) const
+{
+    const Connector *c = m_document->model()->find<Connector>(m_connectorId);
+    const ConnectorPart *housing = c ? m_document->model()->library().connectorPart(c->partNumber) : nullptr;
+    if (!housing || row < 0 || row >= int(c->pins.size()))
+        return {};
+    return housing->cavitySizeFor(c->pins[size_t(row)].label, row);
+}
+
+std::vector<PartChoice> PinTableModel::partChoices(int column, int row) const
 {
     PinPartKind kind;
     switch (column) {
@@ -286,7 +301,7 @@ std::vector<PartChoice> PinTableModel::partChoices(int column) const
     default:
         return {};
     }
-    return pinPartChoices(m_document->model()->library(), housingPartNumber(), kind);
+    return pinPartChoices(m_document->model()->library(), housingPartNumber(), kind, cavitySize(row));
 }
 
 QStringList PinTableModel::wiredChoices(int row) const
@@ -366,6 +381,8 @@ QModelIndexList sortedSelection(const QItemSelectionModel *selection)
 QStandardItem *partItem(const PartChoice &choice, const QString &housing)
 {
     QStringList details;
+    if (choice.part && !choice.part->contactSize.isEmpty())
+        details << PinTableModel::tr("size %1").arg(choice.part->contactSize);
     if (choice.part && !choice.part->description.isEmpty())
         details << choice.part->description;
     if (choice.madeForHousing)
@@ -470,7 +487,8 @@ public:
             completer->setFilterMode(Qt::MatchContains);
             line->setCompleter(completer);
         }
-        const std::vector<PartChoice> parts = line ? m_pins->partChoices(index.column()) : std::vector<PartChoice>{};
+        const std::vector<PartChoice> parts =
+            line ? m_pins->partChoices(index.column(), index.row()) : std::vector<PartChoice>{};
         if (!parts.empty()) {
             // Library parts, those made for the housing first (in bold); the list opens with
             // the editor so they can be picked without typing.
@@ -654,6 +672,7 @@ ConnectorPanel::ConnectorPanel(Document *document, QWidget *parent)
     , m_pinCount(new QSpinBox(this))
     , m_collapsed(new QCheckBox(tr("Collapsed"), this))
     , m_visibleRows(new QSpinBox(this))
+    , m_shownPins(new QLineEdit(this))
     , m_pins(new PinTableModel(document, this))
     , m_table(new PinTableView(this))
     , m_wiredMessage(new QLabel(this))
@@ -676,6 +695,23 @@ ConnectorPanel::ConnectorPanel(Document *document, QWidget *parent)
     displayRow->addWidget(m_collapsed);
     displayRow->addWidget(new QLabel(tr("Visible rows:"), this));
     displayRow->addWidget(m_visibleRows, 1);
+    m_shownPins->setPlaceholderText(tr("All pins"));
+    m_shownPins->setClearButtonEnabled(true);
+    m_shownPins->setAccessibleName(tr("Pins shown on this schematic sheet"));
+    m_shownPins->setToolTip(tr("Pins of this connector shown on the current schematic sheet, e.g. \"1-25, 61\". "
+                               "Leave empty to show all. Show other pins on another sheet (Also Show on "
+                               "Sheet); each wire is drawn on a sheet that shows its pin."));
+    auto *wiredOnly = new QToolButton(this);
+    wiredOnly->setText(tr("Wired"));
+    wiredOnly->setToolTip(tr("Show only the pins that have wires on this sheet"));
+    wiredOnly->setAccessibleName(tr("Show only wired pins on this sheet"));
+    auto *shownRow = new QHBoxLayout;
+    shownRow->addWidget(m_shownPins, 1);
+    shownRow->addWidget(wiredOnly);
+    connect(wiredOnly, &QToolButton::clicked, this, [this] {
+        if (const Connector *c = m_document->model()->find<Connector>(m_id))
+            emit shownPinsRequested(m_id, wiredPinIds(m_document->model()->harness(), *c), false);
+    });
 
     m_partNumber->setCompleter(m_housings);
     m_partNumber->setAccessibleName(tr("Connector part number"));
@@ -742,6 +778,9 @@ ConnectorPanel::ConnectorPanel(Document *document, QWidget *parent)
     form->addRow(tr("&Notes:"), m_notes);
     form->addRow(tr("Pins:"), pinsRow);
     form->addRow(tr("Display:"), displayRow);
+    auto *shownLabel = new QLabel(tr("Pins on s&heet:"), this);
+    shownLabel->setBuddy(m_shownPins);
+    form->addRow(shownLabel, shownRow);
 
     m_table->setModel(m_pins);
     m_table->setItemDelegate(new PinCellDelegate(m_table, m_pins));
@@ -787,6 +826,7 @@ ConnectorPanel::ConnectorPanel(Document *document, QWidget *parent)
     connect(m_visibleRows, &QSpinBox::valueChanged, this, [this](int rows) {
         emit displayChangeRequested(m_id, m_collapsed->isChecked(), rows);
     });
+    connect(m_shownPins, &QLineEdit::editingFinished, this, &ConnectorPanel::commitShownPins);
 
     HarnessModel *model = document->model();
     connect(model, &HarnessModel::entityChanged, this, [this](EntityKind kind, const QString &id) {
@@ -828,6 +868,42 @@ void ConnectorPanel::refresh()
     const SchematicPlacement *p = m_document->model()->placement(m_id);
     m_collapsed->setChecked(p && p->collapsed);
     m_visibleRows->setValue(p ? p->maxVisibleRows : 0);
+    const QStringList *shown = p ? p->shownPinsOn(m_document->model()->harness().schematic.resolvedSheetId(m_sheet))
+                                 : nullptr;
+    m_shownPins->setText(shown ? shownPinsText(*c, *shown) : QString());
+}
+
+void ConnectorPanel::setSchematicSheet(const QString &sheetId)
+{
+    m_sheet = sheetId;
+    refresh();
+}
+
+void ConnectorPanel::commitShownPins()
+{
+    const Connector *c = m_document->model()->find<Connector>(m_id);
+    if (!c)
+        return;
+    const SchematicPlacement *p = m_document->model()->placement(m_id);
+    const QStringList *current =
+        p ? p->shownPinsOn(m_document->model()->harness().schematic.resolvedSheetId(m_sheet)) : nullptr;
+    const QString text = m_shownPins->text();
+    if (text.trimmed().isEmpty()) {
+        if (current)
+            emit shownPinsRequested(m_id, {}, true);
+        return;
+    }
+    QString error;
+    const auto ids = parseShownPins(*c, text, &error);
+    if (!ids) {
+        m_wiredMessage->setText(error);
+        m_wiredMessage->show();
+        return; // keep the text so it can be fixed
+    }
+    if (!current || *current != *ids)
+        emit shownPinsRequested(m_id, *ids, false);
+    else
+        refresh(); // tidy the text ("1,2,3" -> "1-3")
 }
 
 void ConnectorPanel::commitInfo()
