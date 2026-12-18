@@ -124,6 +124,21 @@ run the `screenshots`/`screenshot` test functions in `tests/app`.
   clear of those before it; labels slide along the bundle (beside a vertical run if need
   be). Where two bundles still cross, the later is tried first (`SchematicScene::updateCables`,
   `CableItem::crossings`), so two pairs out of the same splices nest instead of overlapping.
+  GitHub issue #6 (huge connectors): a connector shows chosen pins per sheet
+  (`SchematicPlacement::shownPins`, sheet id -> pin ids, no schema bump). Set from the
+  connector's right-click Schematic Pins > Pins on This Sheet... / Only Wired Pins / All Pins,
+  or the connector panel's "Pins on sheet" field ("1-25, 61"; `parseShownPins`/`shownPinsText`
+  in `Queries`). `wireSheets()` counts a pin end as on a sheet only where its pin is shown, so
+  each wire is drawn where its pin is (off-sheet tags otherwise). `ConnectorItem` draws a list
+  of shown rows (`m_slots`; visible rows / scrolling work within it), a dashed break where pins
+  are skipped, "N of M pins" in the header. Lists follow sheet delete/move (`movedShownPins`
+  in `EditOps`) and copy/paste (pin ids remapped in `assignNewIds`).
+  GitHub issue #5 (mixed contact sizes): `PinPart::contactSize`, `ConnectorPart::cavitySizes`
+  (per cavity; library dialog "Contact sizes: 20: 1-26; 16: 27-29", CSV "Contact size"
+  column). The pin table's Terminal/Seal/Plug list offers only the housing's parts of the
+  cavity's size (`pinPartChoices(..., cavitySize)`; the whole library only when the housing
+  lists none), and a part of another size is a part problem (`calc::addPartProblems`).
+  Seed library parts carry no contact sizes yet (add only from verified datasheets).
 - Still open (not in any finished milestone): UI for manual wire route overrides (`routeSegmentIds`), keyboard-only wire/segment drawing,
   translations for languages other than English.
 - User preferences: inches by default (mm/cm optional, set in Edit > Preferences); work on a
