@@ -120,6 +120,10 @@ run the `screenshots`/`screenshot` test functions in `tests/app`.
   through S1/S2) is drawn as a twisted bundle, not tags; leads that stop short run straight on
   to the bundle start, and a wire on a splice dot faces its run (`CableItem::follow`). Pins on
   different connectors still get tags.
+  Cables are laid out in harness order, each keeping its bundle (levels, run) and labels
+  clear of those before it; labels slide along the bundle (beside a vertical run if need
+  be). Where two bundles still cross, the later is tried first (`SchematicScene::updateCables`,
+  `CableItem::crossings`), so two pairs out of the same splices nest instead of overlapping.
 - Still open (not in any finished milestone): UI for manual wire route overrides (`routeSegmentIds`), keyboard-only wire/segment drawing,
   translations for languages other than English.
 - User preferences: inches by default (mm/cm optional, set in Edit > Preferences); work on a
