@@ -315,7 +315,9 @@ private:
 // then gather into one bundle that follows a wire-like route to the other end: twisted
 // strands for a twisted cable, a dashed outline for a shield, and the cable's label near
 // each end. The bundle runs level with one of its own conductors' pins, so a wire on a pin
-// between them is not hidden under it. Otherwise a small tag with the label on each end of each conductor. Clicking the
+// between them is not hidden under it. Ends on splices or free ends need not line up (a CAN
+// pair through two splices): leads that stop short run straight on to where the bundle
+// starts. Otherwise a small tag with the label on each end of each conductor. Clicking the
 // bundle or a tag selects the cable.
 class CableItem : public QGraphicsItem
 {

@@ -116,6 +116,10 @@ run the `screenshots`/`screenshot` test functions in `tests/app`.
   (`Problem::Kind::ConnectorNotInLayout`), middle double-click fits, and seed data from its
   catalog (M22759/18, Deutsch shrink boot adapter housings, TE/ProWire boots; see
   `resources/default-library/README.md`).
+  Fix: a twisted cable whose conductors end on different splices or free ends (a CAN pair
+  through S1/S2) is drawn as a twisted bundle, not tags; leads that stop short run straight on
+  to the bundle start, and a wire on a splice dot faces its run (`CableItem::follow`). Pins on
+  different connectors still get tags.
 - Still open (not in any finished milestone): UI for manual wire route overrides (`routeSegmentIds`), keyboard-only wire/segment drawing,
   translations for languages other than English.
 - User preferences: inches by default (mm/cm optional, set in Edit > Preferences); work on a

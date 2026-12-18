@@ -948,6 +948,89 @@ private slots:
                  qPrintable(u"bundle run %1, LIN run %2"_s.arg(bundleRun).arg(lin->runX())));
     }
 
+    // A CAN bus with splices: each wire of a pair goes to its own splice, and the splices sit
+    // at different places, so the pair's ends are not on one item side at one x (hands-on
+    // test: TP1/TP2/TP3 drawn as tags, no twist). Each pair is still one twisted bundle;
+    // each strand runs from its own lead, straight out to where the bundle starts.
+    void cableBetweenSplicesIsTwisted_data()
+    {
+        QTest::addColumn<WireLead>("spliceLead"); // how the wires meet the splices
+        QTest::newRow("on the splice leads") << WireLead::Left;
+        QTest::newRow("on the splice dots") << WireLead::Auto;
+    }
+    void cableBetweenSplicesIsTwisted()
+    {
+        QFETCH(WireLead, spliceLead);
+        Fixture f;
+        Harness h;
+        h.connectors.push_back(makeConnector(u"J1"_s, 2));
+        h.connectors.push_back(makeConnector(u"J2"_s, 2));
+        h.connectors.push_back(makeConnector(u"J3"_s, 2)); // the bus goes on to J2 and J3
+        h.schematic.placements[h.connectors[2].id] = SchematicPlacement{QPointF(1000, -350), false, 0, {}};
+        h.schematic.placements[h.connectors[0].id] = SchematicPlacement{QPointF(0, 0), false, 0, {}};
+        h.schematic.placements[h.connectors[1].id] = SchematicPlacement{QPointF(1000, -150), false, 0, {}};
+        // S2 sits 40 right of and 30 below S1, as in the screenshot.
+        h.splices = {Splice{u"s1"_s, u"S1"_s, {}, {}, {}}, Splice{u"s2"_s, u"S2"_s, {}, {}, {}}};
+        h.schematic.placements[u"s1"_s] = SchematicPlacement{QPointF(600, -60), false, 0, {}};
+        h.schematic.placements[u"s2"_s] = SchematicPlacement{QPointF(640, -30), false, 0, {}};
+        const WireLead out = spliceLead == WireLead::Left ? WireLead::Right : WireLead::Auto;
+        auto wire = [&](const QString &id, WireEnd a, WireLead leadA, WireEnd b, WireLead leadB, const QString &color) {
+            Wire w;
+            w.id = id;
+            w.endA = std::move(a);
+            w.leadA = leadA;
+            w.endB = std::move(b);
+            w.leadB = leadB;
+            w.baseColor = color;
+            w.gauge = {20, GaugeSystem::Awg};
+            h.wires.push_back(w);
+        };
+        const Connector &j1 = h.connectors[0];
+        const Connector &j2 = h.connectors[1];
+        wire(u"hi1"_s, PinRef{j1.id, j1.pins[0].id}, WireLead::Auto, SpliceRef{u"s1"_s}, spliceLead, u"ORN"_s);
+        wire(u"lo1"_s, PinRef{j1.id, j1.pins[1].id}, WireLead::Auto, SpliceRef{u"s2"_s}, spliceLead, u"YEL"_s);
+        wire(u"hi2"_s, SpliceRef{u"s1"_s}, out, PinRef{j2.id, j2.pins[0].id}, WireLead::Auto, u"ORN"_s);
+        wire(u"lo2"_s, SpliceRef{u"s2"_s}, out, PinRef{j2.id, j2.pins[1].id}, WireLead::Auto, u"YEL"_s);
+        const Connector &j3 = h.connectors[2];
+        wire(u"hi3"_s, SpliceRef{u"s1"_s}, out, PinRef{j3.id, j3.pins[0].id}, WireLead::Auto, u"ORN"_s);
+        wire(u"lo3"_s, SpliceRef{u"s2"_s}, out, PinRef{j3.id, j3.pins[1].id}, WireLead::Auto, u"YEL"_s);
+        Cable in{u"in"_s, u"TP1"_s, {u"hi1"_s, u"lo1"_s}};
+        Cable onward{u"onward"_s, u"TP2"_s, {u"hi2"_s, u"lo2"_s}};
+        Cable up{u"up"_s, u"TP3"_s, {u"hi3"_s, u"lo3"_s}};
+        h.cables = {in, onward, up};
+        f.reset(h);
+        if (!imageDir().isEmpty()) {
+            f.view.resetTransform();
+            f.view.centerOn(QPointF(650, -120));
+            f.view.grab().save(imageDir() + u"/schematic-cable-splices-%1.png"_s.arg(int(spliceLead)));
+        }
+
+        for (const QString &cableId : {u"in"_s, u"onward"_s, u"up"_s}) {
+            const CableItem *item = f.scene()->cableItem(cableId);
+            QVERIFY(item);
+            QVERIFY2(item->bundle(), qPrintable(cableId + u" has no twisted bundle"_s));
+            QVERIFY(item->tags().empty());
+            const CableItem::Bundle &bundle = *item->bundle();
+            QCOMPARE(bundle.lanes.size(), size_t(2));
+            for (size_t i = 0; i < bundle.lanes.size(); ++i) {
+                const WireItem *w = f.scene()->wireItem(bundle.lanes[i].wireId);
+                QCOMPARE(w->leadsOnly(), CableItem::kLeadLength);
+                // Where the wire's own drawn lead stops at each end: kLeadLength out of a pin
+                // or splice lead; on a splice dot, the dot itself (the wire draws nothing there).
+                auto leadEnd = [](const Anchor &end) {
+                    return end.point + QPointF(end.direction * CableItem::kLeadLength, 0);
+                };
+                const QPointF first = bundle.strands[i].points.front();
+                const QPointF last = bundle.strands[i].points.back();
+                // End A of the bundle is end A of its first conductor; both pairs run in wire order.
+                QVERIFY2(QLineF(first, leadEnd(w->anchorA())).length() < 0.01,
+                         qPrintable(u"%1 strand starts at %2,%3"_s.arg(w->wire().id).arg(first.x()).arg(first.y())));
+                QVERIFY2(QLineF(last, leadEnd(w->anchorB())).length() < 0.01,
+                         qPrintable(u"%1 strand ends at %2,%3"_s.arg(w->wire().id).arg(last.x()).arg(last.y())));
+            }
+        }
+    }
+
     // Strands of a twist: angle 2*pi*(turns + i/n), offset -cos, in front where sin > 0.
     void twistStrands()
     {

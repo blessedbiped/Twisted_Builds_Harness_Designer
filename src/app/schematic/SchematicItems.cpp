@@ -1186,28 +1186,60 @@ void CableItem::follow(const std::vector<const WireItem *> &conductors, const st
     }
     m_bundle.reset();
     m_tags.clear();
-    // A bundle when every conductor runs between the same two item sides: end A is the end
-    // nearest the first conductor's end A.
-    std::vector<std::pair<Anchor, Anchor>> ends; // per shown conductor: end A, end B
+    // A bundle when every conductor leaves its two ends facing the same two ways: end A is
+    // the end nearest the first conductor's end A. The ends need not be on one item: a CAN
+    // pair spliced into a bus has each wire on its own splice, wherever those were placed.
+    // A wire on a splice dot (no lead, direction 0) leaves it towards its vertical run.
+    auto facing = [](const Anchor &end, const Anchor &other, const WireItem *w) {
+        if (end.direction != 0)
+            return end.direction;
+        qreal towards = w->runX() - end.point.x();
+        if (std::abs(towards) < 0.5)
+            towards = other.point.x() - end.point.x();
+        return towards < 0 ? -1 : 1;
+    };
+    // Where the conductor's own drawn lead stops: kLeadLength out of a pin or splice lead, at
+    // the dot itself for a wire on a splice dot (WireItem::leadsClip draws nothing there).
+    auto leadEnd = [](const Anchor &end) { return end.point + QPointF(end.direction * kLeadLength, 0); };
+    std::vector<std::pair<Anchor, Anchor>> ends; // per shown conductor: end A, end B (facing set)
+    std::vector<std::pair<QPointF, QPointF>> leadEnds; // per shown conductor: at end A, at end B
+    std::vector<std::pair<bool, bool>> onPins;         // per shown conductor: end A, end B on a pin
     bool together = shown.size() >= 2;
     if (together) {
         const Anchor refA = shown.front()->anchorA();
-        const Anchor refB = shown.front()->anchorB();
-        auto sameSide = [](const Anchor &end, const Anchor &ref) {
-            return end.direction != 0 && end.direction == ref.direction && std::abs(end.point.x() - ref.point.x()) < 0.5;
-        };
+        const int facingA = facing(refA, shown.front()->anchorB(), shown.front());
+        const int facingB = facing(shown.front()->anchorB(), refA, shown.front());
         for (const WireItem *w : shown) {
             const Anchor &a = w->anchorA();
             const Anchor &b = w->anchorB();
             const bool aFirst = QLineF(a.point, refA.point).length() <= QLineF(b.point, refA.point).length();
-            const Anchor &near = aFirst ? a : b;
-            const Anchor &far = aFirst ? b : a;
-            if (!sameSide(near, refA) || !sameSide(far, refB)) {
+            Anchor near = aFirst ? a : b;
+            Anchor far = aFirst ? b : a;
+            const Wire &wire = w->wire();
+            onPins.emplace_back(std::holds_alternative<PinRef>(aFirst ? wire.endA : wire.endB),
+                                std::holds_alternative<PinRef>(aFirst ? wire.endB : wire.endA));
+            leadEnds.emplace_back(leadEnd(near), leadEnd(far));
+            near.direction = facing(near, far, w);
+            far.direction = facing(far, near, w);
+            if (near.direction != facingA || far.direction != facingB) {
                 together = false;
                 break;
             }
             ends.emplace_back(near, far);
         }
+    }
+    // Pins at different x are on different connectors (or sides): those conductors part ways,
+    // so they are tagged. Only splices and free ends may sit apart and still start the bundle.
+    for (const bool endB : {false, true}) {
+        if (!together)
+            break;
+        const qreal x0 = endB ? leadEnds.front().second.x() : leadEnds.front().first.x();
+        bool apart = false, pins = false;
+        for (size_t i = 0; i < leadEnds.size(); ++i) {
+            apart = apart || std::abs((endB ? leadEnds[i].second.x() : leadEnds[i].first.x()) - x0) > 0.5;
+            pins = pins || (endB ? onPins[i].second : onPins[i].first);
+        }
+        together = !(apart && pins);
     }
     // A conductor that had to go around a connector box has no single run to follow.
     together = together && std::none_of(shown.begin(), shown.end(), [](const WireItem *w) {
@@ -1277,10 +1309,17 @@ void CableItem::follow(const std::vector<const WireItem *> &conductors, const st
 
     // Centerline: out of each end past the leads and the gathering, then along one vertical
     // run where the conductors' runs are on average, kept clear of the gathering if it can be
-    // and moved off other wires' runs.
+    // and moved off other wires' runs. Leads that stop short of the furthest one out (on
+    // splices placed apart) run straight on, level with their lead, to where the bundle starts.
     qreal run = runSum / qreal(n);
-    const qreal xA = a0.point.x() + a0.direction * kLeadLength;
-    const qreal xB = b0.point.x() + b0.direction * kLeadLength;
+    qreal xA = leadEnds.front().first.x();
+    qreal xB = leadEnds.front().second.x();
+    bool staggered = false; // the leads do not all stop at one x
+    for (const auto &[endA, endB] : leadEnds) {
+        staggered = staggered || std::abs(endA.x() - xA) > 0.5 || std::abs(endB.x() - xB) > 0.5;
+        xA = a0.direction > 0 ? std::max(xA, endA.x()) : std::min(xA, endA.x());
+        xB = b0.direction > 0 ? std::max(xB, endB.x()) : std::min(xB, endB.x());
+    }
     // Level with the conductor pin nearest the middle of each end whose way to the run is
     // clear (else the nearest): a wire on a pin between the conductors stays visible.
     auto levelAt = [&](bool endA, qreal mid) {
@@ -1326,7 +1365,21 @@ void CableItem::follow(const std::vector<const WireItem *> &conductors, const st
     std::vector<QRectF> keepOut;
     for (const QRectF &rect : obstacles)
         keepOut.push_back(rect.adjusted(-bundle.radius, -bundle.radius, bundle.radius, bundle.radius));
-    if (pathCrossesRects(bundle.path, keepOut)) {
+    // Leads that run on to the bundle's start must not cross a box either, and the bundle
+    // must have room between its two starts.
+    QPainterPath runOns;
+    for (size_t i = 0; i < n; ++i) {
+        for (const auto &[from, to] : {std::pair{leadEnds[i].first, QPointF(xA, bundle.lanes[i].yA)},
+                                       std::pair{leadEnds[i].second, QPointF(xB, bundle.lanes[i].yB)}}) {
+            if (std::abs(from.x() - to.x()) > 0.5) {
+                runOns.moveTo(from);
+                runOns.lineTo(to);
+            }
+        }
+    }
+    const bool cramped = staggered && a0.direction != b0.direction
+                         && (gatheredB.x() - gatheredA.x()) * a0.direction < 2 * WireItem::kCornerRadius;
+    if (cramped || pathCrossesRects(bundle.path, keepOut) || (staggered && pathCrossesRects(runOns, obstacles))) {
         drawTags();
         return;
     }
@@ -1362,6 +1415,18 @@ void CableItem::follow(const std::vector<const WireItem *> &conductors, const st
                 point.setY(bundle.lanes[i].yB + (point.y() - bundle.lanes[i].yB) * inB);
             bundle.strands[i].points.push_back(point);
             bundle.strands[i].front.push_back(p.front);
+        }
+    }
+    // Run-ons from leads that stop short of the bundle's start.
+    for (size_t i = 0; i < n; ++i) {
+        TwistStrand &strand = bundle.strands[i];
+        if (std::abs(leadEnds[i].first.x() - strand.points.front().x()) > 0.01) {
+            strand.points.insert(strand.points.begin(), leadEnds[i].first);
+            strand.front.insert(strand.front.begin(), strand.front.front());
+        }
+        if (std::abs(leadEnds[i].second.x() - strand.points.back().x()) > 0.01) {
+            strand.points.push_back(leadEnds[i].second);
+            strand.front.push_back(strand.front.back());
         }
     }
     m_bundle = std::move(bundle);
