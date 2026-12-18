@@ -1029,6 +1029,37 @@ private slots:
                          qPrintable(u"%1 strand ends at %2,%3"_s.arg(w->wire().id).arg(last.x()).arg(last.y())));
             }
         }
+
+        // TP2 and TP3 both leave S1/S2 for the same side: they take different levels out of
+        // the splices and different runs, so neither bundle lies on the other, and no label
+        // is printed over another label or over another bundle.
+        const CableItem::Bundle &tp2 = *f.scene()->cableItem(u"onward"_s)->bundle();
+        const CableItem::Bundle &tp3 = *f.scene()->cableItem(u"up"_s)->bundle();
+        const qreal apart = tp2.radius + tp3.radius;
+        QVERIFY2(std::abs(tp2.startA.y() - tp3.startA.y()) >= apart,
+                 qPrintable(u"levels %1 and %2"_s.arg(tp2.startA.y()).arg(tp3.startA.y())));
+        QVERIFY2(std::abs(tp2.run - tp3.run) >= apart, qPrintable(u"runs %1 and %2"_s.arg(tp2.run).arg(tp3.run)));
+        // Nor do they cross: TP3, going up further, keeps inside TP2.
+        QCOMPARE(CableItem::crossings(tp2, tp3), 0);
+        std::vector<std::pair<QString, QRectF>> labels;
+        for (const QString &cableId : {u"in"_s, u"onward"_s, u"up"_s}) {
+            for (const QRectF &r : f.scene()->cableItem(cableId)->labelRects())
+                labels.emplace_back(cableId, r);
+        }
+        QCOMPARE(labels.size(), size_t(6));
+        for (size_t i = 0; i < labels.size(); ++i) {
+            for (size_t j = i + 1; j < labels.size(); ++j)
+                QVERIFY2(!labels[i].second.intersects(labels[j].second),
+                         qPrintable(labels[i].first + u" label over "_s + labels[j].first));
+        }
+        // Nor over the other pair's bundle.
+        for (const auto &[label, bundle] : {std::pair{u"up"_s, &tp2}, std::pair{u"onward"_s, &tp3}}) {
+            QPainterPathStroker stroker;
+            stroker.setWidth(2 * bundle->radius);
+            const QPainterPath area = stroker.createStroke(bundle->path);
+            for (const QRectF &r : f.scene()->cableItem(label)->labelRects())
+                QVERIFY2(!area.intersects(r), qPrintable(label + u" label over the other bundle"_s));
+        }
     }
 
     // Strands of a twist: angle 2*pi*(turns + i/n), offset -cos, in front where sin > 0.

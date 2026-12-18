@@ -114,9 +114,8 @@ void SchematicScene::rebuild()
     m_building = false;
     recordObstacles();
     for (const Wire &w : h.wires)
-        updateWire(w.id);
-    for (const Cable &c : h.cables)
-        updateCable(c.id);
+        routeWire(w.id);
+    updateCables();
     applyShieldWires();
     syncSelectionFromModel();
     if (m_sheet != previousSheet)
@@ -324,9 +323,16 @@ void SchematicScene::removeCable(const QString &id)
         if (WireItem *wire = m_wires.value(wireId))
             wire->setLeadsOnly(isBundled(wireId) ? CableItem::kLeadLength : 0);
     }
+    updateCables(); // the cables after it may move back
 }
 
 void SchematicScene::updateCable(const QString &cableId)
+{
+    if (m_cables.contains(cableId))
+        updateCables();
+}
+
+void SchematicScene::layoutCable(const QString &cableId, const std::vector<const CableItem *> &laidOut)
 {
     CableItem *item = m_cables.value(cableId);
     if (!item)
@@ -339,7 +345,7 @@ void SchematicScene::updateCable(const QString &cableId)
         if (!m_cablesByWire.contains(it.key(), cableId))
             others.push_back(it.value());
     }
-    item->follow(conductors, others, wireObstacles());
+    item->follow(conductors, others, wireObstacles(), laidOut);
     // A cable draws its bundled conductors itself past their leads.
     for (const QString &id : item->cable().wireIds) {
         if (WireItem *wire = m_wires.value(id))
@@ -365,9 +371,55 @@ void SchematicScene::updateCables()
 {
     if (m_building)
         return;
-    const QList<QString> cables = m_cables.keys();
-    for (const QString &id : cables)
-        updateCable(id);
+    std::vector<QString> order;
+    for (const Cable &c : m_model->harness().cables) {
+        if (m_cables.contains(c.id))
+            order.push_back(c.id);
+    }
+    auto layOut = [this](const std::vector<QString> &ids) {
+        std::vector<const CableItem *> laidOut;
+        for (const QString &id : ids) {
+            layoutCable(id, laidOut);
+            laidOut.push_back(m_cables.value(id));
+        }
+    };
+    // Crossings between bundles, and the first pair (in order) that cross.
+    auto crossings = [this](const std::vector<QString> &ids, std::pair<size_t, size_t> *first) {
+        int total = 0;
+        for (size_t i = 0; i < ids.size(); ++i) {
+            const CableItem *a = m_cables.value(ids[i]);
+            for (size_t j = i + 1; a->bundle() && j < ids.size(); ++j) {
+                const CableItem *b = m_cables.value(ids[j]);
+                const int n = b->bundle() ? CableItem::crossings(*a->bundle(), *b->bundle()) : 0;
+                if (n > 0 && first && total == 0)
+                    *first = {i, j};
+                total += n;
+            }
+        }
+        return total;
+    };
+    layOut(order);
+    // A cable laid out first takes the levels and run it likes best, which can leave a later
+    // one no way round it (two pairs out of the same splices to places at different heights).
+    // Where two cross, try the later one first; keep the order with fewer crossings.
+    std::pair<size_t, size_t> pair;
+    int total = crossings(order, &pair);
+    for (int tries = 0; total > 0 && tries < 8; ++tries) {
+        std::vector<QString> swapped = order;
+        const QString later = swapped[pair.second];
+        swapped.erase(swapped.begin() + qsizetype(pair.second));
+        swapped.insert(swapped.begin() + qsizetype(pair.first), later);
+        layOut(swapped);
+        std::pair<size_t, size_t> next;
+        const int swappedTotal = crossings(swapped, &next);
+        if (swappedTotal >= total) {
+            layOut(order);
+            break;
+        }
+        order = swapped;
+        total = swappedTotal;
+        pair = next;
+    }
 }
 
 void SchematicScene::applyShieldWires()

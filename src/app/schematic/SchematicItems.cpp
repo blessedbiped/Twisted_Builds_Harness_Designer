@@ -1177,7 +1177,7 @@ QString CableItem::text() const
 }
 
 void CableItem::follow(const std::vector<const WireItem *> &conductors, const std::vector<const WireItem *> &others,
-                       const std::vector<QRectF> &obstacles)
+                       const std::vector<QRectF> &obstacles, const std::vector<const CableItem *> &laidOut)
 {
     std::vector<const WireItem *> shown;
     for (const WireItem *w : conductors) {
@@ -1286,6 +1286,7 @@ void CableItem::follow(const std::vector<const WireItem *> &conductors, const st
     struct Line
     {
         qreal at, from, to;
+        qreal pad = 0; // more room needed from it: half another bundle's width
     };
     std::vector<Line> legs, runs;
     for (const WireItem *w : others) {
@@ -1298,12 +1299,22 @@ void CableItem::follow(const std::vector<const WireItem *> &conductors, const st
         legs.push_back({b.y(), std::min(b.x(), x), std::max(b.x(), x)});
         runs.push_back({x, std::min(a.y(), b.y()), std::max(a.y(), b.y())});
     }
+    // Bundles laid out before this one: their level stretches and run, as wide as they are.
+    for (const CableItem *other : laidOut) {
+        if (!other || other == this || !other->bundle())
+            continue;
+        const Bundle &o = *other->bundle();
+        const qreal pad = o.radius + (other->cable().shielded() ? kShieldMargin : 0);
+        legs.push_back({o.startA.y(), std::min(o.startA.x(), o.run), std::max(o.startA.x(), o.run), pad});
+        legs.push_back({o.startB.y(), std::min(o.startB.x(), o.run), std::max(o.startB.x(), o.run), pad});
+        runs.push_back({o.run, std::min(o.startA.y(), o.startB.y()), std::max(o.startA.y(), o.startB.y()), pad});
+    }
     const qreal clearance = bundle.radius + WireItem::kPenWidth + 2;
     auto blocked = [clearance](const std::vector<Line> &lines, qreal at, qreal from, qreal to) {
         if (from > to)
             std::swap(from, to);
         return std::any_of(lines.begin(), lines.end(), [&](const Line &l) {
-            return std::abs(l.at - at) < clearance && l.from < to && l.to > from;
+            return std::abs(l.at - at) < clearance + l.pad && l.from < to && l.to > from;
         });
     };
 
@@ -1322,42 +1333,91 @@ void CableItem::follow(const std::vector<const WireItem *> &conductors, const st
     }
     // Level with the conductor pin nearest the middle of each end whose way to the run is
     // clear (else the nearest): a wire on a pin between the conductors stays visible.
-    auto levelAt = [&](bool endA, qreal mid) {
+    // Clear levels nearest the middle first (the nearest if none is clear).
+    auto levelsAt = [&](bool endA, qreal mid) {
         std::vector<qreal> ys;
         for (const Lane &lane : bundle.lanes)
             ys.push_back(endA ? lane.yA : lane.yB);
         std::stable_sort(ys.begin(), ys.end(),
                          [mid](qreal l, qreal r) { return std::abs(l - mid) < std::abs(r - mid) - 1e-6; });
+        std::vector<qreal> clear;
         for (const qreal y : ys) {
             if (!blocked(legs, y, endA ? xA : xB, run))
-                return y;
+                clear.push_back(y);
         }
-        return ys.front();
+        return clear.empty() ? std::vector<qreal>{ys.front()} : clear;
     };
-    const QPointF startA(xA, levelAt(true, (minA + maxA) / 2));
-    const QPointF startB(xB, levelAt(false, (minB + maxB) / 2));
-    const QPointF gatheredA = startA + QPointF(a0.direction * bundle.gatherA, 0);
-    const QPointF gatheredB = startB + QPointF(b0.direction * bundle.gatherB, 0);
+    const std::vector<qreal> levelsA = levelsAt(true, (minA + maxA) / 2);
+    const std::vector<qreal> levelsB = levelsAt(false, (minB + maxB) / 2);
+    const qreal gatheredAx = xA + a0.direction * bundle.gatherA;
+    const qreal gatheredBx = xB + b0.direction * bundle.gatherB;
     qreal lo = -1e9, hi = 1e9;
-    for (const auto &[at, direction] : {std::pair{gatheredA, a0.direction}, std::pair{gatheredB, b0.direction}}) {
+    for (const auto &[at, direction] : {std::pair{gatheredAx, a0.direction}, std::pair{gatheredBx, b0.direction}}) {
         if (direction > 0)
-            lo = std::max(lo, at.x() + WireItem::kCornerRadius);
+            lo = std::max(lo, at + WireItem::kCornerRadius);
         else
-            hi = std::min(hi, at.x() - WireItem::kCornerRadius);
+            hi = std::min(hi, at - WireItem::kCornerRadius);
     }
     if (lo <= hi)
         run = std::clamp(run, lo, hi);
-    if (std::abs(startA.y() - startB.y()) > 0.5 && blocked(runs, run, startA.y(), startB.y())) {
-        // Try steps either side, nearest first, staying clear of the gathering.
-        const qreal step = 2 * clearance;
-        for (int k = 1; k <= 20; ++k) {
-            const qreal x = run + (k % 2 ? 1 : -1) * step * ((k + 1) / 2);
-            if ((lo > hi || (x >= lo && x <= hi)) && !blocked(runs, x, startA.y(), startB.y())) {
-                run = x;
-                break;
+    // Bundles laid out before this one, which it should not cross.
+    std::vector<const Bundle *> before;
+    for (const CableItem *other : laidOut) {
+        if (other && other != this && other->bundle())
+            before.push_back(&*other->bundle());
+    }
+    // Each pair of levels with the run nearest the wanted one on either side that is clear
+    // of other runs; the fewest crossings of earlier bundles wins, then the levels nearest
+    // the middle, then the run nearest the wanted one. With nothing laid out before, that is
+    // the nearest clear levels and run.
+    struct Choice
+    {
+        qreal yA, yB, run;
+        int crossings;
+        qreal off;
+        size_t rank;
+    };
+    std::optional<Choice> best;
+    for (size_t i = 0; i < levelsA.size(); ++i) {
+        for (size_t j = 0; j < levelsB.size(); ++j) {
+            const qreal yA = levelsA[i], yB = levelsB[j];
+            std::vector<qreal> candidates{run};
+            if (std::abs(yA - yB) > 0.5 && blocked(runs, run, yA, yB)) {
+                candidates.clear();
+                // Steps either side, nearest first, staying clear of the gathering.
+                const qreal step = 2 * clearance;
+                for (const int side : {1, -1}) {
+                    for (int k = 1; k <= 20; ++k) {
+                        const qreal x = run + side * step * k;
+                        if ((lo > hi || (x >= lo && x <= hi)) && !blocked(runs, x, yA, yB)) {
+                            candidates.push_back(x);
+                            break;
+                        }
+                    }
+                }
+                if (candidates.empty())
+                    candidates.push_back(run);
+            }
+            for (const qreal x : candidates) {
+                Bundle trial;
+                trial.startA = QPointF(xA, yA);
+                trial.startB = QPointF(xB, yB);
+                trial.run = x;
+                int crossings = 0;
+                for (const Bundle *other : before)
+                    crossings += CableItem::crossings(trial, *other);
+                const Choice choice{yA, yB, x, crossings, std::abs(x - run), i + j};
+                if (!best || std::tie(choice.crossings, choice.rank, choice.off)
+                                 < std::tie(best->crossings, best->rank, best->off))
+                    best = choice;
             }
         }
     }
+    run = best->run;
+    const QPointF startA(xA, best->yA);
+    const QPointF startB(xB, best->yB);
+    const QPointF gatheredA(gatheredAx, startA.y());
+    const QPointF gatheredB(gatheredBx, startB.y());
     bundle.path = WireItem::roundedPath(
         {startA, gatheredA, QPointF(run, startA.y()), QPointF(run, startB.y()), gatheredB, startB},
         WireItem::kCornerRadius);
@@ -1429,9 +1489,107 @@ void CableItem::follow(const std::vector<const WireItem *> &conductors, const st
             strand.front.push_back(strand.front.back());
         }
     }
+    bundle.startA = startA;
+    bundle.startB = startB;
+    bundle.run = run;
+    placeLabels(bundle, laidOut);
     m_bundle = std::move(bundle);
     prepareGeometryChange();
     updateShape();
+}
+
+void CableItem::placeLabels(Bundle &b, const std::vector<const CableItem *> &laidOut) const
+{
+    b.labels.clear();
+    const qreal width = QFontMetricsF(cableFont()).horizontalAdvance(text()) + 4;
+    const qreal length = b.path.length();
+    auto pointAt = [&](qreal s) { return b.path.pointAtPercent(b.path.percentAtLength(std::clamp(s, 0.0, length))); };
+    // Where it would go alone: near each end, or the middle of a short bundle.
+    std::vector<qreal> wanted;
+    const qreal first = b.gatherA + kLabelInset;
+    const qreal last = length - b.gatherB - kLabelInset;
+    if (last - first > 2 * width)
+        wanted = {first, last};
+    else
+        wanted = {length / 2};
+    // What a label must not cover: the labels and bundles laid out before this one.
+    std::vector<QRectF> taken;
+    QPainterPath bundles;
+    for (const CableItem *other : laidOut) {
+        if (!other || other == this || !other->bundle())
+            continue;
+        for (const QRectF &r : other->labelRects())
+            taken.push_back(r);
+        QPainterPathStroker stroker;
+        stroker.setWidth(2 * (other->bundle()->radius + 1));
+        bundles.addPath(stroker.createStroke(other->bundle()->path));
+    }
+    bundles.setFillRule(Qt::WindingFill);
+    // A label at `s`: above a level stretch at least its width long, or beside a vertical one.
+    auto labelAt = [&](qreal s) -> std::optional<Bundle::Label> {
+        const QPointF c = pointAt(s);
+        const QPointF h0 = pointAt(s - width / 2), h1 = pointAt(s + width / 2);
+        if (std::abs(h0.y() - c.y()) < 0.01 && std::abs(h1.y() - c.y()) < 0.01)
+            return Bundle::Label{c, false};
+        const QPointF v0 = pointAt(s - kLabelHeight / 2 - 2), v1 = pointAt(s + kLabelHeight / 2 + 2);
+        if (std::abs(v0.x() - c.x()) < 0.01 && std::abs(v1.x() - c.x()) < 0.01)
+            return Bundle::Label{c, true};
+        return std::nullopt;
+    };
+    auto clear = [&](const QRectF &r) {
+        return !bundles.intersects(r)
+               && std::none_of(taken.begin(), taken.end(), [&](const QRectF &t) { return t.intersects(r); });
+    };
+    constexpr qreal kStep = 4;
+    for (const qreal s0 : wanted) {
+        std::optional<Bundle::Label> chosen;
+        const int tries = int(length / kStep);
+        for (int k = 0; k <= 2 * tries && !chosen; ++k) {
+            // Nearest first, alternately further along and further back.
+            const qreal s = s0 + (k % 2 ? 1 : -1) * kStep * ((k + 1) / 2);
+            if (s < b.gatherA || s > length - b.gatherB)
+                continue;
+            if (const auto label = labelAt(s); label && clear(labelRect(b, *label, width)))
+                chosen = label;
+        }
+        if (!chosen) // nowhere clear: where it would go alone
+            chosen = labelAt(s0).value_or(Bundle::Label{pointAt(s0), false});
+        taken.push_back(labelRect(b, *chosen, width));
+        b.labels.push_back(*chosen);
+    }
+}
+
+QRectF CableItem::labelRect(const Bundle &b, const Bundle::Label &label, qreal width) const
+{
+    const qreal off = b.radius + (m_cable.shielded() ? kShieldMargin : 3);
+    if (label.beside)
+        return QRectF(label.at.x() + off, label.at.y() - kLabelHeight / 2, width, kLabelHeight);
+    return QRectF(label.at.x() - width / 2, label.at.y() - off - kLabelHeight, width, kLabelHeight);
+}
+
+int CableItem::crossings(const Bundle &a, const Bundle &b)
+{
+    struct Leg
+    {
+        qreal at, from, to; // y (level) or x (run), and the range it spans
+    };
+    auto span = [](qreal at, qreal u, qreal v) { return Leg{at, std::min(u, v), std::max(u, v)}; };
+    auto levels = [&](const Bundle &x) {
+        return std::array{span(x.startA.y(), x.startA.x(), x.run), span(x.startB.y(), x.startB.x(), x.run)};
+    };
+    auto run = [&](const Bundle &x) { return span(x.run, x.startA.y(), x.startB.y()); };
+    // A level leg and a run cross where each passes through the other, not at an end.
+    auto cross = [](const Leg &level, const Leg &vertical) {
+        constexpr qreal e = 0.5;
+        return vertical.at > level.from + e && vertical.at < level.to - e && level.at > vertical.from + e
+               && level.at < vertical.to - e;
+    };
+    int count = 0;
+    for (const Leg &level : levels(a))
+        count += cross(level, run(b));
+    for (const Leg &level : levels(b))
+        count += cross(level, run(a));
+    return count;
 }
 
 std::vector<QRectF> CableItem::labelRects() const
@@ -1439,21 +1597,9 @@ std::vector<QRectF> CableItem::labelRects() const
     std::vector<QRectF> rects;
     if (!m_bundle)
         return rects;
-    const Bundle &b = *m_bundle;
     const qreal width = QFontMetricsF(cableFont()).horizontalAdvance(text()) + 4;
-    const qreal length = b.path.length();
-    std::vector<qreal> at;
-    const qreal first = b.gatherA + kLabelInset;
-    const qreal last = length - b.gatherB - kLabelInset;
-    if (last - first > 2 * width)
-        at = {first, last};
-    else
-        at = {length / 2};
-    const qreal above = b.radius + (m_cable.shielded() ? kShieldMargin : 3);
-    for (const qreal s : at) {
-        const QPointF c = b.path.pointAtPercent(b.path.percentAtLength(s));
-        rects.emplace_back(c.x() - width / 2, c.y() - above - kLabelHeight, width, kLabelHeight);
-    }
+    for (const Bundle::Label &label : m_bundle->labels)
+        rects.push_back(labelRect(*m_bundle, label, width));
     return rects;
 }
 

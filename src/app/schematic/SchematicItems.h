@@ -351,14 +351,32 @@ public:
         qreal gatherB = 0;
         qreal radius = 0; // half the bundle's width
         std::vector<TwistStrand> strands; // one per lane, from lead end A to lead end B
+        // Centerline corners: level at startA, over to the vertical `run`, level at startB.
+        QPointF startA, startB;
+        qreal run = 0;
+        // Where the labels go: a point on the centerline, the label above it on a level
+        // stretch or beside it (right) on a vertical one.
+        struct Label
+        {
+            QPointF at;
+            bool beside = false;
+        };
+        std::vector<Label> labels;
     };
     // Lays the cable out over the conductors' wire items as drawn. Hidden and off-sheet
     // wires are left out; with none left the item has nothing to draw. The bundle keeps off
     // the lines of `others` (wires drawn whole, not in this cable) where it can.
     // Where a conductor went around a connector box, or the bundle would run over one of
-    // `obstacles` (scene rects), the ends are tagged instead.
+    // `obstacles` (scene rects), the ends are tagged instead. The bundle and its labels also
+    // keep clear of the bundles and labels of `laidOut` (cables laid out before it), e.g.
+    // two pairs leaving the same two splices.
     void follow(const std::vector<const WireItem *> &conductors, const std::vector<const WireItem *> &others = {},
-                const std::vector<QRectF> &obstacles = {});
+                const std::vector<QRectF> &obstacles = {}, const std::vector<const CableItem *> &laidOut = {});
+    // How many times two bundles' centerlines cross (a level stretch of one through the
+    // vertical run of the other).
+    static int crossings(const Bundle &a, const Bundle &b);
+    // Scene rects of the bundle's labels (none without a bundle).
+    std::vector<QRectF> labelRects() const;
     const std::optional<Bundle> &bundle() const { return m_bundle; }
     const std::vector<QPointF> &tags() const { return m_tags; }
 
@@ -369,7 +387,8 @@ public:
 private:
     QString text() const;
     QRectF tagRect(const QPointF &at) const;
-    std::vector<QRectF> labelRects() const;
+    QRectF labelRect(const Bundle &b, const Bundle::Label &label, qreal width) const;
+    void placeLabels(Bundle &b, const std::vector<const CableItem *> &laidOut) const;
     void updateShape();
 
     Cable m_cable;

@@ -109,11 +109,17 @@ private:
     void addNote(const Note &note); // schematic notes only
     void addCable(const Cable &cable);
     void removeCable(const QString &id);
-    // Lays a cable's marks out over its conductors as drawn now.
+    // Lays a cable's marks out over its conductors as drawn now (and every cable after it,
+    // which keeps clear of it: see updateCables()).
     void updateCable(const QString &cableId);
+    // Lays one cable out, keeping its bundle and labels clear of those in `laidOut`.
+    void layoutCable(const QString &cableId, const std::vector<const CableItem *> &laidOut);
     // Whether a cable draws the wire as part of its bundle.
     bool isBundled(const QString &wireId) const;
-    // After a wire moves: every cable, since a bundle keeps off the other wires' lines.
+    // After a wire moves: every cable, since a bundle keeps off the other wires' lines. In
+    // harness order, each keeping clear of the bundles and labels of those before it (two
+    // pairs leaving the same splices take different levels and runs), so the result does not
+    // depend on which cable changed.
     void updateCables();
     // Marks every cable's shield wire (drawn dotted).
     void applyShieldWires();
