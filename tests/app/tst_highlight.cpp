@@ -6,6 +6,7 @@
 #include "Highlighter.h"
 #include "LibraryStore.h"
 #include "SelectionModel.h"
+#include "Translations.h"
 #include "calc/Bundle.h"
 #include "commands/EntityCommands.h"
 #include "layout/LayoutScene.h"
@@ -19,6 +20,7 @@
 #include "ui/theme/Theme.h"
 #include "ui/properties/ConnectorPanel.h"
 #include "ui/properties/LayoutPanels.h"
+#include "ui/properties/PropertiesPanel.h"
 
 #include <QComboBox>
 #include <QCompleter>
@@ -282,6 +284,77 @@ private slots:
         QCOMPARE(back.gauge.value, 20.0);
         document.undoStack()->push(new UpdateEntityCommand<LayoutSegment>(document.model(), seg, u"sleeve"_s));
         QVERIFY(!labelContaining(&panel, u"fits"_s).isEmpty());
+    }
+
+    // Hands-on request: several segments selected (a branch split by splices) take one
+    // sleeving together, as one undo step, sized for the largest bundle.
+    void sleevingForSeveralSegments()
+    {
+        installTranslators(*QCoreApplication::instance()); // English plural forms
+        Document document;
+        document.model()->setUserLibrary(testLibrary());
+        document.model()->reset(typedSample());
+        SelectionModel selection(document.model());
+        PropertiesPanel properties(&document, &selection);
+        properties.show();
+        // seg1 (ECU - branch n2, 300 mm): w1, w2, w4, D = 3.8266 mm. seg2 (n2 - sensor, 450 mm):
+        // w1 (2.0) and w4 (1.5): sqrt((4 + 2.25) / 0.7) = 2.988 mm. A rubber band also picks up
+        // the branch point between them.
+        Selection s;
+        s.layoutSegments = {u"seg1"_s, u"seg2"_s};
+        s.layoutNodes = {u"n2"_s};
+        selection.setSelection(s);
+        auto *panel = qobject_cast<SegmentsSleevingPanel *>(properties.currentWidget());
+        QVERIFY(panel);
+        QVERIFY2(!labelContaining(panel, u"2 segments selected, 750"_s).isEmpty(),
+                 qPrintable(labelContaining(panel, u"selected"_s)));
+        QVERIFY(!labelContaining(panel, u"Largest bundle: Ø 3.8 mm (ECU to branch point)"_s).isEmpty());
+        // Needs 3.8266 * 1.1 = 4.21 mm inside: 1/4 in (6.4).
+        QVERIFY(!labelContaining(panel, u"Recommended for the largest bundle: 1/4 in"_s).isEmpty());
+
+        const int undoBase = document.undoStack()->count();
+        auto sleevingOf = [&](const QString &id) { return document.model()->find<LayoutSegment>(id)->sleevingId; };
+        panel->findChild<QPushButton *>(u"segmentsUseRecommended"_s)->click();
+        QCOMPARE(sleevingOf(u"seg1"_s), u"pet-6"_s);
+        QCOMPARE(sleevingOf(u"seg2"_s), u"pet-6"_s);
+        QCOMPARE(sleevingOf(u"seg3"_s), QString()); // not selected
+        QCOMPARE(document.undoStack()->count(), undoBase + 1);
+        QVERIFY(!labelContaining(panel, u"fits every selected segment"_s).isEmpty());
+        if (const QString out = qEnvironmentVariable("TBH_SCREENSHOT_DIR"); !out.isEmpty()) {
+            properties.resize(380, 520);
+            properties.grab().save(out + u"/segments-sleeving-panel.png"_s);
+        }
+        document.undoStack()->undo();
+        QCOMPARE(sleevingOf(u"seg1"_s), QString());
+        QCOMPARE(sleevingOf(u"seg2"_s), QString());
+
+        // Different sleeving on each: said so; a size from the list sets it on both.
+        LayoutSegment seg1 = *document.model()->find<LayoutSegment>(u"seg1"_s);
+        seg1.sleevingId = u"pet-9"_s;
+        document.undoStack()->push(new UpdateEntityCommand<LayoutSegment>(document.model(), seg1, u"sleeve"_s));
+        QVERIFY(!labelContaining(panel, u"different sleeving"_s).isEmpty());
+        auto *size = panel->findChild<QComboBox *>(u"segmentsSleevingSize"_s);
+        size->setCurrentIndex(size->findData(u"pet-3"_s));
+        emit size->activated(size->currentIndex());
+        QCOMPARE(sleevingOf(u"seg1"_s), u"pet-3"_s);
+        QCOMPARE(sleevingOf(u"seg2"_s), u"pet-3"_s);
+        QVERIFY(!panel->findChild<QLabel *>(u"segmentsMixed"_s)->isVisible());
+        // 1/8 in (3.2) is too small for both: seg1 needs 4.21, seg2 2.988 * 1.1 = 3.29.
+        QVERIFY2(!labelContaining(panel, u"too small for 2 of the segments"_s).isEmpty(),
+                 qPrintable(labelContaining(panel, u"Assigned"_s)));
+
+        // Type None removes it from both.
+        auto *family = panel->findChild<QComboBox *>(u"segmentsSleevingFamily"_s);
+        family->setCurrentIndex(family->findData(QString()));
+        emit family->activated(family->currentIndex());
+        QCOMPARE(sleevingOf(u"seg1"_s), QString());
+        QCOMPARE(sleevingOf(u"seg2"_s), QString());
+
+        // One segment selected: its own panel, as before.
+        s.layoutNodes.clear();
+        s.layoutSegments = {u"seg1"_s};
+        selection.setSelection(s);
+        QVERIFY(qobject_cast<SegmentPanel *>(properties.currentWidget()));
     }
 
     void protectionLayersInSegmentPanel()

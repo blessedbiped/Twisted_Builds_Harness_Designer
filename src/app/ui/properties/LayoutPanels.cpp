@@ -6,6 +6,7 @@
 #include "calc/Protection.h"
 #include "calc/WireLength.h"
 #include "commands/EntityCommands.h"
+#include "commands/UndoBatch.h"
 #include "model/Queries.h"
 #include "ui/Format.h"
 #include "ui/properties/PanelWidgets.h"
@@ -345,6 +346,241 @@ QString nodeName(const Harness &h, const QString &nodeId)
 }
 
 } // namespace
+
+// ---- SegmentsSleevingPanel -----------------------------------------------------------
+
+SegmentsSleevingPanel::SegmentsSleevingPanel(Document *document, QWidget *parent)
+    : QWidget(parent)
+    , m_document(document)
+    , m_summary(new QLabel(this))
+    , m_bundle(new QLabel(this))
+    , m_family(new QComboBox(this))
+    , m_size(new QComboBox(this))
+    , m_mixed(new QLabel(this))
+    , m_fit(new QLabel(this))
+    , m_recommendation(new QLabel(this))
+    , m_useRecommended(new QPushButton(tr("Use Recommended Size"), this))
+{
+    m_family->setAccessibleName(tr("Sleeving type for the selected segments"));
+    m_size->setAccessibleName(tr("Sleeving size for the selected segments"));
+    m_family->setObjectName(QStringLiteral("segmentsSleevingFamily"));
+    m_size->setObjectName(QStringLiteral("segmentsSleevingSize"));
+    m_useRecommended->setObjectName(QStringLiteral("segmentsUseRecommended"));
+    m_mixed->setObjectName(QStringLiteral("segmentsMixed"));
+    QFont bold = m_summary->font();
+    bold.setBold(true);
+    m_summary->setFont(bold);
+    for (QLabel *label : {m_summary, m_bundle, m_mixed, m_fit, m_recommendation})
+        label->setWordWrap(true);
+    m_mixed->setEnabled(false);
+    auto *sleeving = new QGroupBox(tr("Sleeving"), this);
+    sleeving->setToolTip(tr("One sleeving for all the selected segments. Where they meet at a splice or a bend "
+                            "they are one piece in the BOM."));
+    auto *form = new QFormLayout(sleeving);
+    form->addRow(tr("Type:"), m_family);
+    form->addRow(tr("Size:"), m_size);
+    form->addRow(m_mixed);
+    form->addRow(m_fit);
+    form->addRow(m_recommendation);
+    auto *useRow = new QHBoxLayout;
+    useRow->addStretch();
+    useRow->addWidget(m_useRecommended);
+    form->addRow(useRow);
+    auto *hint = new QLabel(tr("Select one segment for its length, label and extra layers."), this);
+    hint->setWordWrap(true);
+    hint->setEnabled(false);
+    auto *layout = new QVBoxLayout(this);
+    layout->addWidget(m_summary);
+    layout->addWidget(m_bundle);
+    layout->addWidget(sleeving);
+    layout->addWidget(hint);
+    layout->addStretch();
+
+    connect(m_family, &QComboBox::activated, this, [this] {
+        m_familyChoice = m_family->currentData().toString();
+        if (m_familyChoice->isEmpty())
+            assignSleeving({}); // "None" removes the sleeving from all
+        refresh();
+    });
+    connect(m_size, &QComboBox::activated, this, [this] {
+        const QString id = m_size->currentData().toString();
+        if (!id.isEmpty())
+            assignSleeving(id);
+    });
+    connect(m_useRecommended, &QPushButton::clicked, this, [this] { assignSleeving(m_recommendedId); });
+    HarnessModel *model = document->model();
+    for (auto signal : {&HarnessModel::entityAdded, &HarnessModel::entityChanged, &HarnessModel::entityRemoved})
+        connect(model, signal, this, [this] {
+            if (isVisible())
+                refresh();
+        });
+    connect(model, &HarnessModel::infoChanged, this, &SegmentsSleevingPanel::refresh);
+    connect(model, &HarnessModel::settingsChanged, this, &SegmentsSleevingPanel::refresh);
+    connect(model, &HarnessModel::libraryChanged, this, &SegmentsSleevingPanel::refresh);
+}
+
+void SegmentsSleevingPanel::setSegments(const QSet<QString> &ids)
+{
+    QStringList sorted(ids.begin(), ids.end());
+    sorted.sort();
+    if (sorted != m_ids)
+        m_familyChoice.reset();
+    m_ids = sorted;
+    refresh();
+}
+
+void SegmentsSleevingPanel::assignSleeving(const QString &sleevingId)
+{
+    HarnessModel *model = m_document->model();
+    UndoBatch batch(m_document->undoStack(),
+                    sleevingId.isEmpty() ? tr("Remove sleeving from %n segment(s)", nullptr, int(m_ids.size()))
+                                         : tr("Assign sleeving to %n segment(s)", nullptr, int(m_ids.size())));
+    for (const QString &id : std::as_const(m_ids)) {
+        const LayoutSegment *current = model->find<LayoutSegment>(id);
+        if (!current || current->sleevingId == sleevingId)
+            continue;
+        LayoutSegment updated = *current;
+        updated.sleevingId = sleevingId;
+        batch.push(std::make_unique<UpdateEntityCommand<LayoutSegment>>(model, updated, QString()));
+    }
+}
+
+void SegmentsSleevingPanel::refresh()
+{
+    const Harness &h = m_document->model()->harness();
+    const Library &library = m_document->model()->library();
+    const Units units = h.info.units;
+    std::vector<const LayoutSegment *> segments;
+    for (const QString &id : std::as_const(m_ids)) {
+        if (const LayoutSegment *s = m_document->model()->find<LayoutSegment>(id))
+            segments.push_back(s);
+    }
+    if (segments.empty())
+        return;
+
+    double totalMm = 0;
+    int withoutLength = 0;
+    for (const LayoutSegment *s : segments) {
+        totalMm += s->lengthMm;
+        withoutLength += s->lengthMm <= 0;
+    }
+    QString summary = tr("%n segment(s) selected, %1 in all.", nullptr, int(segments.size()))
+                          .arg(formatLength(totalMm, units));
+    if (withoutLength)
+        summary += QLatin1Char(' ') + tr("%n of them have no length yet.", nullptr, withoutLength);
+    m_summary->setText(summary);
+
+    // Bundles: the largest decides the size; each is checked against the sleeving.
+    const auto usage = calc::wiresBySegment(h, calc::LayoutGraph(h));
+    std::vector<double> bundles;
+    double largest = 0;
+    const LayoutSegment *largestSegment = nullptr;
+    bool anyWires = false;
+    for (const LayoutSegment *s : segments) {
+        const auto wires = usage.value(s->id);
+        anyWires = anyWires || !wires.empty();
+        const double d = calc::bundleDiameter(h, library, wires).diameterMm;
+        bundles.push_back(d);
+        if (!largestSegment || d > largest) {
+            largest = d;
+            largestSegment = s;
+        }
+    }
+    const QString where = largestSegment->label.isEmpty()
+                              ? tr("%1 to %2").arg(nodeName(h, largestSegment->nodeA), nodeName(h, largestSegment->nodeB))
+                              : largestSegment->label;
+    m_bundle->setText(tr("Largest bundle: \u00d8 %1 (%2).").arg(formatLength(largest, units), where));
+
+    // The sleeving they share, if they all have the same.
+    QString common = segments.front()->sleevingId;
+    bool mixed = false;
+    for (const LayoutSegment *s : segments)
+        mixed = mixed || s->sleevingId != common;
+    if (mixed)
+        common.clear();
+    m_mixed->setVisible(mixed);
+    m_mixed->setText(tr("The selected segments have different sleeving. Choosing a size sets it on all of them."));
+    const Sleeving *assigned = library.sleeving(common);
+
+    const QStringList families = library.sleevingFamilies();
+    QString family;
+    if (m_familyChoice && (m_familyChoice->isEmpty() || families.contains(*m_familyChoice)))
+        family = *m_familyChoice;
+    else if (assigned)
+        family = assigned->family;
+    else if (!families.isEmpty())
+        family = families.first();
+    const QSignalBlocker b1(m_family), b2(m_size);
+    m_family->clear();
+    m_family->addItem(tr("None"), QString());
+    for (const QString &f : families)
+        m_family->addItem(f, f);
+    m_family->setCurrentIndex(std::max(0, m_family->findData(family)));
+    m_size->clear();
+    std::vector<const Sleeving *> sizes;
+    for (const Sleeving &entry : library.sleevings) {
+        if (entry.family == family)
+            sizes.push_back(&entry);
+    }
+    std::sort(sizes.begin(), sizes.end(),
+              [](const Sleeving *a, const Sleeving *b) { return a->innerDiameterMm < b->innerDiameterMm; });
+    m_size->addItem(family.isEmpty() ? QString() : tr("Choose a size"), QString());
+    for (const Sleeving *entry : sizes) {
+        QString text = tr("%1 (%2 inside)").arg(entry->sizeLabel, formatLength(entry->innerDiameterMm, units));
+        if (entry->approximate)
+            text += tr(" - approx.");
+        m_size->addItem(text, entry->id);
+    }
+    m_size->setCurrentIndex(std::max(0, m_size->findData(common)));
+    m_size->setEnabled(!family.isEmpty());
+
+    const double margin = h.settings.sleevingDiameterMarginPercent;
+    m_fit->setVisible(assigned != nullptr);
+    if (assigned) {
+        int tooSmall = 0, loose = 0;
+        for (double d : bundles) {
+            const calc::SleevingFit fit = calc::checkSleeving(*assigned, d, margin);
+            tooSmall += fit == calc::SleevingFit::TooSmall;
+            loose += fit == calc::SleevingFit::ShrinkTooLoose;
+        }
+        QStringList lines;
+        if (!tooSmall && !loose)
+            lines << tr("Assigned %1 %2 fits every selected segment.").arg(assigned->family, assigned->sizeLabel);
+        if (tooSmall)
+            lines << tr("Assigned %1 %2 is too small for %n of the segments.", nullptr, tooSmall)
+                         .arg(assigned->family, assigned->sizeLabel);
+        if (loose)
+            lines << tr("Assigned %1 %2 will not shrink tight on %n of the segments.", nullptr, loose)
+                         .arg(assigned->family, assigned->sizeLabel);
+        m_fit->setText(lines.join(u'\n'));
+    }
+
+    m_recommendedId.clear();
+    if (family.isEmpty() || !anyWires) {
+        m_recommendation->setText(!anyWires ? tr("No wires pass through these segments yet.")
+                                            : tr("Pick a sleeving type to get a size recommendation."));
+    } else {
+        const calc::SleevingRecommendation rec = calc::recommendSleeving(library, family, largest, margin);
+        const QString needed = formatLength(rec.requiredInnerDiameterMm, units);
+        if (!rec.sleeving) {
+            m_recommendation->setText(tr("Nothing in %1 is big enough (needs %2 inside).").arg(family, needed));
+        } else {
+            m_recommendedId = rec.sleeving->id;
+            QString text = tr("Recommended for the largest bundle: %1 (needs %2 inside, %3 % margin).")
+                               .arg(rec.sleeving->sizeLabel, needed)
+                               .arg(QLocale().toString(margin));
+            int loose = 0;
+            for (double d : bundles)
+                loose += calc::checkSleeving(*rec.sleeving, d, margin) == calc::SleevingFit::ShrinkTooLoose;
+            if (loose)
+                text += QLatin1Char(' ') + tr("It will not shrink tight on %n of the segments.", nullptr, loose);
+            if (rec.sleeving->approximate)
+                text += QLatin1Char(' ') + tr("Catalog size is approximate.");
+            m_recommendation->setText(text);
+        }
+    }
+    m_useRecommended->setEnabled(!m_recommendedId.isEmpty() && m_recommendedId != common);
+}
 
 void SegmentPanel::refreshLayers(const LayoutSegment &segment, double bundleMm)
 {

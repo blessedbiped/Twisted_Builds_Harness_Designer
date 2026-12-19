@@ -4,8 +4,8 @@
 <context>
     <name>tbh::app::BomView</name>
     <message numerus="yes">
-        <location filename="../src/app/bom/BomView.cpp" line="311"/>
-        <location filename="../src/app/bom/BomView.cpp" line="370"/>
+        <location filename="../src/app/bom/BomView.cpp" line="353"/>
+        <location filename="../src/app/bom/BomView.cpp" line="412"/>
         <source>%n piece(s) not routed: length not included</source>
         <translation>
             <numerusform>%n piece not routed: length not included</numerusform>
@@ -13,7 +13,7 @@
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/app/bom/BomView.cpp" line="434"/>
+        <location filename="../src/app/bom/BomView.cpp" line="476"/>
         <source>%n line(s) need attention (marked with a warning).</source>
         <translation>
             <numerusform>%n line needs attention (marked with a warning).</numerusform>
@@ -21,7 +21,7 @@
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/app/bom/BomView.cpp" line="477"/>
+        <location filename="../src/app/bom/BomView.cpp" line="519"/>
         <source>%1 of %n wire(s) cut.</source>
         <translation>
             <numerusform>%1 of %n wire cut.</numerusform>
@@ -29,7 +29,7 @@
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/app/bom/BomView.cpp" line="479"/>
+        <location filename="../src/app/bom/BomView.cpp" line="521"/>
         <source>%n cut wire(s) changed length since they were cut (marked with a warning).</source>
         <translation>
             <numerusform>%n cut wire changed length since it was cut (marked with a warning).</numerusform>
@@ -59,7 +59,7 @@
 <context>
     <name>tbh::app::ConnectorPartsPage</name>
     <message numerus="yes">
-        <location filename="../src/app/ui/LibraryPartsPages.cpp" line="191"/>
+        <location filename="../src/app/ui/LibraryPartsPages.cpp" line="192"/>
         <source>%n cavity(s)</source>
         <translation>
             <numerusform>%n cavity</numerusform>
@@ -70,7 +70,7 @@
 <context>
     <name>tbh::app::LayoutScene</name>
     <message numerus="yes">
-        <location filename="../src/app/layout/LayoutScene.cpp" line="314"/>
+        <location filename="../src/app/layout/LayoutScene.cpp" line="320"/>
         <source>%n wire(s)</source>
         <translation>
             <numerusform>%n wire</numerusform>
@@ -81,7 +81,7 @@
 <context>
     <name>tbh::app::MainWindow</name>
     <message numerus="yes">
-        <location filename="../src/app/ui/MainWindow.cpp" line="766"/>
+        <location filename="../src/app/ui/MainWindow.cpp" line="1079"/>
         <source>%n item(s) selected</source>
         <translation>
             <numerusform>%n item selected</numerusform>
@@ -89,7 +89,7 @@
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/app/ui/MainWindow.cpp" line="874"/>
+        <location filename="../src/app/ui/MainWindow.cpp" line="1188"/>
         <source>Sent %n sheet(s) to the printer.</source>
         <translation>
             <numerusform>Sent %n sheet to the printer.</numerusform>
@@ -97,7 +97,7 @@
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/app/ui/MainWindow.cpp" line="910"/>
+        <location filename="../src/app/ui/MainWindow.cpp" line="1225"/>
         <source>Exported %n sheet(s) to %1</source>
         <translation>
             <numerusform>Exported %n sheet to %1</numerusform>
@@ -105,7 +105,7 @@
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/app/ui/MainWindow.cpp" line="988"/>
+        <location filename="../src/app/ui/MainWindow.cpp" line="1306"/>
         <source>%1 - %n pin(s)</source>
         <translation>
             <numerusform>%1 - %n pin</numerusform>
@@ -127,9 +127,9 @@
 <context>
     <name>tbh::app::PropertiesPanel</name>
     <message numerus="yes">
-        <location filename="../src/app/ui/properties/PropertiesPanel.cpp" line="55"/>
-        <location filename="../src/app/ui/properties/PropertiesPanel.cpp" line="67"/>
-        <location filename="../src/app/ui/properties/PropertiesPanel.cpp" line="82"/>
+        <location filename="../src/app/ui/properties/PropertiesPanel.cpp" line="57"/>
+        <location filename="../src/app/ui/properties/PropertiesPanel.cpp" line="74"/>
+        <location filename="../src/app/ui/properties/PropertiesPanel.cpp" line="89"/>
         <source>%n item(s) selected</source>
         <translation>
             <numerusform>%n item selected</numerusform>
@@ -151,7 +151,7 @@
 <context>
     <name>tbh::app::SegmentPanel</name>
     <message numerus="yes">
-        <location filename="../src/app/ui/properties/LayoutPanels.cpp" line="229"/>
+        <location filename="../src/app/ui/properties/LayoutPanels.cpp" line="230"/>
         <source>%n wire(s) pass through this segment:</source>
         <translation>
             <numerusform>%n wire passes through this segment:</numerusform>
@@ -159,11 +159,70 @@
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/app/ui/properties/LayoutPanels.cpp" line="242"/>
+        <location filename="../src/app/ui/properties/LayoutPanels.cpp" line="243"/>
         <source>~ %n wire(s) have no outer diameter in the parts library for their type and gauge; their size is estimated from the gauge.</source>
         <translation>
             <numerusform>~ %n wire has no outer diameter in the parts library for its type and gauge; its size is estimated from the gauge.</numerusform>
             <numerusform>~ %n wires have no outer diameter in the parts library for their type and gauge; their size is estimated from the gauge.</numerusform>
+        </translation>
+    </message>
+</context>
+<context>
+    <name>tbh::app::SegmentsSleevingPanel</name>
+    <message numerus="yes">
+        <location filename="../src/app/ui/properties/LayoutPanels.cpp" line="435"/>
+        <source>Remove sleeving from %n segment(s)</source>
+        <translation>
+            <numerusform>Remove sleeving from %n segment</numerusform>
+            <numerusform>Remove sleeving from %n segments</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../src/app/ui/properties/LayoutPanels.cpp" line="436"/>
+        <source>Assign sleeving to %n segment(s)</source>
+        <translation>
+            <numerusform>Assign sleeving to %n segment</numerusform>
+            <numerusform>Assign sleeving to %n segments</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../src/app/ui/properties/LayoutPanels.cpp" line="466"/>
+        <source>%n segment(s) selected, %1 in all.</source>
+        <translation>
+            <numerusform>%n segment selected, %1 in all.</numerusform>
+            <numerusform>%n segments selected, %1 in all.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../src/app/ui/properties/LayoutPanels.cpp" line="469"/>
+        <source>%n of them have no length yet.</source>
+        <translation>
+            <numerusform>%n of them has no length yet.</numerusform>
+            <numerusform>%n of them have no length yet.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../src/app/ui/properties/LayoutPanels.cpp" line="549"/>
+        <source>Assigned %1 %2 is too small for %n of the segments.</source>
+        <translation>
+            <numerusform>Assigned %1 %2 is too small for %n of the segments.</numerusform>
+            <numerusform>Assigned %1 %2 is too small for %n of the segments.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../src/app/ui/properties/LayoutPanels.cpp" line="552"/>
+        <source>Assigned %1 %2 will not shrink tight on %n of the segments.</source>
+        <translation>
+            <numerusform>Assigned %1 %2 will not shrink tight on %n of the segments.</numerusform>
+            <numerusform>Assigned %1 %2 will not shrink tight on %n of the segments.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../src/app/ui/properties/LayoutPanels.cpp" line="575"/>
+        <source>It will not shrink tight on %n of the segments.</source>
+        <translation>
+            <numerusform>It will not shrink tight on %n of the segments.</numerusform>
+            <numerusform>It will not shrink tight on %n of the segments.</numerusform>
         </translation>
     </message>
 </context>

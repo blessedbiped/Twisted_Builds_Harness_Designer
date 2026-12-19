@@ -225,10 +225,44 @@ Bom buildBom(const Harness &harness, const Library &library)
     // unless the user marked it as added by this build. Labels and ties are always placed by
     // the user, so they always count.
     const calc::FactoryParts factory = calc::factoryOnlyParts(harness, calc::wiresBySegment(harness, graph));
-    for (const LayoutSegment &s : harness.layoutSegments) {
-        if (factory.segmentIds.contains(s.id) && !s.addOnSleeving)
+    auto counted = [&](const LayoutSegment &s) { return !factory.segmentIds.contains(s.id) || s.addOnSleeving; };
+    // One sleeve runs on through a splice or a bend: segments with the same sleeving that meet
+    // at a point with only those two segments (not a connector) are one piece. Branch points
+    // with three or more segments, connectors and wire ends end a piece.
+    QHash<QString, std::vector<size_t>> segmentsAtNode;
+    for (size_t i = 0; i < harness.layoutSegments.size(); ++i) {
+        segmentsAtNode[harness.layoutSegments[i].nodeA].push_back(i);
+        segmentsAtNode[harness.layoutSegments[i].nodeB].push_back(i);
+    }
+    QHash<QString, LayoutNodeType> nodeTypes;
+    for (const LayoutNode &n : harness.layoutNodes)
+        nodeTypes.insert(n.id, n.type);
+    std::vector<size_t> piece(harness.layoutSegments.size()); // union-find: segment -> piece root
+    for (size_t i = 0; i < piece.size(); ++i)
+        piece[i] = i;
+    auto root = [&](size_t i) {
+        while (piece[i] != i)
+            i = piece[i] = piece[piece[i]];
+        return i;
+    };
+    for (auto it = segmentsAtNode.cbegin(); it != segmentsAtNode.cend(); ++it) {
+        if (it.value().size() != 2 || nodeTypes.value(it.key(), LayoutNodeType::Connector) == LayoutNodeType::Connector)
+            continue;
+        const LayoutSegment &a = harness.layoutSegments[it.value()[0]];
+        const LayoutSegment &b = harness.layoutSegments[it.value()[1]];
+        if (&a != &b && !a.sleevingId.isEmpty() && a.sleevingId == b.sleevingId && counted(a) && counted(b))
+            piece[root(it.value()[0])] = root(it.value()[1]);
+    }
+    QSet<size_t> piecesSeen;
+    for (size_t i = 0; i < harness.layoutSegments.size(); ++i) {
+        const LayoutSegment &s = harness.layoutSegments[i];
+        if (!counted(s))
             continue;
         addSleeving(s.sleevingId, s.lengthMm);
+        // Pieces counted once per run of joined segments.
+        if (!s.sleevingId.isEmpty() && piecesSeen.contains(root(i)))
+            --bom.sleeving[sleevingIndex.at(s.sleevingId)].pieces;
+        piecesSeen.insert(root(i));
         for (const ProtectionLayer &layer : s.protectionLayers) {
             addSleeving(layer.sleevingId, calc::protectionCutLengthMm(layer, s.lengthMm));
             if (layer.cutLengthMm && !layer.sleevingId.isEmpty())

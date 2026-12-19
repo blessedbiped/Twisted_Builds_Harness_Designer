@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 
+#include <QSet>
+#include <QStringList>
 #include <QWidget>
 
 #include <optional>
@@ -72,6 +74,36 @@ private:
     void removeLayer();
     // Reads the selected layer's fields into the segment, as one undoable edit.
     void commitLayer();
+};
+
+// Several layout segments, e.g. the pieces of one branch split by splices: one sleeving for
+// all of them (a single sleeve in the BOM where they meet at splices or bends). Recommends a
+// size for the largest bundle among them. Extra layers stay per segment (SegmentPanel).
+class SegmentsSleevingPanel : public QWidget
+{
+    Q_OBJECT
+
+public:
+    explicit SegmentsSleevingPanel(Document *document, QWidget *parent = nullptr);
+    void setSegments(const QSet<QString> &ids);
+    void refresh();
+
+private:
+    // Sets `sleevingId` (empty: none) on every segment, as one undoable edit.
+    void assignSleeving(const QString &sleevingId);
+
+    Document *m_document;
+    QStringList m_ids; // sorted, for a stable order
+    QLabel *m_summary;
+    QLabel *m_bundle;
+    QComboBox *m_family;
+    QComboBox *m_size;
+    QLabel *m_mixed;
+    QLabel *m_fit;
+    QLabel *m_recommendation;
+    QPushButton *m_useRecommended;
+    std::optional<QString> m_familyChoice; // as SegmentPanel::m_familyChoice
+    QString m_recommendedId;
 };
 
 // One layout node: what it stands for (connector, splice, wire end, or a branch point).

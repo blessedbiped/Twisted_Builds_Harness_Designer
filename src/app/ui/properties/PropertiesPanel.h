@@ -15,6 +15,7 @@ class HarnessPanel;
 class AccessoryPanel;
 class LayoutNodePanel;
 class SegmentPanel;
+class SegmentsSleevingPanel;
 class SelectionModel;
 class SplicePanel;
 class WirePanel;
@@ -42,6 +43,7 @@ private:
     SplicePanel *m_splice;
     FreeEndEditor *m_freeEnd;
     SegmentPanel *m_segment;
+    SegmentsSleevingPanel *m_segments;
     LayoutNodePanel *m_node;
     AccessoryPanel *m_accessory;
     QLabel *m_mixed;

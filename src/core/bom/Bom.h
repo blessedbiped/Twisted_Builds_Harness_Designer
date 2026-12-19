@@ -61,7 +61,9 @@ struct SleevingLine
     QString family;
     QString sizeLabel;
     bool known = true;   // false: id not in the library
-    int pieces = 0; // segments covered, plus label covers
+    // Pieces to cut: runs of covered segments (joined through splices and bends, see
+    // buildBom), extra layers and label covers.
+    int pieces = 0;
     double lengthMm = 0;
     double lengthWithWasteMm = 0; // lengthMm * (1 + wasteFactorSleevingPercent / 100)
     // Protection layers cut to a length typed in by hand, in segment order.

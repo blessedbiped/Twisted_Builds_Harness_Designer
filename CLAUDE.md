@@ -172,6 +172,11 @@ run the `screenshots`/`screenshot` test functions in `tests/app`.
   its distance from the connector at an end of the run (the nearer if both are connectors,
   else the nearer end), e.g. "3 inches from J1" (`calc::splicePositionInRun`); replaces the
   run total label. Cut lengths already followed splice positions; only the label changed.
+  Sleeving over several segments (hands-on request): several selected segments (plus any
+  layout nodes a rubber band picks up) show `SegmentsSleevingPanel`: one family/size for all
+  as one undo step, recommended for the largest bundle, fit counted per segment. The BOM
+  counts one sleeving piece where segments with the same sleeving meet at a non-connector
+  node with exactly two segments (splice, bend, cut point; `buildBom` union-find).
 - Still open (not in any finished milestone): UI for manual wire route overrides (`routeSegmentIds`), keyboard-only wire/segment drawing,
   translations for languages other than English.
 - User preferences: inches by default (mm/cm optional, set in Edit > Preferences); work on a

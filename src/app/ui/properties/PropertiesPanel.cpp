@@ -22,6 +22,7 @@ PropertiesPanel::PropertiesPanel(Document *document, SelectionModel *selection, 
     , m_splice(new SplicePanel(document, this))
     , m_freeEnd(new FreeEndEditor(document, this))
     , m_segment(new SegmentPanel(document, this))
+    , m_segments(new SegmentsSleevingPanel(document, this))
     , m_node(new LayoutNodePanel(document, this))
     , m_accessory(new AccessoryPanel(document, this))
     , m_mixed(new QLabel(this))
@@ -32,7 +33,8 @@ PropertiesPanel::PropertiesPanel(Document *document, SelectionModel *selection, 
                           static_cast<QWidget *>(m_wires), static_cast<QWidget *>(m_cable),
                           static_cast<QWidget *>(m_splice),
                           static_cast<QWidget *>(m_freeEnd),
-                          static_cast<QWidget *>(m_segment), static_cast<QWidget *>(m_node),
+                          static_cast<QWidget *>(m_segment), static_cast<QWidget *>(m_segments),
+                          static_cast<QWidget *>(m_node),
                           static_cast<QWidget *>(m_accessory),
                           static_cast<QWidget *>(m_mixed)})
         addWidget(page);
@@ -57,6 +59,11 @@ void PropertiesPanel::update()
     } else if (s.layoutSegments.size() == 1 && total == 1) {
         m_segment->setSegment(*s.layoutSegments.begin());
         setCurrentWidget(m_segment);
+    } else if (!s.layoutSegments.isEmpty() && total == s.layoutSegments.size() + s.layoutNodes.size()) {
+        // Several segments (and maybe the points between them, as a rubber band picks them
+        // up): one sleeving for all of them.
+        m_segments->setSegments(s.layoutSegments);
+        setCurrentWidget(m_segments);
     } else if (s.accessories.size() == 1 && total == 1) {
         m_accessory->setAccessory(*s.accessories.begin());
         setCurrentWidget(m_accessory);

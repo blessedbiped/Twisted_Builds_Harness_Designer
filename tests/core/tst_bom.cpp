@@ -103,6 +103,61 @@ private slots:
         QCOMPARE(bom.sleeving[2].lengthMm, 80.0);
     }
 
+    // One sleeve runs on through a splice or a bend (a point with only those two segments):
+    // one piece. Branch points with three or more segments and connectors end a piece.
+    void sleevingRunsThroughSplicesAndBends()
+    {
+        Harness h = bomSample();
+        auto sleevingOf = [](const Bom &bom, const QString &id) {
+            for (const SleevingLine &line : bom.sleeving)
+                if (line.sleevingId == id)
+                    return line;
+            return SleevingLine{};
+        };
+        // seg3 (n2 - splice n4, 120) and seg4 (n4 - flying lead n5, 80), both PET 1/4: the
+        // splice has only those two segments, one piece of 200. seg1 and seg2 (PET 1/4 too)
+        // meet at branch n2 with seg3, three segments: pieces of their own. 4 segments, 3 pieces.
+        h.layoutSegments[2].sleevingId = u"pet-6"_s;
+        h.layoutSegments[3].sleevingId = u"pet-6"_s;
+        Bom bom = buildBom(h, bomLibrary());
+        QCOMPARE(bom.sleeving.size(), size_t(1));
+        QCOMPARE(sleevingOf(bom, u"pet-6"_s).pieces, 3);
+        QCOMPARE(sleevingOf(bom, u"pet-6"_s).lengthMm, 950.0); // 300 + 450 + 120 + 80
+
+        // seg4 in other sleeving: two pieces of 1/4 at the splice.
+        h.layoutSegments[3].sleevingId = u"hs"_s;
+        bom = buildBom(h, bomLibrary());
+        QCOMPARE(sleevingOf(bom, u"pet-6"_s).pieces, 3);
+        QCOMPARE(sleevingOf(bom, u"hs"_s).pieces, 1);
+
+        // A bend: branch n6 with two segments splits seg2 (n2 --200-- n6 --250-- n3), same
+        // sleeving: still one piece from n2 to the sensor.
+        h.layoutSegments[3].sleevingId = u"pet-6"_s;
+        h.layoutNodes.push_back(node(u"n6"_s, LayoutNodeType::Branch, {}));
+        h.layoutSegments[1] = segment(u"seg2"_s, u"n2"_s, u"n6"_s, 200);
+        h.layoutSegments[1].sleevingId = u"pet-6"_s;
+        h.layoutSegments.push_back(segment(u"seg5"_s, u"n6"_s, u"n3"_s, 250));
+        h.layoutSegments.back().sleevingId = u"pet-6"_s;
+        bom = buildBom(h, bomLibrary());
+        QCOMPARE(sleevingOf(bom, u"pet-6"_s).pieces, 3); // seg1; seg2 + seg5; seg3 + seg4
+        QCOMPARE(sleevingOf(bom, u"pet-6"_s).lengthMm, 950.0);
+
+        // An inline connector (two segments at a connector node) ends a piece: the sensor
+        // gets a segment on to the lamp, same sleeving.
+        h.layoutNodes.push_back(node(u"n7"_s, LayoutNodeType::Connector, u"lamp"_s));
+        h.layoutSegments.push_back(segment(u"seg6"_s, u"n3"_s, u"n7"_s, 50));
+        h.layoutSegments.back().sleevingId = u"pet-6"_s;
+        bom = buildBom(h, bomLibrary());
+        QCOMPARE(sleevingOf(bom, u"pet-6"_s).pieces, 4);
+        QCOMPARE(sleevingOf(bom, u"pet-6"_s).lengthMm, 1000.0);
+
+        // A segment without sleeving between two with it: separate pieces.
+        h.layoutSegments[1].sleevingId.clear(); // seg2
+        bom = buildBom(h, bomLibrary());
+        QCOMPARE(sleevingOf(bom, u"pet-6"_s).pieces, 4); // seg1; seg5; seg3 + seg4; seg6
+        QCOMPARE(sleevingOf(bom, u"pet-6"_s).lengthMm, 800.0);
+    }
+
     void protectionLayers()
     {
         // seg1 (300 mm, PET 1/4) gets two layers: shrink over the last 100 mm from its B end,
