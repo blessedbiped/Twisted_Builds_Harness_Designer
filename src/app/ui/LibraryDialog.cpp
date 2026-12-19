@@ -4,6 +4,7 @@
 #include "LibraryStore.h"
 #include "io/PartsCsv.h"
 #include "ui/LibraryPartsPages.h"
+#include "ui/TableColumns.h"
 
 #include <QComboBox>
 #include <QCoreApplication>
@@ -117,6 +118,8 @@ LibraryDialog::LibraryDialog(const Library &library, QWidget *parent)
     m_ods->setHorizontalHeaderLabels({tr("Gauge"), tr("System"), tr("Outer Ø (mm)")});
     m_ods->horizontalHeader()->setStretchLastSection(true);
     m_ods->verticalHeader()->hide();
+    TableColumns::install(m_ods, QStringLiteral("library/wireOds"),
+                          {QStringLiteral("gauge"), QStringLiteral("system"), QStringLiteral("od")});
     auto *addOd = button(tr("Add Gauge"), typesPage);
     auto *removeOd = button(tr("Remove Gauge"), typesPage);
     auto *right = new QWidget(typesPage);
@@ -145,6 +148,10 @@ LibraryDialog::LibraryDialog(const Library &library, QWidget *parent)
         {tr("Type"), tr("Kind"), tr("Size label"), tr("Inside Ø (mm)"), tr("Recovered Ø (mm)"), QString()});
     m_sleevings->horizontalHeader()->setSectionResizeMode(SlFamily, QHeaderView::Stretch);
     m_sleevings->verticalHeader()->hide();
+    TableColumns::install(m_sleevings, QStringLiteral("library/sleeving"),
+                          {QStringLiteral("type"), QStringLiteral("kind"), QStringLiteral("size"),
+                           QStringLiteral("inside"), QStringLiteral("recovered"), QStringLiteral("approximate")})
+        ->setMenuName(SlApprox, tr("Approximate"));
     m_sleevings->setToolTip(tr("Recovered Ø is the fully shrunk diameter of heat shrink; leave it empty "
                                "for other sleeving."));
     auto *addSleeving = button(tr("Add Sleeving"), sleevingPage);

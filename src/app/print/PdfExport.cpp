@@ -264,33 +264,53 @@ qreal drawSlice(QPainter &p, const BlockSlice &slice, const QRectF &area)
 
 // ---- Sheet content ------------------------------------------------------------------
 
-TableBlock cutListBlock(const Harness &harness, const Library &library)
+// `keys`: the columns to print, in order (cutListColumnKeys()); unknown keys are skipped.
+TableBlock cutListBlock(const Harness &harness, const Library &library, const QStringList &keys)
 {
     const Units units = harness.info.units;
+    // Every column by key, in cutListColumnKeys() order.
+    const std::vector<Column> all = {{Tr::tr("Cut"), 0.5, Qt::AlignCenter},
+                                     {Tr::tr("#"), 0.5, Qt::AlignRight},
+                                     {Tr::tr("Circuit ID"), 0.8},
+                                     {Tr::tr("Wire"), 1.7},
+                                     {Tr::tr("From"), 2.4},
+                                     {Tr::tr("To"), 2.4},
+                                     {Tr::tr("Color"), 1.7},
+                                     {Tr::tr("Gauge"), 1.0},
+                                     {Tr::tr("Type"), 1.0},
+                                     {Tr::tr("Cable"), 1.2},
+                                     {Tr::tr("Cut length"), 1.2, Qt::AlignRight},
+                                     {Tr::tr("Note"), 1.3}};
+    const QStringList allKeys = cutListColumnKeys();
+    std::vector<int> picked;
+    for (const QString &key : keys) {
+        const int index = int(allKeys.indexOf(key));
+        if (index >= 0 && std::find(picked.begin(), picked.end(), index) == picked.end())
+            picked.push_back(index);
+    }
     TableBlock block;
-    block.columns = {{Tr::tr("Cut"), 0.5, Qt::AlignCenter},  {Tr::tr("#"), 0.5, Qt::AlignRight},
-                     {Tr::tr("Circuit ID"), 0.8},            {Tr::tr("Wire"), 1.7},
-                     {Tr::tr("Gauge"), 1.0},
-                     {Tr::tr("Color"), 1.7},                 {Tr::tr("Type"), 1.0},
-                     {Tr::tr("Cable"), 1.2},
-                     {Tr::tr("Cut length"), 1.2, Qt::AlignRight}, {Tr::tr("From"), 2.4},
-                     {Tr::tr("To"), 2.4},                    {Tr::tr("Note"), 1.3}};
+    for (int index : picked)
+        block.columns.push_back(all[size_t(index)]);
     const auto lines = bom::cutListInCuttingOrder(bom::buildBom(harness, library).cutList);
     int number = 0;
     for (const bom::CutLine &c : lines) {
         const QString note = !c.cutMm ? Tr::tr("Not routed") : (c.overridden ? Tr::tr("Manual length") : QString());
-        block.rows.push_back({checkboxCell(),
-                              textCell(QString::number(++number)),
-                              textCell(c.circuitId),
-                              textCell(c.name),
-                              textCell(gaugeText(c.gauge)),
-                              colorCell(c.baseColor, c.stripeColor),
-                              textCell(c.wireTypeName),
-                              textCell(bom::cutLineCableText(c)),
-                              textCell(c.cutMm ? formatLength(*c.cutMm, units) : QStringLiteral("—")),
-                              textCell(c.endA),
-                              textCell(c.endB),
-                              textCell(note)});
+        const std::vector<Cell> cells = {checkboxCell(),
+                                         textCell(QString::number(++number)),
+                                         textCell(c.circuitId),
+                                         textCell(c.name),
+                                         textCell(c.endA),
+                                         textCell(c.endB),
+                                         colorCell(c.baseColor, c.stripeColor),
+                                         textCell(gaugeText(c.gauge)),
+                                         textCell(c.wireTypeName),
+                                         textCell(bom::cutLineCableText(c)),
+                                         textCell(c.cutMm ? formatLength(*c.cutMm, units) : QStringLiteral("—")),
+                                         textCell(note)};
+        std::vector<Cell> row;
+        for (int index : picked)
+            row.push_back(cells[size_t(index)]);
+        block.rows.push_back(std::move(row));
     }
     return block;
 }
@@ -512,6 +532,35 @@ QRectF drawTitleBlock(QPainter &p, const QRectF &frame, const HarnessInfo &info,
 
 } // namespace
 
+QStringList cutListColumnKeys()
+{
+    return {QStringLiteral("cut"),   QStringLiteral("number"), QStringLiteral("circuit"), QStringLiteral("wire"),
+            QStringLiteral("endA"),  QStringLiteral("endB"),   QStringLiteral("color"),   QStringLiteral("gauge"),
+            QStringLiteral("type"),  QStringLiteral("cable"),  QStringLiteral("length"),  QStringLiteral("note")};
+}
+
+QStringList cutListPrintColumnKeys()
+{
+    return {QStringLiteral("cut"),   QStringLiteral("number"), QStringLiteral("circuit"), QStringLiteral("wire"),
+            QStringLiteral("gauge"), QStringLiteral("color"),  QStringLiteral("type"),    QStringLiteral("cable"),
+            QStringLiteral("length"), QStringLiteral("endA"),  QStringLiteral("endB"),    QStringLiteral("note")};
+}
+
+std::vector<QStringList> cutListText(const Harness &harness, const Library &library, const QStringList &keys)
+{
+    const TableBlock block = cutListBlock(harness, library, keys.isEmpty() ? cutListPrintColumnKeys() : keys);
+    std::vector<QStringList> text(1);
+    for (const Column &column : block.columns)
+        text.front() << column.header;
+    for (const std::vector<Cell> &row : block.rows) {
+        QStringList cells;
+        for (const Cell &cell : row)
+            cells << cell.text;
+        text.push_back(cells);
+    }
+    return text;
+}
+
 int paintSheets(const HarnessModel &source, QPagedPaintDevice &device, PrintContent what,
                 const PdfExportOptions &options, QString *error)
 {
@@ -595,7 +644,8 @@ int paintSheets(const HarnessModel &source, QPagedPaintDevice &device, PrintCont
         }
     }
 
-    std::vector<TableBlock> cutList{cutListBlock(harness, model.library())};
+    const QStringList cutColumns = options.cutListColumns.isEmpty() ? cutListPrintColumnKeys() : options.cutListColumns;
+    std::vector<TableBlock> cutList{cutListBlock(harness, model.library(), cutColumns)};
     for (TableBlock &block : cableBlocks(harness))
         cutList.push_back(std::move(block));
     const std::vector<TableBlock> pinouts = pinoutBlocks(harness);

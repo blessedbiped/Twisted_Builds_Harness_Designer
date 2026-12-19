@@ -155,6 +155,13 @@ run the `screenshots`/`screenshot` test functions in `tests/app`.
   F11 per window, editor toolbars move along, split view off while an editor is out, restored
   from QSettings `pageWindows/*` when the screen is still connected). Not verified on real
   multiple monitors, a real printer, or macOS.
+  Arrange table columns (plan section 6): drag headers to reorder, right-click a header to
+  move/hide/show columns or Reset Columns, in the BOM tables, pin table and library tables
+  (`ui/TableColumns`, QSettings `tables/<name>/{order,hidden,widths}` by column key; widths
+  only with Preferences > remember column widths, off by default, stored in font heights).
+  The printed cut list follows the Cut List tab's columns (`BomView::cutListPrintColumns`,
+  `PdfExportOptions::cutListColumns`); CSV stays fixed. Pin table copy/paste use the shown
+  column order.
 - Still open (not in any finished milestone): UI for manual wire route overrides (`routeSegmentIds`), keyboard-only wire/segment drawing,
   translations for languages other than English.
 - User preferences: inches by default (mm/cm optional, set in Edit > Preferences); work on a

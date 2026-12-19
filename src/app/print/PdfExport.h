@@ -17,7 +17,19 @@ struct PdfExportOptions
 {
     QPageSize pageSize{QPageSize::Letter}; // printed in landscape
     bool showBundleDiameters = true;
+    // Columns of the printed wire cut list, by key (cutListColumnKeys()), in order; columns
+    // left out are not printed. Empty: cutListPrintColumnKeys().
+    QStringList cutListColumns;
 };
+
+// Keys of the wire cut list's columns, in the order of the BOM's Cut List tab: cut, number,
+// circuit, wire, endA, endB, color, gauge, type, cable, length, note.
+QStringList cutListColumnKeys();
+// The printed cut list's default order: From and To (endA, endB) after the cut length.
+QStringList cutListPrintColumnKeys();
+// The printed wire cut list's text, for checking: the header row, then one row per wire, with
+// the columns `keys` (empty: cutListPrintColumnKeys()). Check boxes are empty cells.
+std::vector<QStringList> cutListText(const Harness &harness, const Library &library, const QStringList &keys);
 
 // What to print: the whole package, or only the cut list sheets (wire cut list and cables).
 enum class PrintContent { BuildPackage, CutList };

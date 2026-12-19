@@ -29,6 +29,7 @@ PreferencesDialog::PreferencesDialog(QWidget *parent)
     , m_wireColorDisplay(new QComboBox(this))
     , m_bomTextSize(new QComboBox(this))
     , m_bomWindowTextSize(new QComboBox(this))
+    , m_rememberColumnWidths(new QCheckBox(tr("Remember table column &widths I drag"), this))
 {
     setWindowTitle(tr("Preferences"));
     fillUnitsCombo(m_defaultUnits);
@@ -92,6 +93,12 @@ PreferencesDialog::PreferencesDialog(QWidget *parent)
                                        "a second screen across the bench."));
     form->addRow(tr("BOM &text size:"), m_bomTextSize);
     form->addRow(tr("BOM text size in its own &window:"), m_bomWindowTextSize);
+    m_rememberColumnWidths->setChecked(preferences::rememberColumnWidths());
+    m_rememberColumnWidths->setObjectName(QStringLiteral("rememberColumnWidths"));
+    m_rememberColumnWidths->setToolTip(tr("When unchecked, table columns fit their text. Drag a column "
+                                          "header to reorder columns; right-click it to hide, show or "
+                                          "reset them."));
+    form->addRow(m_rememberColumnWidths);
     auto *hint = new QLabel(tr("Each harness file keeps its own units; change them in the "
                                "harness properties."),
                             this);
@@ -121,6 +128,7 @@ void PreferencesDialog::accept()
     preferences::setWireColorDisplay(preferences::WireColorDisplay(m_wireColorDisplay->currentData().toInt()));
     preferences::setBomTextSize(comboTextSize(m_bomTextSize));
     preferences::setBomWindowTextSize(comboTextSize(m_bomWindowTextSize));
+    preferences::setRememberColumnWidths(m_rememberColumnWidths->isChecked());
     QStringList defaults;
     for (const QString &text : m_suggestionDefaults->text().split(u','))
         if (!text.trimmed().isEmpty())

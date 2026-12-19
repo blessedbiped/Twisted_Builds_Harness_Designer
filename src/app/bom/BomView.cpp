@@ -6,6 +6,8 @@
 #include "bom/BuildSheets.h"
 #include "bom/CheckBoxDelegate.h"
 #include "bom/WireColorDelegate.h"
+#include "print/PdfExport.h"
+#include "ui/TableColumns.h"
 #include "commands/EntityCommands.h"
 #include "ui/Format.h"
 #include "ui/TextSizeCombo.h"
@@ -34,6 +36,8 @@
 
 #include <algorithm>
 #include <cmath>
+
+using namespace Qt::StringLiterals;
 
 namespace tbh::app {
 
@@ -88,12 +92,18 @@ QTableWidgetItem *cell(const QString &text, bool number = false)
 
 // Columns sized to their contents plus a third of a line of padding: the style's own fit can
 // be a pixel or two short at large sizes, clipping the last character.
+// Widths the user dragged win where remembered (TableColumns, a preference). Hidden columns are
+// left alone: they are fitted when shown again.
 void fitColumns(QTableWidget *table)
 {
     table->resizeColumnsToContents();
     const int padding = QFontMetrics(table->font()).height() / 3;
-    for (int column = 0; column < table->columnCount(); ++column)
-        table->setColumnWidth(column, table->columnWidth(column) + padding);
+    for (int column = 0; column < table->columnCount(); ++column) {
+        if (!table->isColumnHidden(column))
+            table->setColumnWidth(column, table->columnWidth(column) + padding);
+    }
+    if (TableColumns *columns = TableColumns::find(table))
+        columns->applyWidths();
 }
 
 QString colorText(const QString &base, const QString &stripe)
@@ -166,6 +176,23 @@ BomView::BomView(Document *document, QWidget *parent)
     m_sleeving->setObjectName(QStringLiteral("sleevingTable"));
     m_parts->setObjectName(QStringLiteral("partsTable"));
     m_extras->setObjectName(QStringLiteral("extrasTable"));
+    // Columns the user can reorder, hide and show; saved by these keys (never translated).
+    const std::pair<QTableWidget *, std::pair<QString, QStringList>> arrangeable[] = {
+        {m_wires,
+         {u"bom/wires"_s, {u"color"_s, u"gauge"_s, u"type"_s, u"pieces"_s, u"length"_s, u"withWaste"_s, u"note"_s}}},
+        {m_cutList, {u"bom/cutList"_s, cutListColumnKeys()}},
+        {m_cables,
+         {u"bom/cables"_s,
+          {u"kind"_s, u"partNumber"_s, u"pieces"_s, u"length"_s, u"withWaste"_s, u"usedAt"_s, u"note"_s}}},
+        {m_sleeving, {u"bom/sleeving"_s, {u"type"_s, u"size"_s, u"pieces"_s, u"length"_s, u"withWaste"_s}}},
+        {m_parts, {u"bom/parts"_s, {u"category"_s, u"partNumber"_s, u"description"_s, u"qty"_s, u"usedAt"_s}}},
+        {m_extras, {u"bom/extras"_s, {u"partNumber"_s, u"description"_s, u"qty"_s, u"unit"_s, u"notes"_s}}},
+    };
+    for (const auto &[table, setting] : arrangeable) {
+        TableColumns *columns = TableColumns::install(table, setting.first, setting.second);
+        // A column shown again, or a reset, is fitted to its text like the rest.
+        connect(columns, &TableColumns::columnsChanged, this, [table] { fitColumns(table); });
+    }
     m_extras->setEditTriggers(QAbstractItemView::DoubleClicked | QAbstractItemView::EditKeyPressed
                               | QAbstractItemView::AnyKeyPressed);
     m_extras->setSelectionBehavior(QAbstractItemView::SelectItems);
@@ -271,6 +298,21 @@ BomView::BomView(Document *document, QWidget *parent)
         table->viewport()->installEventFilter(this);
     applyTextSize();
     refresh();
+}
+
+QStringList BomView::cutListPrintColumns() const
+{
+    const TableColumns *columns = TableColumns::find(m_cutList);
+    // Moved columns: print them as shown. Only hidden ones: the printed order without them.
+    if (columns->isOrderCustomized())
+        return columns->visibleKeys();
+    const QStringList hidden = columns->hiddenKeys();
+    if (hidden.isEmpty())
+        return {};
+    QStringList keys = cutListPrintColumnKeys();
+    for (const QString &key : hidden)
+        keys.removeAll(key);
+    return keys;
 }
 
 void BomView::scheduleRefresh()

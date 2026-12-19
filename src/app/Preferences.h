@@ -59,6 +59,11 @@ void setBomTextSize(int points);
 int bomWindowTextSize();
 void setBomWindowTextSize(int points);
 
+// True: a table column width the user drags is remembered (ui/TableColumns), relative to the
+// text size, and the table no longer fits that column to its contents. Default: false.
+bool rememberColumnWidths();
+void setRememberColumnWidths(bool on);
+
 // The quick choices offered first. Default: 12V+, 5V+, GND, Sensor GND, Unused.
 QStringList circuitSuggestionDefaults();
 void setCircuitSuggestionDefaults(const QStringList &texts);

@@ -34,6 +34,10 @@ public:
     void clearCutMarks(bool confirm = true);
     // Re-reads the preferences the tables use (wire color display, text size).
     void applyPreferences();
+    // The printed cut list's columns (PdfExportOptions::cutListColumns) from the Cut List tab:
+    // in the tab's order if the user moved columns, without the columns they hid; empty when
+    // the tab's columns are as they come (the printed default).
+    QStringList cutListPrintColumns() const;
 
     // Which text size preference this view uses: the main window's BOM, or a BOM in a window
     // of its own. Default: main window.

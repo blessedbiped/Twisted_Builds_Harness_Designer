@@ -9,6 +9,7 @@
 #include "model/Queries.h"
 #include "ui/ConnectorEdits.h"
 #include "ui/PinPatternDialog.h"
+#include "ui/TableColumns.h"
 #include "ui/properties/PanelWidgets.h"
 #include "ui/theme/Theme.h"
 
@@ -591,16 +592,21 @@ private:
         const QModelIndexList cells = sortedSelection(selectionModel());
         if (cells.isEmpty())
             return;
+        // Columns as shown: the user may have moved or hidden some (TableColumns).
+        const QHeaderView *header = horizontalHeader();
         int top = cells.first().row(), bottom = cells.last().row();
-        int left = cells.first().column(), right = left;
+        int left = header->visualIndex(cells.first().column()), right = left;
         for (const QModelIndex &cell : cells) {
-            left = std::min(left, cell.column());
-            right = std::max(right, cell.column());
+            left = std::min(left, header->visualIndex(cell.column()));
+            right = std::max(right, header->visualIndex(cell.column()));
         }
         QStringList rows;
         for (int row = top; row <= bottom; ++row) {
             QStringList values;
-            for (int column = left; column <= right; ++column) {
+            for (int visual = left; visual <= right; ++visual) {
+                const int column = header->logicalIndex(visual);
+                if (header->isSectionHidden(column))
+                    continue;
                 const QModelIndex cell = model()->index(row, column);
                 values << (selectionModel()->isSelected(cell) ? pins()->cellText(cell) : QString());
             }
@@ -624,16 +630,23 @@ private:
             for (const QModelIndex &cell : selected)
                 cells.emplace_back(cell, block.first().first());
         } else {
+            // From the top left selected cell as shown, across the shown columns to its right.
+            const QHeaderView *header = horizontalHeader();
             QModelIndex start = selected.isEmpty() ? currentIndex() : selected.first();
             for (const QModelIndex &cell : selected) {
-                if (cell.column() < start.column())
+                if (header->visualIndex(cell.column()) < header->visualIndex(start.column()))
                     start = model()->index(start.row(), cell.column());
             }
             if (!start.isValid())
                 return;
+            std::vector<int> columns; // logical columns to the right of start, as shown
+            for (int visual = header->visualIndex(start.column()); visual < header->count(); ++visual) {
+                if (!header->isSectionHidden(header->logicalIndex(visual)))
+                    columns.push_back(header->logicalIndex(visual));
+            }
             for (qsizetype r = 0; r < block.size(); ++r) {
-                for (qsizetype c = 0; c < block[r].size(); ++c) {
-                    const QModelIndex cell = model()->index(start.row() + int(r), start.column() + int(c));
+                for (qsizetype c = 0; c < block[r].size() && size_t(c) < columns.size(); ++c) {
+                    const QModelIndex cell = model()->index(start.row() + int(r), columns[size_t(c)]);
                     if (cell.isValid())
                         cells.emplace_back(cell, block[r][c]);
                 }
@@ -784,6 +797,10 @@ ConnectorPanel::ConnectorPanel(Document *document, QWidget *parent)
 
     m_table->setModel(m_pins);
     m_table->setItemDelegate(new PinCellDelegate(m_table, m_pins));
+    // Keys follow PinTableModel::Column.
+    TableColumns::install(m_table, u"connector/pins"_s,
+                          {u"label"_s, u"circuit"_s, u"wiredTo"_s, u"terminal"_s, u"seal"_s, u"plug"_s, u"plugPart"_s,
+                           u"notes"_s});
     m_table->setToolTip(tr("Select several cells to fill them at once: type a value, paste one with "
                            "Ctrl+V, or press Delete to clear them. Ctrl+C copies the selected cells."));
     m_wiredMessage->setWordWrap(true);

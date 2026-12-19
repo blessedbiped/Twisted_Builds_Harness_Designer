@@ -32,6 +32,7 @@ private:
     QComboBox *m_wireColorDisplay;
     QComboBox *m_bomTextSize;
     QComboBox *m_bomWindowTextSize;
+    QCheckBox *m_rememberColumnWidths;
 };
 
 } // namespace tbh::app

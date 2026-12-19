@@ -4,6 +4,7 @@
 #include "model/Library.h"
 #include "model/PinLabels.h"
 #include "model/Queries.h"
+#include "ui/TableColumns.h"
 #include "ui/properties/PanelWidgets.h"
 
 #include <QComboBox>
@@ -357,6 +358,12 @@ PinPartsPage::PinPartsPage(QWidget *parent)
     m_table->horizontalHeader()->setSectionResizeMode(Description, QHeaderView::Stretch);
     m_table->verticalHeader()->hide();
     m_table->setSelectionBehavior(QAbstractItemView::SelectRows);
+    // Keys follow the Column enum.
+    TableColumns *columns = TableColumns::install(
+        m_table, u"library/pinParts"_s,
+        {u"kind"_s, u"partNumber"_s, u"manufacturer"_s, u"description"_s, u"contactSize"_s, u"wireFrom"_s,
+         u"wireTo"_s, u"insulationMin"_s, u"insulationMax"_s, u"approximate"_s});
+    columns->setMenuName(Approximate, tr("Approximate"));
 
     auto *add = new QPushButton(tr("Add"), this);
     auto *remove = new QPushButton(tr("Remove"), this);
@@ -398,6 +405,7 @@ void PinPartsPage::load(const std::vector<PinPart> &parts)
     applyFilter();
     m_table->resizeColumnsToContents();
     m_table->resizeRowsToContents();
+    TableColumns::find(m_table)->applyWidths();
 }
 
 void PinPartsPage::addRow(const PinPart &p, int loaded)

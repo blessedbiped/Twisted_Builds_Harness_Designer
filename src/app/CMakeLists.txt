@@ -46,6 +46,7 @@ add_library(tbh_app_lib STATIC
     ui/theme/Theme.h ui/theme/Theme.cpp
     ui/Twist.h ui/Twist.cpp
     ui/PageWindow.h ui/PageWindow.cpp
+    ui/TableColumns.h ui/TableColumns.cpp
     ui/TextSizeCombo.h ui/TextSizeCombo.cpp
     ui/UnitsCombo.h ui/UnitsCombo.cpp
     ui/WireColors.h ui/WireColors.cpp

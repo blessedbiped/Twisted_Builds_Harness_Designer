@@ -1178,6 +1178,7 @@ void MainWindow::printSheets(PrintContent content)
         return;
     PdfExportOptions options;
     options.showBundleDiameters = QSettings().value(QStringLiteral("view/bundleDiameters"), true).toBool();
+    options.cutListColumns = m_bom->cutListPrintColumns();
     QString error;
     const int sheets = paintSheets(*m_document->model(), printer, content, options, &error);
     if (sheets == 0) {
@@ -1213,6 +1214,7 @@ void MainWindow::exportPdf(PrintContent content)
     PdfExportOptions options;
     options.pageSize = QPageSize(*size);
     options.showBundleDiameters = settings.value(QStringLiteral("view/bundleDiameters"), true).toBool();
+    options.cutListColumns = m_bom->cutListPrintColumns();
     QString error;
     const int sheets = cutList ? exportCutList(*m_document->model(), path, options, &error)
                                : exportBuildPackage(*m_document->model(), path, options, &error);

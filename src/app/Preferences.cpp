@@ -18,6 +18,7 @@ constexpr auto kCircuitSuggestionsKey = "preferences/circuitSuggestions";
 constexpr auto kCircuitSuggestionDefaultsKey = "preferences/circuitSuggestionDefaults";
 constexpr auto kAlwaysShowPanelsKey = "preferences/alwaysShowPanels";
 constexpr auto kCheckPartsKey = "preferences/checkParts";
+constexpr auto kRememberColumnWidthsKey = "preferences/rememberColumnWidths";
 constexpr auto kWireColorDisplayKey = "preferences/wireColorDisplay";
 constexpr auto kBomTextSizeKey = "preferences/bomTextSize";
 constexpr auto kBomWindowTextSizeKey = "preferences/bomWindowTextSize";
@@ -157,6 +158,16 @@ bool checkParts()
 void setCheckParts(bool on)
 {
     QSettings().setValue(kCheckPartsKey, on);
+}
+
+bool rememberColumnWidths()
+{
+    return QSettings().value(kRememberColumnWidthsKey, false).toBool();
+}
+
+void setRememberColumnWidths(bool on)
+{
+    QSettings().setValue(kRememberColumnWidthsKey, on);
 }
 
 QStringList circuitSuggestionDefaults()
