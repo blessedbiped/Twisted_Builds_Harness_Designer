@@ -20,6 +20,7 @@
 #include "schematic/SheetTabBar.h"
 #include "ui/Format.h"
 #include "ui/ProblemsPanel.h"
+#include "ui/PageWindow.h"
 #include "ui/PreferencesDialog.h"
 #include "print/PdfExport.h"
 #include "ui/properties/ConnectorPanel.h"
@@ -44,6 +45,9 @@
 #include <QMessageBox>
 #include <QPrintDialog>
 #include <QPrinter>
+#include <QPointer>
+#include <QScreen>
+#include <QSignalBlocker>
 #include <QScrollArea>
 #include <QSettings>
 #include <QSplitter>
@@ -53,9 +57,13 @@
 #include <QTimer>
 #include <QToolBar>
 #include <QToolButton>
+
+#include <functional>
 #include <QTreeWidget>
 
 namespace tbh::app {
+
+using namespace Qt::StringLiterals;
 
 namespace {
 
@@ -64,6 +72,30 @@ constexpr int kMaxRecentFiles = 10;
 constexpr auto kSplitViewKey = "view/split";
 constexpr auto kSplitStackedKey = "view/splitStacked";
 constexpr auto kWindowStateKey = "view/windowState";
+constexpr auto kPageWindowsGroup = "pageWindows";
+constexpr MainWindow::Page kPages[] = {MainWindow::Page::Schematic, MainWindow::Page::Layout, MainWindow::Page::Bom};
+
+QString pageKey(MainWindow::Page page)
+{
+    switch (page) {
+    case MainWindow::Page::Schematic:
+        return QStringLiteral("schematic");
+    case MainWindow::Page::Layout:
+        return QStringLiteral("layout");
+    case MainWindow::Page::Bom:
+        return QStringLiteral("bom");
+    }
+    return {};
+}
+
+QScreen *screenNamed(const QString &name)
+{
+    for (QScreen *screen : QGuiApplication::screens()) {
+        if (screen->name() == name)
+            return screen;
+    }
+    return nullptr;
+}
 constexpr int kWindowStateVersion = 1;
 
 QString fileFilter()
@@ -176,6 +208,17 @@ MainWindow::MainWindow(Theme *theme, QWidget *parent)
     statusBar()->showMessage(tr("Ready"));
     resize(1400, 860);
     restorePanels();
+    // After the main window is up, so the page windows open over it.
+    QTimer::singleShot(0, this, &MainWindow::restorePageWindows);
+}
+
+MainWindow::~MainWindow()
+{
+    // Pages back home first: the main window owns them and deletes them with itself.
+    for (Page page : kPages) {
+        if (m_pageWindows[size_t(page)])
+            returnPage(page, false);
+    }
 }
 
 void MainWindow::restorePanels()
@@ -197,9 +240,19 @@ void MainWindow::savePanels()
 
 bool MainWindow::layoutActive() const
 {
-    if (m_tabs->currentWidget() == m_splitter)
+    QWidget *page = activePage();
+    if (page == m_splitter)
         return m_lastCanvas == m_layout->view();
-    return m_tabs->currentWidget() == m_layout;
+    return page == m_layout;
+}
+
+QWidget *MainWindow::activePage() const
+{
+    for (const auto &window : m_pageWindows) {
+        if (window && window->isActiveWindow())
+            return window->page();
+    }
+    return m_tabs->currentWidget();
 }
 
 CanvasView *MainWindow::currentCanvas() const
@@ -211,6 +264,15 @@ CanvasView *MainWindow::currentCanvas() const
 
 void MainWindow::showEditor(QWidget *editor)
 {
+    // In its own window: bring that window up.
+    if (PageWindow *window = pageWindow(editor == m_layout ? Page::Layout : Page::Schematic)) {
+        CanvasView *canvas = editor == m_layout ? static_cast<CanvasView *>(m_layout->view()) : m_schematic;
+        window->raise();
+        window->activateWindow();
+        m_lastCanvas = canvas;
+        canvas->setFocus();
+        return;
+    }
     if (m_splitAction->isChecked()) {
         m_tabs->setCurrentWidget(m_splitter);
         CanvasView *canvas = editor == m_layout ? static_cast<CanvasView *>(m_layout->view()) : m_schematic;
@@ -288,9 +350,11 @@ void MainWindow::styleButtons()
         QStringLiteral("QToolButton { color: %1; border: 1px solid %2; border-radius: 4px; padding: 2px 10px;"
                        " margin: 2px; }"
                        "QToolButton:hover { background: %3; }"
-                       "QToolButton:checked { background: %2; color: %4; }")
+                       "QToolButton:checked { background: %2; color: %4; }"
+                       "QToolButton:disabled { color: %5; border-color: %5; background: transparent; }")
             .arg(palette.color(QPalette::ButtonText).name(), palette.color(QPalette::Highlight).name(),
-                 palette.color(QPalette::Button).name(), palette.color(QPalette::HighlightedText).name()));
+                 palette.color(QPalette::Button).name(), palette.color(QPalette::HighlightedText).name(),
+                 palette.color(QPalette::Disabled, QPalette::ButtonText).name()));
 }
 
 void MainWindow::changeEvent(QEvent *event)
@@ -302,10 +366,244 @@ void MainWindow::changeEvent(QEvent *event)
 
 void MainWindow::syncToolbars()
 {
-    // Split view shows both editors, so it shows both toolbars.
-    const bool split = m_tabs->currentWidget() == m_splitter;
-    m_schematicBar->setVisible(split || !layoutActive());
-    m_layoutBar->setVisible(split || layoutActive());
+    // Split view shows both editors, so it shows both toolbars. A toolbar that went with its
+    // editor into a page window always shows there.
+    QWidget *tab = m_tabs->currentWidget();
+    const bool split = tab == m_splitter;
+    m_schematicBar->setVisible(m_schematicBar->parentWidget() != this || split || tab != m_layout);
+    m_layoutBar->setVisible(m_layoutBar->parentWidget() != this || split || tab == m_layout);
+}
+
+QWidget *MainWindow::pageWidget(Page page) const
+{
+    switch (page) {
+    case Page::Schematic:
+        return m_schematicPage;
+    case Page::Layout:
+        return m_layout;
+    case Page::Bom:
+        return m_bom;
+    }
+    return nullptr;
+}
+
+QString MainWindow::pageTitle(Page page) const
+{
+    switch (page) {
+    case Page::Schematic:
+        return tr("Schematic");
+    case Page::Layout:
+        return tr("Layout");
+    case Page::Bom:
+        return tr("BOM");
+    }
+    return {};
+}
+
+void MainWindow::insertPageTab(Page page)
+{
+    // Tabs keep their order: (split view,) Schematic, Layout, BOM.
+    int index = m_tabs->indexOf(m_splitter) >= 0 ? 1 : 0;
+    for (Page before : kPages) {
+        if (before == page)
+            break;
+        if (m_tabs->indexOf(pageWidget(before)) >= 0)
+            ++index;
+    }
+    m_tabs->insertTab(index, pageWidget(page), pageTitle(page));
+}
+
+void MainWindow::setPageInOwnWindow(Page page, bool own)
+{
+    const size_t i = size_t(page);
+    if (own == bool(m_pageWindows[i]))
+        return;
+    if (!own) {
+        returnPage(page, true);
+        return;
+    }
+    QWidget *widget = pageWidget(page);
+    // Split view needs both editors in this window.
+    if (page != Page::Bom && m_splitAction->isChecked())
+        m_splitAction->setChecked(false);
+    m_tabs->removeTab(m_tabs->indexOf(widget));
+
+    auto window = std::make_unique<PageWindow>(widget);
+    window->setObjectName(pageKey(page) + QStringLiteral("Window"));
+#ifdef Q_OS_MACOS
+    // One global menu bar: the window gets the actions so their shortcuts work in it.
+    std::function<void(QMenu *)> addMenuActions = [&](QMenu *menu) {
+        for (QAction *action : menu->actions()) {
+            if (action->menu())
+                addMenuActions(action->menu());
+            else
+                window->addAction(action);
+        }
+    };
+    for (QAction *menu : menuBar()->actions()) {
+        if (menu->menu())
+            addMenuActions(menu->menu());
+    }
+#else
+    // The same menus as the main window, so menus and their shortcuts work there too.
+    window->menuBar()->addActions(menuBar()->actions());
+#endif
+    // The editor's toolbar goes with it.
+    if (QToolBar *bar = page == Page::Schematic ? m_schematicBar : page == Page::Layout ? m_layoutBar : nullptr) {
+        removeToolBar(bar);
+        window->addToolBar(bar);
+        bar->show();
+    }
+    if (page == Page::Bom)
+        m_bom->setTextSizeSetting(BomView::TextSizeSetting::OwnWindow);
+    connect(window.get(), &PageWindow::closeRequested, this, [this, page] {
+        QSettings().setValue(u"%1/%2/open"_s.arg(QLatin1String(kPageWindowsGroup), pageKey(page)), false);
+        returnPage(page, true);
+    });
+
+    // Where it was last time; else on another screen than this window if there is one.
+    const QByteArray geometry =
+        QSettings().value(u"%1/%2/geometry"_s.arg(QLatin1String(kPageWindowsGroup), pageKey(page))).toByteArray();
+    if (geometry.isEmpty() || !window->restoreGeometry(geometry)) {
+        QScreen *target = screen();
+        for (QScreen *other : QGuiApplication::screens()) {
+            if (other != screen()) {
+                target = other;
+                break;
+            }
+        }
+        const QRect area = target->availableGeometry();
+        QRect frame(QPoint(), QSize(1100, 750).boundedTo(area.size()));
+        frame.moveCenter(area.center());
+        window->setGeometry(frame);
+    }
+    window->show();
+    m_pageWindows[i] = std::move(window);
+
+    m_splitAction->setEnabled(!m_pageWindows[size_t(Page::Schematic)] && !m_pageWindows[size_t(Page::Layout)]);
+    {
+        const QSignalBlocker blocker(m_pageActions[i]);
+        m_pageActions[i]->setChecked(true);
+    }
+    syncToolbars();
+    updateTitle();
+}
+
+void MainWindow::returnPage(Page page, bool deferDelete)
+{
+    const size_t i = size_t(page);
+    std::unique_ptr<PageWindow> window = std::move(m_pageWindows[i]);
+    if (!window)
+        return;
+    QSettings settings;
+    const QString key = u"%1/%2/"_s.arg(QLatin1String(kPageWindowsGroup), pageKey(page));
+    settings.setValue(key + u"geometry"_s, window->saveGeometry());
+    settings.setValue(key + u"screen"_s, window->screen()->name());
+
+    if (page == Page::Schematic) {
+        window->removeToolBar(m_schematicBar);
+        if (m_layoutBar->parentWidget() == this)
+            insertToolBar(m_layoutBar, m_schematicBar);
+        else
+            addToolBar(m_schematicBar);
+    } else if (page == Page::Layout) {
+        window->removeToolBar(m_layoutBar);
+        addToolBar(m_layoutBar);
+    }
+    QWidget *widget = window->takePage();
+    widget->setParent(this);
+    insertPageTab(page);
+    m_tabs->setCurrentWidget(widget);
+    if (page == Page::Bom)
+        m_bom->setTextSizeSetting(BomView::TextSizeSetting::MainWindow);
+    window->hide();
+    if (deferDelete)
+        window.release()->deleteLater();
+    else
+        window.reset();
+
+    m_splitAction->setEnabled(!m_pageWindows[size_t(Page::Schematic)] && !m_pageWindows[size_t(Page::Layout)]);
+    {
+        const QSignalBlocker blocker(m_pageActions[i]);
+        m_pageActions[i]->setChecked(false);
+    }
+    syncToolbars();
+}
+
+void MainWindow::rebuildWindowMenu()
+{
+    // Per-window submenus are rebuilt each time: screens come and go.
+    for (QAction *action : m_windowMenu->actions()) {
+        if (action->property("pageWindowEntry").toBool()) {
+            m_windowMenu->removeAction(action);
+            // A submenu owns its menu action.
+            if (QMenu *menu = action->menu())
+                menu->deleteLater();
+            else
+                action->deleteLater();
+        }
+    }
+    const QList<QScreen *> screens = QGuiApplication::screens();
+    for (Page page : kPages) {
+        PageWindow *window = pageWindow(page);
+        if (!window)
+            continue;
+        QMenu *menu = new QMenu(tr("%1 Window").arg(pageTitle(page)), m_windowMenu);
+        menu->menuAction()->setProperty("pageWindowEntry", true);
+        m_windowMenu->addMenu(menu);
+        for (int s = 0; s < screens.size(); ++s) {
+            QScreen *screen = screens[s];
+            const QString name = screen->model().trimmed().isEmpty() ? screen->name() : screen->model().trimmed();
+            QAction *move = menu->addAction(tr("Screen %1: %2 (%3 \u00d7 %4)")
+                                                .arg(s + 1)
+                                                .arg(name)
+                                                .arg(screen->size().width())
+                                                .arg(screen->size().height()));
+            move->setCheckable(true);
+            move->setChecked(window->screen() == screen);
+            connect(move, &QAction::triggered, window, [window, screen = QPointer<QScreen>(screen)] {
+                if (screen)
+                    window->moveToScreen(screen);
+            });
+        }
+        menu->addSeparator();
+        // Not the window's own F11 action: that one must stay out of menus every window shares.
+        QAction *full = menu->addAction(tr("&Full Screen (F11)"));
+        full->setCheckable(true);
+        full->setChecked(window->isFullScreenMode());
+        connect(full, &QAction::triggered, window, &PageWindow::setFullScreenMode);
+        QAction *back = menu->addAction(tr("&Back to Main Window"));
+        connect(back, &QAction::triggered, this, [this, page] { setPageInOwnWindow(page, false); });
+    }
+}
+
+void MainWindow::savePageWindows()
+{
+    QSettings settings;
+    for (Page page : kPages) {
+        const QString key = u"%1/%2/"_s.arg(QLatin1String(kPageWindowsGroup), pageKey(page));
+        PageWindow *window = pageWindow(page);
+        settings.setValue(key + u"open"_s, window != nullptr);
+        if (window) {
+            settings.setValue(key + u"geometry"_s, window->saveGeometry());
+            settings.setValue(key + u"screen"_s, window->screen()->name());
+            settings.setValue(key + u"fullScreen"_s, window->isFullScreenMode());
+        }
+    }
+}
+
+void MainWindow::restorePageWindows()
+{
+    QSettings settings;
+    for (Page page : kPages) {
+        const QString key = u"%1/%2/"_s.arg(QLatin1String(kPageWindowsGroup), pageKey(page));
+        // A window whose screen is gone stays a tab rather than turning up somewhere odd.
+        if (!settings.value(key + u"open"_s, false).toBool() || !screenNamed(settings.value(key + u"screen"_s).toString()))
+            continue;
+        setPageInOwnWindow(page, true);
+        if (settings.value(key + u"fullScreen"_s, false).toBool())
+            pageWindow(page)->setFullScreenMode(true);
+    }
 }
 
 void MainWindow::createDocks()
@@ -560,7 +858,7 @@ void MainWindow::createMenus()
     m_viewMenu = menuBar()->addMenu(tr("&View"));
     // While the BOM is shown these size its text instead.
     QAction *zoomIn = m_viewMenu->addAction(tr("Zoom &In"), this, [this] {
-        if (m_tabs->currentWidget() == m_bom)
+        if (activePage() == m_bom)
             m_bom->zoomText(1);
         else
             currentCanvas()->zoomIn();
@@ -568,13 +866,13 @@ void MainWindow::createMenus()
     // Ctrl+= too: Ctrl++ needs Shift on most keyboards.
     zoomIn->setShortcuts({QKeySequence(QKeySequence::ZoomIn), QKeySequence(Qt::CTRL | Qt::Key_Equal)});
     m_viewMenu->addAction(tr("Zoom &Out"), QKeySequence::ZoomOut, this, [this] {
-        if (m_tabs->currentWidget() == m_bom)
+        if (activePage() == m_bom)
             m_bom->zoomText(-1);
         else
             currentCanvas()->zoomOut();
     });
     QAction *fit = m_viewMenu->addAction(tr("Zoom to &Fit"), QKeySequence(Qt::CTRL | Qt::Key_0), this, [this] {
-        if (m_tabs->currentWidget() == m_bom)
+        if (activePage() == m_bom)
             m_bom->resetTextSize();
         else
             currentCanvas()->zoomToFit();
@@ -656,6 +954,21 @@ void MainWindow::createMenus()
         themeGroup->addAction(action);
         connect(action, &QAction::triggered, this, [this, mode] { m_theme->setMode(mode); });
     }
+
+    m_windowMenu = menuBar()->addMenu(tr("&Window"));
+    const std::pair<Page, QString> pageEntries[] = {{Page::Schematic, tr("&Schematic in Its Own Window")},
+                                                    {Page::Layout, tr("&Layout in Its Own Window")},
+                                                    {Page::Bom, tr("&BOM in Its Own Window")}};
+    for (const auto &[page, text] : pageEntries) {
+        QAction *action = m_windowMenu->addAction(text);
+        action->setCheckable(true);
+        action->setToolTip(tr("Show this page in a window of its own, for example on another screen. Closing "
+                              "that window puts it back here."));
+        connect(action, &QAction::toggled, this, [this, page](bool on) { setPageInOwnWindow(page, on); });
+        m_pageActions[size_t(page)] = action;
+    }
+    m_windowMenu->addSeparator();
+    connect(m_windowMenu, &QMenu::aboutToShow, this, &MainWindow::rebuildWindowMenu);
 
     QMenu *help = menuBar()->addMenu(tr("&Help"));
     help->addAction(tr("&Getting Started"), QKeySequence::HelpContents, this,
@@ -937,6 +1250,9 @@ bool MainWindow::maybeSave()
 void MainWindow::closeEvent(QCloseEvent *event)
 {
     if (maybeSave()) {
+        savePageWindows();
+        for (Page page : kPages)
+            returnPage(page, false);
         savePanels();
         event->accept();
     } else {
@@ -1002,6 +1318,12 @@ void MainWindow::updateTitle()
     setWindowFilePath(path);
     setWindowTitle(tr("%1[*] - %2").arg(name, QApplication::applicationDisplayName()));
     setWindowModified(m_document->isModified());
+    for (Page page : kPages) {
+        if (PageWindow *window = pageWindow(page)) {
+            window->setWindowTitle(tr("%1 - %2[*] - %3").arg(pageTitle(page), name, QApplication::applicationDisplayName()));
+            window->setWindowModified(m_document->isModified());
+        }
+    }
 }
 
 void MainWindow::showAbout()

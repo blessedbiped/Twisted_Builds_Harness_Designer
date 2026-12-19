@@ -9,6 +9,8 @@
 #include <QMainWindow>
 #include <QPageSize>
 
+#include <array>
+#include <memory>
 #include <optional>
 
 class QLabel;
@@ -28,6 +30,7 @@ class CanvasView;
 class Document;
 class Highlighter;
 class LayoutEditor;
+class PageWindow;
 class SchematicView;
 class SheetTabBar;
 class SelectionModel;
@@ -38,6 +41,14 @@ class MainWindow : public QMainWindow
 
 public:
     explicit MainWindow(Theme *theme, QWidget *parent = nullptr);
+    ~MainWindow() override;
+
+    // The main window's pages. Each can go in a window of its own (Window menu), e.g. on
+    // another screen; closing that window puts the page back in its tab.
+    enum class Page { Schematic, Layout, Bom };
+    void setPageInOwnWindow(Page page, bool own);
+    // The page's own window, or nullptr while it is a tab.
+    PageWindow *pageWindow(Page page) const { return m_pageWindows[size_t(page)].get(); }
 
     // Opens without prompting (used for command-line arguments).
     bool openFile(const QString &path);
@@ -99,6 +110,22 @@ private:
     void restorePanels();
     void savePanels();
 
+    QWidget *pageWidget(Page page) const;
+    QString pageTitle(Page page) const;
+    // Back from its own window into its tab. `deferDelete`: delete the window later (it may
+    // be in the middle of handling the event that asked for this).
+    void returnPage(Page page, bool deferDelete);
+    void insertPageTab(Page page);
+    // The page the user is working in: the active page window's page, else the current tab
+    // (the splitter in split view).
+    QWidget *activePage() const;
+    // Window menu: which pages are out, and per window the screen and full screen.
+    void rebuildWindowMenu();
+    // Which pages are in their own windows, where and how big, for the next start; restored
+    // only when that screen is still connected.
+    void savePageWindows();
+    void restorePageWindows();
+
     Theme *m_theme;
     Document *m_document;
     SelectionModel *m_selection;
@@ -121,6 +148,9 @@ private:
     QMenu *m_recentMenu = nullptr;
     QMenu *m_viewMenu = nullptr;
     QTreeWidget *m_projectTree = nullptr;
+    QMenu *m_windowMenu = nullptr;
+    std::array<QAction *, 3> m_pageActions{};
+    std::array<std::unique_ptr<PageWindow>, 3> m_pageWindows;
 };
 
 } // namespace tbh::app
