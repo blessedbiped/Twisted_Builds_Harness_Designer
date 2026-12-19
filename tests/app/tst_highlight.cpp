@@ -495,6 +495,48 @@ private slots:
         QCOMPARE(bad.result(), int(QDialog::Rejected));
     }
 
+    // Hands-on request: fixed-size braid (nylon multifilament) is a choice in the sleeving
+    // kind list, next to expandable braid.
+    void libraryDialogNonExpandingBraid()
+    {
+        LibraryDialog dialog(testLibrary());
+        QTableWidget *sleevings = nullptr;
+        for (QTableWidget *table : dialog.findChildren<QTableWidget *>()) {
+            if (table->accessibleName() == u"Sleeving catalog"_s)
+                sleevings = table;
+        }
+        QVERIFY(sleevings);
+        QCOMPARE(sleevings->item(1, 2)->text(), u"1/4 in"_s); // pet-6
+        auto *kind = qobject_cast<QComboBox *>(sleevings->cellWidget(1, 1));
+        QVERIFY(kind);
+        QStringList kinds;
+        for (int i = 0; i < kind->count(); ++i)
+            kinds << kind->itemText(i);
+        QCOMPARE(kinds, (QStringList{u"Braided, expanding"_s, u"Braided, non-expanding"_s, u"Split loom"_s,
+                                     u"Heat shrink"_s, u"Other"_s}));
+        QCOMPARE(kind->currentText(), u"Braided, expanding"_s);
+        kind->setCurrentIndex(kind->findData(int(SleevingKind::NonExpandingBraid)));
+        if (const QString out = qEnvironmentVariable("TBH_SCREENSHOT_DIR"); !out.isEmpty()) {
+            for (QTabWidget *tabs : dialog.findChildren<QTabWidget *>())
+                tabs->setCurrentWidget(sleevings->parentWidget());
+            dialog.resize(900, 450);
+            dialog.show();
+            QTest::qWait(20);
+            dialog.grab().save(out + u"/library-nonexpanding.png"_s);
+        }
+        dialog.accept();
+        QCOMPARE(dialog.result(), int(QDialog::Accepted));
+        QCOMPARE(dialog.library().sleeving(u"pet-6"_s)->kind, SleevingKind::NonExpandingBraid);
+        QCOMPARE(dialog.library().sleeving(u"pet-3"_s)->kind, SleevingKind::Braided);
+        // And it shows as such when the library is opened again.
+        LibraryDialog again(dialog.library());
+        for (QTableWidget *table : again.findChildren<QTableWidget *>()) {
+            if (table->accessibleName() == u"Sleeving catalog"_s)
+                QCOMPARE(qobject_cast<QComboBox *>(table->cellWidget(1, 1))->currentText(),
+                         u"Braided, non-expanding"_s);
+        }
+    }
+
     void screenshots()
     {
         const QString out = qEnvironmentVariable("TBH_SCREENSHOT_DIR");

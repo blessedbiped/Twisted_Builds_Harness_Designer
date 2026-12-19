@@ -28,6 +28,9 @@
 #include <QTableWidget>
 #include <QVBoxLayout>
 
+#include <algorithm>
+#include <memory>
+
 namespace tbh::app {
 
 namespace {
@@ -61,7 +64,9 @@ QComboBox *systemCombo(GaugeSystem system)
 QComboBox *kindCombo(SleevingKind kind)
 {
     auto *combo = new QComboBox;
-    combo->addItem(QCoreApplication::translate("tbh::app::LibraryDialog", "Braided"), int(SleevingKind::Braided));
+    combo->addItem(QCoreApplication::translate("tbh::app::LibraryDialog", "Braided, expanding"), int(SleevingKind::Braided));
+    combo->addItem(QCoreApplication::translate("tbh::app::LibraryDialog", "Braided, non-expanding"),
+                   int(SleevingKind::NonExpandingBraid));
     combo->addItem(QCoreApplication::translate("tbh::app::LibraryDialog", "Split loom"), int(SleevingKind::SplitLoom));
     combo->addItem(QCoreApplication::translate("tbh::app::LibraryDialog", "Heat shrink"), int(SleevingKind::HeatShrink));
     combo->addItem(QCoreApplication::translate("tbh::app::LibraryDialog", "Other"), int(SleevingKind::Other));
@@ -403,6 +408,12 @@ void LibraryDialog::loadSleevings()
     m_sleevings->setRowCount(0);
     for (const Sleeving &s : m_library.sleevings)
         addSleevingRow(s);
+    // Wide enough for the longest kind ("Braided, non-expanding") and the headers.
+    m_sleevings->resizeColumnsToContents();
+    const std::unique_ptr<QComboBox> widest(kindCombo(SleevingKind::NonExpandingBraid));
+    m_sleevings->setColumnWidth(SlKind, std::max(m_sleevings->columnWidth(SlKind), widest->sizeHint().width()));
+    if (TableColumns *columns = TableColumns::find(m_sleevings))
+        columns->applyWidths();
 }
 
 void LibraryDialog::addSleevingRow(const Sleeving &s)

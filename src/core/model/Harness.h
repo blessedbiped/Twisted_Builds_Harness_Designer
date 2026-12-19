@@ -427,7 +427,10 @@ struct WireType {
     bool operator==(const WireType &) const = default;
 };
 
-enum class SleevingKind { Braided, SplitLoom, HeatShrink, Other };
+// Braided: expandable braid (e.g. PET). NonExpandingBraid: braid of a fixed size (e.g. nylon
+// multifilament), which cannot be stretched over a connector. Sizes are checked the same way
+// for both (calc::checkSleeving).
+enum class SleevingKind { Braided, SplitLoom, HeatShrink, Other, NonExpandingBraid };
 
 struct Sleeving {
     QString id;

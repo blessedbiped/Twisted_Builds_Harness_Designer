@@ -177,6 +177,10 @@ run the `screenshots`/`screenshot` test functions in `tests/app`.
   as one undo step, recommended for the largest bundle, fit counted per segment. The BOM
   counts one sleeving piece where segments with the same sleeving meet at a non-connector
   node with exactly two segments (splice, bend, cut point; `buildBom` union-find).
+  Non-expanding braid (hands-on request): `SleevingKind::NonExpandingBraid`, "Braided,
+  non-expanding" in the library's Kind list (braid shows as "Braided, expanding"). Saved as
+  `"kind": "braided"` plus `"expands": false` so v0.1.1 still reads it; no schema bump. Sized
+  like any sleeving (inside diameter vs bundle + margin).
 - Still open (not in any finished milestone): UI for manual wire route overrides (`routeSegmentIds`), keyboard-only wire/segment drawing,
   translations for languages other than English.
 - User preferences: inches by default (mm/cm optional, set in Edit > Preferences); work on a

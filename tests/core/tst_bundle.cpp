@@ -6,6 +6,9 @@
 #include "io/HarnessJson.h"
 #include "model/Library.h"
 
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QJsonObject>
 #include <QTest>
 
 using namespace tbh;
@@ -479,6 +482,36 @@ private slots:
         QVERIFY(error.contains(u"a"_s));
         QVERIFY(!io::deserializeLibrary(
             "{\"wireTypes\":[{\"id\":\"a\",\"outerDiameters\":[{\"gauge\":{\"value\":18},\"odMm\":0}]}]}", &error));
+    }
+
+    // Non-expanding braid is saved as "braided" with "expands": false, which an older version
+    // reads as braid (it keeps unknown keys); expandable braid has no "expands" key.
+    void nonExpandingBraidInTheLibrary()
+    {
+        Library lib;
+        lib.sleevings = {Sleeving{u"nylon-6"_s, u"Nylon multifilament"_s, SleevingKind::NonExpandingBraid, u"1/4 in"_s,
+                                  6.4, std::nullopt, false, {}},
+                         Sleeving{u"pet-6"_s, u"PET"_s, SleevingKind::Braided, u"1/4 in"_s, 6.4, std::nullopt, false, {}}};
+        const QByteArray json = io::serializeLibrary(lib);
+        const QJsonArray saved = QJsonDocument::fromJson(json).object().value(u"sleevings"_s).toArray();
+        QCOMPARE(saved[0].toObject().value(u"kind"_s).toString(), u"braided"_s);
+        QCOMPARE(saved[0].toObject().value(u"expands"_s), QJsonValue(false));
+        QCOMPARE(saved[1].toObject().value(u"kind"_s).toString(), u"braided"_s);
+        QVERIFY(!saved[1].toObject().contains(u"expands"_s));
+        QString error;
+        const auto back = io::deserializeLibrary(json, &error);
+        QVERIFY2(back, qPrintable(error));
+        QVERIFY(*back == lib);
+        QCOMPARE(back->sleevings[0].kind, SleevingKind::NonExpandingBraid);
+        QVERIFY(back->sleevings[0].extra.isEmpty()); // "expands" is read, not left over
+        // Turned back into expandable braid: the key goes, even from an entry read with it.
+        Library edited = *back;
+        edited.sleevings[0].kind = SleevingKind::Braided;
+        QVERIFY(!io::serializeLibrary(edited).contains("expands"));
+        // Sized like any other: a 6.4 mm tube for a 5 mm bundle with 10 % margin (5.5) fits,
+        // for a 6 mm bundle (6.6 needed) it is too small.
+        QCOMPARE(calc::checkSleeving(lib.sleevings[0], 5.0, 10), calc::SleevingFit::Fits);
+        QCOMPARE(calc::checkSleeving(lib.sleevings[0], 6.0, 10), calc::SleevingFit::TooSmall);
     }
 };
 

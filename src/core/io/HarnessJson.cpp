@@ -1185,6 +1185,10 @@ Library readLibrary(ObjectReader r)
         s.id = sr.id();
         s.family = sr.string("family");
         s.kind = sr.enumValue("kind", kSleevingKinds, SleevingKind::Other);
+        // Non-expanding braid is "braided" with "expands": false, so older versions (which
+        // do not know the kind) still read it, as braid.
+        if (!sr.boolean("expands", true) && s.kind == SleevingKind::Braided)
+            s.kind = SleevingKind::NonExpandingBraid;
         s.sizeLabel = sr.string("sizeLabel");
         s.innerDiameterMm = sr.number("innerDiameterMm", 0.0, true);
         s.recoveredDiameterMm = sr.optionalNumber("recoveredDiameterMm");
@@ -1216,7 +1220,13 @@ QJsonObject writeLibrary(const Library &library)
         QJsonObject o = s.extra;
         o[u"id"] = s.id;
         o[u"family"] = s.family;
-        o[u"kind"] = enumToString(kSleevingKinds, s.kind);
+        if (s.kind == SleevingKind::NonExpandingBraid) {
+            o[u"kind"] = enumToString(kSleevingKinds, SleevingKind::Braided);
+            o[u"expands"] = false;
+        } else {
+            o[u"kind"] = enumToString(kSleevingKinds, s.kind);
+            o.remove(u"expands");
+        }
         o[u"sizeLabel"] = s.sizeLabel;
         o[u"innerDiameterMm"] = s.innerDiameterMm;
         o[u"approximate"] = s.approximate;

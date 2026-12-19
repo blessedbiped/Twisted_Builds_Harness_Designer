@@ -413,6 +413,10 @@ the per-user library file (`library.json` in the app data folder).
 - Wires reference a wire type by `wireTypeId`; segments reference sleeving by `sleevingId`.
 - `kind`: `braided` | `splitLoom` | `heatShrink` | `other`. `recoveredDiameterMm` is only
   meaningful for heat shrink and is omitted otherwise.
+- `expands` (v0.1.2, optional, braided only): `false` = braid of a fixed size that does not
+  expand (e.g. nylon multifilament; "Braided, non-expanding" in the app), written only then.
+  Missing = expandable. Kept out of `kind` so older versions still read the entry (as braid);
+  no schema bump.
 - `approximate: true` marks shipped seed values the user has not verified; the app labels
   them as approximate.
 - When opening, the user's own library wins for ids present in both; embedded entries fill
