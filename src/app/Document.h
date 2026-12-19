@@ -18,7 +18,8 @@ struct WireStyle {
 };
 
 // One open harness: model, undo history and file path. Modified state is the
-// undo stack's clean state (or "recovered and not yet saved").
+// undo stack's clean state, "recovered and not yet saved", or cut marks changed since the
+// last save (they are not on the undo stack).
 class Document : public QObject
 {
     Q_OBJECT
@@ -33,7 +34,7 @@ public:
     PartWarnings *partWarnings() { return &m_partWarnings; }
 
     QString filePath() const { return m_filePath; }
-    bool isModified() const { return !m_undoStack.isClean() || m_recovered; }
+    bool isModified() const { return !m_undoStack.isClean() || m_recovered || m_cutMarksChanged; }
 
     void newHarness();
     bool open(const QString &path, QString *error);
@@ -55,6 +56,9 @@ signals:
 private:
     void setFilePath(const QString &path);
     void setRecovered(bool recovered);
+    void setCutMarksChanged(bool changed);
+    // Sets one of the flags isModified() reads and emits modifiedChanged if that changes it.
+    void setFlag(bool &flag, bool value);
 
     HarnessModel m_model;
     PartWarnings m_partWarnings{&m_model};
@@ -62,6 +66,7 @@ private:
     QString m_filePath;
     WireStyle m_wireStyle;
     bool m_recovered = false;
+    bool m_cutMarksChanged = false;
 };
 
 } // namespace tbh::app

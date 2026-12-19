@@ -1361,7 +1361,22 @@ bool isKnownEntry(const QString &name)
 {
     return name == kManifestEntry || name == kHarnessEntry || name == kConnectorsEntry
            || name == kWiresEntry || name == kCablesEntry || name == kSplicesEntry || name == kFreeEndsEntry || name == kLayoutEntry
-           || name == kSchematicEntry || name == kLibraryEntry || name == kBomEntry;
+           || name == kSchematicEntry || name == kLibraryEntry || name == kBomEntry || name == kProgressEntry;
+}
+
+// Cut marks of wires that exist, one per wire (the first wins).
+void dropStaleCutMarks(Harness &h)
+{
+    QSet<QString> wires;
+    for (const Wire &w : h.wires)
+        wires.insert(w.id);
+    QSet<QString> seen;
+    std::erase_if(h.cutMarks, [&](const CutMark &m) {
+        if (!wires.contains(m.wireId) || seen.contains(m.wireId))
+            return true;
+        seen.insert(m.wireId);
+        return false;
+    });
 }
 
 } // namespace
@@ -1426,6 +1441,23 @@ ZipEntries serializeHarness(const Harness &h)
     }
     entries[QString(kBomEntry)] =
         QJsonDocument(QJsonObject{{u"extras"_s, extras}}).toJson(QJsonDocument::Indented);
+
+    // Bench progress: written only while wires are ticked off.
+    Harness marked;
+    marked.wires = h.wires;
+    marked.cutMarks = h.cutMarks;
+    dropStaleCutMarks(marked);
+    if (!marked.cutMarks.empty()) {
+        QJsonArray cutWires;
+        for (const CutMark &m : marked.cutMarks) {
+            QJsonObject o{{u"wireId"_s, m.wireId}};
+            if (m.cutMm)
+                o[u"cutMm"] = *m.cutMm;
+            cutWires.append(o);
+        }
+        entries[QString(kProgressEntry)] =
+            QJsonDocument(QJsonObject{{u"cutWires"_s, cutWires}}).toJson(QJsonDocument::Indented);
+    }
     return entries;
 }
 
@@ -1516,12 +1548,28 @@ std::optional<Harness> deserializeHarness(const ZipEntries &entries, QString *er
             });
         }
 
+        const QJsonDocument progressDoc = parseEntry(entries, kProgressEntry, false);
+        if (!progressDoc.isNull()) {
+            if (!progressDoc.isObject())
+                fail(Tr::tr("\"%1\" must contain a JSON object.").arg(kProgressEntry));
+            ObjectReader progress(progressDoc.object(), QStringLiteral("progress"));
+            h.cutMarks = readArray<CutMark>(progress.array("cutWires"), QStringLiteral("progress.cutWires"),
+                                            [](ObjectReader r) {
+                                                CutMark m;
+                                                m.wireId = r.id("wireId");
+                                                m.cutMm = r.optionalNumber("cutMm");
+                                                return m;
+                                            });
+        }
+
         for (const auto &[name, data] : entries) {
             if (!isKnownEntry(name))
                 h.otherEntries[name] = data;
         }
 
         checkIntegrity(h);
+        // Progress is not design data: marks of missing wires are dropped, not refused.
+        dropStaleCutMarks(h);
         dropOrphanPlacements(h);
         clearUnknownSheetIds(h);
         return h;

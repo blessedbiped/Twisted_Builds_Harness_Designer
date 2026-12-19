@@ -4,8 +4,8 @@
 <context>
     <name>tbh::app::BomView</name>
     <message numerus="yes">
-        <location filename="../src/app/bom/BomView.cpp" line="213"/>
-        <location filename="../src/app/bom/BomView.cpp" line="258"/>
+        <location filename="../src/app/bom/BomView.cpp" line="264"/>
+        <location filename="../src/app/bom/BomView.cpp" line="319"/>
         <source>%n piece(s) not routed: length not included</source>
         <translation>
             <numerusform>%n piece not routed: length not included</numerusform>
@@ -13,11 +13,27 @@
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/app/bom/BomView.cpp" line="321"/>
+        <location filename="../src/app/bom/BomView.cpp" line="383"/>
         <source>%n line(s) need attention (marked with a warning).</source>
         <translation>
             <numerusform>%n line needs attention (marked with a warning).</numerusform>
             <numerusform>%n lines need attention (marked with a warning).</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../src/app/bom/BomView.cpp" line="432"/>
+        <source>%1 of %n wire(s) cut.</source>
+        <translation>
+            <numerusform>%1 of %n wire cut.</numerusform>
+            <numerusform>%1 of %n wires cut.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../src/app/bom/BomView.cpp" line="434"/>
+        <source>%n cut wire(s) changed length since they were cut (marked with a warning).</source>
+        <translation>
+            <numerusform>%n cut wire changed length since it was cut (marked with a warning).</numerusform>
+            <numerusform>%n cut wires changed length since they were cut (marked with a warning).</numerusform>
         </translation>
     </message>
 </context>

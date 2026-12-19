@@ -22,5 +22,6 @@ inline constexpr QLatin1StringView kLayoutEntry{"layout.json"};
 inline constexpr QLatin1StringView kSchematicEntry{"schematic.json"};
 inline constexpr QLatin1StringView kLibraryEntry{"library.json"};
 inline constexpr QLatin1StringView kBomEntry{"bom.json"};
+inline constexpr QLatin1StringView kProgressEntry{"progress.json"};
 
 } // namespace tbh::io

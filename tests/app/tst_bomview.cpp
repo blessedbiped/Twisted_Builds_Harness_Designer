@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "../core/SampleHarness.h"
 #include "Document.h"
+#include "Translations.h"
 #include "bom/BomView.h"
 #include "ui/Format.h"
 #include "commands/EntityCommands.h"
@@ -9,6 +10,7 @@
 #include <QFile>
 #include <QLabel>
 #include <QPushButton>
+#include <QStandardPaths>
 #include <QTabWidget>
 #include <QTableWidget>
 #include <QTemporaryDir>
@@ -114,6 +116,95 @@ private slots:
         QVERIFY(!error.isEmpty());
     }
 
+    void cutMarksTickOffWires()
+    {
+        QStandardPaths::setTestModeEnabled(true);
+        installTranslators(*QCoreApplication::instance()); // English plural forms
+        Document document;
+        document.model()->setUserLibrary(bomLibrary());
+        document.model()->reset(bomSample());
+        BomView view(&document);
+        auto *cut = view.findChild<QTableWidget *>(u"cutListTable"_s);
+        auto *summary = view.findChild<QLabel *>(u"cutSummary"_s);
+        QCOMPARE(cut->rowCount(), 5);
+        QCOMPARE(cut->horizontalHeaderItem(0)->text(), u"Cut"_s);
+        QCOMPARE(summary->text(), u"0 of 5 wires cut."_s);
+        // Opens in cutting order: # runs 1..5 down the table.
+        for (int r = 0; r < 5; ++r)
+            QCOMPARE(cut->item(r, 1)->text(), QString::number(r + 1));
+        QVERIFY(!document.isModified());
+
+        // Ticking a routed wire stores its cut length; not on the undo stack.
+        int routed = -1;
+        for (int r = 0; r < 5 && routed < 0; ++r) {
+            if (!cut->item(r, 10)->text().isEmpty())
+                routed = r;
+        }
+        QVERIFY(routed >= 0);
+        const QString wireId = cut->item(routed, 0)->data(Qt::UserRole).toString();
+        const double lengthMm = cut->item(routed, 10)->data(Qt::UserRole).toDouble();
+        cut->item(routed, 0)->setCheckState(Qt::Checked);
+        QVERIFY(document.model()->cutMark(wireId));
+        QCOMPARE(document.model()->cutMark(wireId)->cutMm, std::optional(lengthMm));
+        QVERIFY(document.isModified());
+        QCOMPARE(document.undoStack()->count(), 0);
+        QCOMPARE(summary->text(), u"1 of 5 wires cut."_s);
+
+        // Saved with the harness; reopening keeps it and is not modified.
+        QTemporaryDir dir;
+        const QString file = dir.filePath(u"marks.tbh"_s);
+        QString error;
+        QVERIFY2(document.saveAs(file, &error), qPrintable(error));
+        QVERIFY(!document.isModified());
+        Document reopened;
+        reopened.model()->setUserLibrary(bomLibrary());
+        QVERIFY2(reopened.open(file, &error), qPrintable(error));
+        QVERIFY(!reopened.isModified());
+        BomView reopenedView(&reopened);
+        auto *reopenedCut = reopenedView.findChild<QTableWidget *>(u"cutListTable"_s);
+        int checked = 0;
+        for (int r = 0; r < 5; ++r) {
+            if (reopenedCut->item(r, 0)->checkState() == Qt::Checked) {
+                ++checked;
+                QCOMPARE(reopenedCut->item(r, 0)->data(Qt::UserRole).toString(), wireId);
+            }
+        }
+        QCOMPARE(checked, 1);
+
+        // Changing the wire's length afterwards flags it with the old length.
+        Wire w = *document.model()->find<Wire>(wireId);
+        w.lengthOverrideMm = lengthMm + 100.0;
+        document.undoStack()->push(new UpdateEntityCommand<Wire>(document.model(), w, u"length"_s));
+        const Units units = document.model()->harness().info.units;
+        QTRY_VERIFY(summary->text().contains(u"changed length"_s));
+        int flagged = 0;
+        for (int r = 0; r < 5; ++r) {
+            QTableWidgetItem *done = cut->item(r, 0);
+            if (done->data(Qt::UserRole).toString() == wireId) {
+                QVERIFY(!done->icon().isNull());
+                QCOMPARE(done->toolTip(), u"Length changed since it was cut: was %1."_s.arg(formatLength(lengthMm, units)));
+                ++flagged;
+            }
+        }
+        QCOMPARE(flagged, 1);
+        // Undoing the length edit leaves the mark alone and clears the flag.
+        document.undoStack()->undo();
+        QTRY_VERIFY(!summary->text().contains(u"changed length"_s));
+        QVERIFY(document.model()->cutMark(wireId));
+
+        // Unticking and clearing.
+        for (int r = 0; r < 5; ++r)
+            cut->item(r, 0)->setCheckState(Qt::Checked);
+        QCOMPARE(document.model()->harness().cutMarks.size(), size_t(5));
+        QCOMPARE(summary->text(), u"5 of 5 wires cut."_s);
+        cut->item(0, 0)->setCheckState(Qt::Unchecked);
+        QCOMPARE(document.model()->harness().cutMarks.size(), size_t(4));
+        view.clearCutMarks(false);
+        QVERIFY(document.model()->harness().cutMarks.empty());
+        QCOMPARE(summary->text(), u"0 of 5 wires cut."_s);
+        QCOMPARE(document.undoStack()->count(), 1); // only the (undone) length edit
+    }
+
     void screenshot()
     {
         const QString out = qEnvironmentVariable("TBH_SCREENSHOT_DIR");
@@ -131,6 +222,13 @@ private slots:
         tabs->setCurrentIndex(3);
         QTest::qWait(20);
         view.grab().save(out + u"/m5-bom-parts.png"_s);
+        // Cut list with two wires ticked off.
+        auto *cut = view.findChild<QTableWidget *>(u"cutListTable"_s);
+        cut->item(0, 0)->setCheckState(Qt::Checked);
+        cut->item(1, 0)->setCheckState(Qt::Checked);
+        tabs->setCurrentIndex(1);
+        QTest::qWait(20);
+        view.grab().save(out + u"/bom-cut-list.png"_s);
     }
 };
 

@@ -23,6 +23,7 @@ Saving is atomic: the file is written to a temporary file next to the target, th
 | `schematic.json`  | Schematic sheets and placements (positions, collapse, visible rows, sheet). |
 | `library.json`    | Parts library entries this harness uses (embedded on save). |
 | `bom.json`        | BOM rows added by hand (the rest of the BOM is generated).  |
+| `progress.json`   | Wires ticked off as cut on the bench. Optional; written only while any are ticked. |
 
 Any other entry (for example from a newer version of the app) is kept byte-for-byte when
 the file is re-saved.
@@ -510,6 +511,28 @@ from the model every time.
   ]
 }
 ```
+
+## `progress.json`
+
+Bench progress, not design data: the wires ticked off on the BOM Cut List tab, in the order
+they were ticked. Written only while at least one wire is ticked. Ticking is not undoable
+but marks the file changed.
+
+```json
+{
+  "cutWires": [
+    { "wireId": "w3" },
+    { "cutMm": 812.8, "wireId": "w1" }
+  ]
+}
+```
+
+- `cutMm`: the wire's cut length when it was ticked; omitted if it had none (not routed).
+  When the cut length differs now, the Cut List flags the wire.
+- Entries for wires that do not exist, and repeated wires (the first is kept), are dropped
+  on load and on save rather than refused. A missing `wireId` is refused.
+- Added in v0.1.2 without a schema bump: older versions keep the entry byte-for-byte, and
+  marks they leave behind for wires they removed are dropped on the next load.
 
 ## Schema changes
 

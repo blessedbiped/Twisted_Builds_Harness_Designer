@@ -86,6 +86,14 @@ public:
     // their sheet ids; commands move items off a removed sheet first.
     void setSheets(std::vector<SchematicSheet> sheets);
 
+    // Bench progress (Harness::cutMarks). Not undoable: the document tracks these changes
+    // as unsaved on its own. Marks of removed wires are kept (an undo may bring the wire
+    // back) and dropped when the harness is saved.
+    const CutMark *cutMark(const QString &wireId) const;
+    // nullopt removes the wire's mark; a new mark goes last.
+    void setCutMark(const QString &wireId, const std::optional<CutMark> &mark);
+    void clearCutMarks();
+
 signals:
     void harnessReset();
     void infoChanged();
@@ -96,6 +104,7 @@ signals:
     void entityRemoved(tbh::EntityKind kind, const QString &id);
     void placementChanged(const QString &key);
     void sheetsChanged();
+    void cutMarksChanged();
 
 private:
     template<typename T>

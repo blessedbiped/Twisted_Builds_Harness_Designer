@@ -3,6 +3,7 @@
 
 #include "Document.h"
 #include "bom/BomCsv.h"
+#include "bom/BuildSheets.h"
 #include "commands/EntityCommands.h"
 #include "ui/Format.h"
 #include "ui/WireColors.h"
@@ -24,11 +25,38 @@
 #include <QTimer>
 #include <QVBoxLayout>
 
+#include <cmath>
+
 namespace tbh::app {
 
 namespace {
 
 enum ExtraColumn { ExPart, ExDescription, ExQuantity, ExUnit, ExNotes };
+enum CutColumn {
+    CutDone, CutNumber, CutCircuit, CutWire, CutEndA, CutEndB, CutColor, CutGauge, CutType, CutCable, CutLength,
+    CutNote
+};
+
+// Sort value for columns whose text does not sort right (numbers, check boxes).
+constexpr int kSortRole = Qt::UserRole + 1;
+// Cut length in mm on the length cell (unset: not routed).
+constexpr int kCutMmRole = Qt::UserRole;
+
+class SortItem : public QTableWidgetItem
+{
+public:
+    using QTableWidgetItem::QTableWidgetItem;
+    bool operator<(const QTableWidgetItem &other) const override
+    {
+        const QVariant a = data(kSortRole);
+        const QVariant b = other.data(kSortRole);
+        if (a.isValid() && b.isValid())
+            return a.toDouble() < b.toDouble();
+        if (a.isValid() != b.isValid())
+            return b.isValid(); // no value (not routed) sorts first
+        return QTableWidgetItem::operator<(other);
+    }
+};
 
 QTableWidget *makeTable(const QStringList &headers, QWidget *parent)
 {
@@ -44,7 +72,7 @@ QTableWidget *makeTable(const QStringList &headers, QWidget *parent)
 
 QTableWidgetItem *cell(const QString &text, bool number = false)
 {
-    auto *item = new QTableWidgetItem(text);
+    auto *item = new SortItem(text);
     if (number)
         item->setTextAlignment(Qt::AlignRight | Qt::AlignVCenter);
     return item;
@@ -86,11 +114,12 @@ BomView::BomView(Document *document, QWidget *parent)
     : QWidget(parent)
     , m_document(document)
     , m_summary(new QLabel(this))
+    , m_cutSummary(new QLabel(this))
     , m_wires(makeTable({tr("Color"), tr("Gauge"), tr("Wire type"), tr("Pieces"), tr("Length"),
                          tr("With waste"), tr("Note")},
                         this))
-    , m_cutList(makeTable({tr("Circuit ID"), tr("Wire"), tr("End A"), tr("End B"), tr("Color"), tr("Gauge"), tr("Wire type"),
-                           tr("Cable"), tr("Cut length"), tr("Note")},
+    , m_cutList(makeTable({tr("Cut"), tr("#"), tr("Circuit ID"), tr("Wire"), tr("End A"), tr("End B"), tr("Color"),
+                           tr("Gauge"), tr("Wire type"), tr("Cable"), tr("Cut length"), tr("Note")},
                           this))
     , m_cables(makeTable({tr("Kind"), tr("Part number"), tr("Pieces"), tr("Length"), tr("With waste"), tr("Used at"),
                           tr("Note")},
@@ -114,8 +143,10 @@ BomView::BomView(Document *document, QWidget *parent)
     m_extras->setEditTriggers(QAbstractItemView::DoubleClicked | QAbstractItemView::EditKeyPressed
                               | QAbstractItemView::AnyKeyPressed);
     m_extras->setSelectionBehavior(QAbstractItemView::SelectItems);
+    // Opens in cutting order (the # column), like the printed cut list.
+    m_cutList->horizontalHeader()->setSortIndicator(CutNumber, Qt::AscendingOrder);
     m_cutList->setSortingEnabled(true);
-    m_cutList->setToolTip(tr("Double-click a wire to select it in the schematic."));
+    m_cutList->setToolTip(tr("Tick wires as you cut them. Double-click a wire to select it in the schematic."));
 
     auto *exportButton = new QPushButton(tr("Export CSV..."), this);
     auto *top = new QHBoxLayout;
@@ -141,7 +172,19 @@ BomView::BomView(Document *document, QWidget *parent)
 
     auto *tabs = new QTabWidget(this);
     tabs->addTab(m_wires, tr("Wire"));
-    tabs->addTab(m_cutList, tr("Cut List"));
+    auto *cutPage = new QWidget(this);
+    auto *clearCutButton = new QPushButton(tr("Clear Cut Marks"), cutPage);
+    clearCutButton->setToolTip(tr("Untick every wire, for example to build the harness again."));
+    auto *cutBar = new QHBoxLayout;
+    cutBar->addWidget(m_cutSummary, 1);
+    cutBar->addWidget(clearCutButton);
+    auto *cutLayout = new QVBoxLayout(cutPage);
+    cutLayout->setContentsMargins(0, 0, 0, 0);
+    cutLayout->addLayout(cutBar);
+    cutLayout->addWidget(m_cutList, 1);
+    m_cutSummary->setObjectName(QStringLiteral("cutSummary"));
+
+    tabs->addTab(cutPage, tr("Cut List"));
     tabs->addTab(m_cables, tr("Cables"));
     tabs->addTab(m_sleeving, tr("Sleeving"));
     tabs->addTab(m_parts, tr("Parts"));
@@ -158,8 +201,15 @@ BomView::BomView(Document *document, QWidget *parent)
         if (!m_filling)
             commitExtra(item->row());
     });
+    connect(clearCutButton, &QPushButton::clicked, this, [this] { clearCutMarks(true); });
+    connect(m_cutList, &QTableWidget::itemChanged, this, [this](QTableWidgetItem *item) {
+        if (!m_filling && item->column() == CutDone)
+            setWireCut(item->row(), item->checkState() == Qt::Checked);
+    });
     connect(m_cutList, &QTableWidget::itemDoubleClicked, this, [this](QTableWidgetItem *item) {
-        const QString wireId = m_cutList->item(item->row(), 0)->data(Qt::UserRole).toString();
+        if (item->column() == CutDone)
+            return; // the check box
+        const QString wireId = m_cutList->item(item->row(), CutDone)->data(Qt::UserRole).toString();
         if (!wireId.isEmpty())
             emit wireActivated(wireId);
     });
@@ -171,6 +221,7 @@ BomView::BomView(Document *document, QWidget *parent)
     connect(model, &HarnessModel::infoChanged, this, &BomView::scheduleRefresh);
     connect(model, &HarnessModel::settingsChanged, this, &BomView::scheduleRefresh);
     connect(model, &HarnessModel::libraryChanged, this, &BomView::scheduleRefresh);
+    connect(model, &HarnessModel::cutMarksChanged, this, &BomView::applyCutMarks);
     refresh();
 }
 
@@ -218,26 +269,36 @@ void BomView::refresh()
         m_wires->setItem(r, 6, note);
     }
 
+    // In cutting order, so # is the order the printed cut list uses.
+    const std::vector<bom::CutLine> cutLines = bom::cutListInCuttingOrder(m_bom.cutList);
     m_cutList->setSortingEnabled(false);
-    m_cutList->setRowCount(int(m_bom.cutList.size()));
-    for (int r = 0; r < int(m_bom.cutList.size()); ++r) {
-        const bom::CutLine &c = m_bom.cutList[size_t(r)];
+    m_cutList->setRowCount(int(cutLines.size()));
+    for (int r = 0; r < int(cutLines.size()); ++r) {
+        const bom::CutLine &c = cutLines[size_t(r)];
+        auto *done = cell(QString());
+        done->setFlags(Qt::ItemIsEnabled | Qt::ItemIsSelectable | Qt::ItemIsUserCheckable);
+        done->setData(Qt::UserRole, c.wireId);
+        m_cutList->setItem(r, CutDone, done);
+        auto *number = cell(QString::number(r + 1), true);
+        number->setData(kSortRole, r + 1);
+        m_cutList->setItem(r, CutNumber, number);
         auto *circuit = cell(c.circuitId);
-        circuit->setData(Qt::UserRole, c.wireId);
-        m_cutList->setItem(r, 0, circuit);
-        m_cutList->setItem(r, 1, cell(c.name));
-        m_cutList->setItem(r, 2, cell(c.endA));
-        m_cutList->setItem(r, 3, cell(c.endB));
-        m_cutList->setItem(r, 4, cell(colorText(c.baseColor, c.stripeColor)));
-        m_cutList->setItem(r, 5, cell(gaugeText(c.gauge)));
-        m_cutList->setItem(r, 6, cell(c.wireTypeName));
-        m_cutList->setItem(r, 7, cell(bom::cutLineCableText(c)));
+        m_cutList->setItem(r, CutCircuit, circuit);
+        m_cutList->setItem(r, CutWire, cell(c.name));
+        m_cutList->setItem(r, CutEndA, cell(c.endA));
+        m_cutList->setItem(r, CutEndB, cell(c.endB));
+        m_cutList->setItem(r, CutColor, cell(colorText(c.baseColor, c.stripeColor)));
+        m_cutList->setItem(r, CutGauge, cell(gaugeText(c.gauge)));
+        m_cutList->setItem(r, CutType, cell(c.wireTypeName));
+        m_cutList->setItem(r, CutCable, cell(bom::cutLineCableText(c)));
         auto *length = cell(c.cutMm ? formatLength(*c.cutMm, units) : QString(), true);
-        if (c.cutMm)
-            length->setData(Qt::UserRole, *c.cutMm);
-        m_cutList->setItem(r, 8, length);
+        if (c.cutMm) {
+            length->setData(kCutMmRole, *c.cutMm);
+            length->setData(kSortRole, *c.cutMm);
+        }
+        m_cutList->setItem(r, CutLength, length);
         const QString note = !c.cutMm ? tr("Not routed") : (c.overridden ? tr("Manual length") : QString());
-        m_cutList->setItem(r, 9, cell(note));
+        m_cutList->setItem(r, CutNote, cell(note));
         if (!c.cutMm)
             flag(circuit, tr("Not routed: place both ends in the layout and connect them."));
     }
@@ -313,6 +374,7 @@ void BomView::refresh()
         m_extras->setItem(r, ExNotes, cell(e.notes));
     }
     m_filling = false;
+    applyCutMarks();
 
     for (QTableWidget *table : {m_wires, m_cutList, m_cables, m_sleeving, m_parts})
         table->resizeColumnsToContents();
@@ -320,6 +382,81 @@ void BomView::refresh()
     const int flagged = m_bom.flaggedCount();
     m_summary->setText(flagged ? tr("%n line(s) need attention (marked with a warning).", nullptr, flagged)
                                : tr("All lines complete."));
+}
+
+void BomView::applyCutMarks()
+{
+    const HarnessModel *model = m_document->model();
+    const Units units = model->harness().info.units;
+    const QIcon warning = style()->standardIcon(QStyle::SP_MessageBoxWarning);
+    const QColor faded = palette().color(QPalette::Disabled, QPalette::Text);
+    int cut = 0;
+    int changed = 0;
+    m_filling = true;
+    // Changing check states would re-sort the rows under the loop.
+    m_cutList->setSortingEnabled(false);
+    for (int r = 0; r < m_cutList->rowCount(); ++r) {
+        QTableWidgetItem *done = m_cutList->item(r, CutDone);
+        const CutMark *mark = model->cutMark(done->data(Qt::UserRole).toString());
+        done->setCheckState(mark ? Qt::Checked : Qt::Unchecked);
+        // Cut wires sort after the rest, each group in cutting order.
+        done->setData(kSortRole, (mark ? 1e6 : 0.0) + m_cutList->item(r, CutNumber)->data(kSortRole).toDouble());
+        const QVariant lengthData = m_cutList->item(r, CutLength)->data(kCutMmRole);
+        const std::optional<double> now = lengthData.isValid() ? std::optional(lengthData.toDouble()) : std::nullopt;
+        // Lengths are compared to a hundredth of a millimetre: they are stored as typed.
+        const bool lengthChanged = mark && (mark->cutMm.has_value() != now.has_value()
+                                            || (now && std::abs(*now - *mark->cutMm) > 0.01));
+        if (lengthChanged) {
+            done->setIcon(warning);
+            done->setToolTip(mark->cutMm ? tr("Length changed since it was cut: was %1.").arg(formatLength(*mark->cutMm, units))
+                                         : tr("Length changed since it was cut: it had no length then."));
+            ++changed;
+        } else {
+            done->setIcon(QIcon());
+            done->setToolTip(mark ? tr("Cut") : tr("Not cut yet"));
+        }
+        if (mark)
+            ++cut;
+        for (int column = 0; column < m_cutList->columnCount(); ++column) {
+            QTableWidgetItem *item = m_cutList->item(r, column);
+            if (mark && !lengthChanged)
+                item->setForeground(faded);
+            else
+                item->setData(Qt::ForegroundRole, QVariant());
+        }
+    }
+    m_cutList->setSortingEnabled(true);
+    m_filling = false;
+
+    const int total = m_cutList->rowCount();
+    QString text = tr("%1 of %n wire(s) cut.", nullptr, total).arg(cut);
+    if (changed)
+        text += u' ' + tr("%n cut wire(s) changed length since they were cut (marked with a warning).", nullptr, changed);
+    m_cutSummary->setText(text);
+}
+
+void BomView::setWireCut(int row, bool cut)
+{
+    const QString wireId = m_cutList->item(row, CutDone)->data(Qt::UserRole).toString();
+    if (!cut) {
+        m_document->model()->setCutMark(wireId, std::nullopt);
+        return;
+    }
+    const QVariant length = m_cutList->item(row, CutLength)->data(kCutMmRole);
+    m_document->model()->setCutMark(
+        wireId, CutMark{wireId, length.isValid() ? std::optional(length.toDouble()) : std::nullopt});
+}
+
+void BomView::clearCutMarks(bool confirm)
+{
+    if (m_document->model()->harness().cutMarks.empty())
+        return;
+    if (confirm
+        && QMessageBox::question(this, tr("Clear Cut Marks"), tr("Untick every wire on the cut list?"),
+                                 QMessageBox::Yes | QMessageBox::Cancel, QMessageBox::Cancel)
+               != QMessageBox::Yes)
+        return;
+    m_document->model()->clearCutMarks();
 }
 
 void BomView::commitExtra(int row)

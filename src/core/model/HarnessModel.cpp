@@ -191,6 +191,40 @@ void HarnessModel::setSheets(std::vector<SchematicSheet> sheets)
     emit sheetsChanged();
 }
 
+const CutMark *HarnessModel::cutMark(const QString &wireId) const
+{
+    const auto &marks = m_harness.cutMarks;
+    const auto it = std::find_if(marks.begin(), marks.end(), [&](const CutMark &m) { return m.wireId == wireId; });
+    return it == marks.end() ? nullptr : &*it;
+}
+
+void HarnessModel::setCutMark(const QString &wireId, const std::optional<CutMark> &mark)
+{
+    Q_ASSERT(!mark || mark->wireId == wireId);
+    auto &marks = m_harness.cutMarks;
+    const auto it = std::find_if(marks.begin(), marks.end(), [&](const CutMark &m) { return m.wireId == wireId; });
+    if (!mark) {
+        if (it == marks.end())
+            return;
+        marks.erase(it);
+    } else if (it != marks.end()) {
+        if (*it == *mark)
+            return;
+        *it = *mark;
+    } else {
+        marks.push_back(*mark);
+    }
+    emit cutMarksChanged();
+}
+
+void HarnessModel::clearCutMarks()
+{
+    if (m_harness.cutMarks.empty())
+        return;
+    m_harness.cutMarks.clear();
+    emit cutMarksChanged();
+}
+
 #define TBH_INSTANTIATE(T)                                                  \
     template const T *HarnessModel::find<T>(const QString &) const;         \
     template qsizetype HarnessModel::indexOf<T>(const QString &) const;     \

@@ -26,6 +26,8 @@ public:
     // Writes the export without dialogs. `perSection`: `path` is a directory and files are
     // named "<base>-<section>.csv"; otherwise `path` is the file.
     bool writeCsv(const QString &path, bool perSection, const QString &baseName, QString *error) const;
+    // Unticks every wire on the cut list; `confirm` asks first.
+    void clearCutMarks(bool confirm = true);
 
 signals:
     void wireActivated(const QString &wireId);
@@ -33,6 +35,10 @@ signals:
 private:
     void scheduleRefresh();
     void refresh();
+    // Cut List tab: check boxes, faded rows and length-changed flags from the cut marks,
+    // and the summary line.
+    void applyCutMarks();
+    void setWireCut(int row, bool cut);
     void commitExtra(int row);
     void addExtra();
     void removeExtra();
@@ -42,6 +48,7 @@ private:
     bool m_pending = false;
     bool m_filling = false;
     QLabel *m_summary;
+    QLabel *m_cutSummary;
     QTableWidget *m_wires;
     QTableWidget *m_cutList;
     QTableWidget *m_cables;

@@ -11,7 +11,8 @@ Document::Document(QObject *parent)
     : QObject(parent)
 {
     connect(&m_undoStack, &QUndoStack::cleanChanged, this,
-            [this](bool clean) { emit modifiedChanged(!clean || m_recovered); });
+            [this](bool) { emit modifiedChanged(isModified()); });
+    connect(&m_model, &HarnessModel::cutMarksChanged, this, [this] { setCutMarksChanged(true); });
     newHarness();
 }
 
@@ -25,6 +26,7 @@ Document::~Document()
 void Document::newHarness()
 {
     setRecovered(false);
+    setCutMarksChanged(false);
     Harness harness;
     harness.info.name = tr("Untitled harness");
     harness.info.units = preferences::defaultUnits();
@@ -43,6 +45,7 @@ bool Document::open(const QString &path, QString *error)
     m_model.reset(std::move(*harness));
     setFilePath(path);
     setRecovered(false);
+    setCutMarksChanged(false);
     return true;
 }
 
@@ -70,15 +73,26 @@ bool Document::saveAs(const QString &path, QString *error)
     m_undoStack.setClean();
     setFilePath(path);
     setRecovered(false);
+    setCutMarksChanged(false);
     return true;
 }
 
 void Document::setRecovered(bool recovered)
 {
-    if (m_recovered == recovered)
+    setFlag(m_recovered, recovered);
+}
+
+void Document::setCutMarksChanged(bool changed)
+{
+    setFlag(m_cutMarksChanged, changed);
+}
+
+void Document::setFlag(bool &flag, bool value)
+{
+    if (flag == value)
         return;
     const bool wasModified = isModified();
-    m_recovered = recovered;
+    flag = value;
     if (isModified() != wasModified)
         emit modifiedChanged(isModified());
 }

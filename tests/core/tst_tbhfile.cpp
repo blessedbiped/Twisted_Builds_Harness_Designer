@@ -131,6 +131,8 @@ Harness sampleHarness()
 
     h.otherEntries[u"future.json"_s] = QByteArrayLiteral("{\"future\": true}\n");
     h.bomExtras = {BomExtra{u"x1"_s, u"TAPE-19"_s, u"Cloth tape"_s, 2.5, u"roll"_s, {}, {}}};
+    // w3 was ticked before it had a length.
+    h.cutMarks = {CutMark{u"w3"_s, std::nullopt}, CutMark{u"w1"_s, 812.8}};
     h.schematic.placements[u"c-ecu"_s] = SchematicPlacement{QPointF(10, 20), false, 40, {}};
     h.schematic.placements[u"sp1"_s] = SchematicPlacement{QPointF(-5.5, 7), true, 0, {}};
     h.schematic.placements[u"fe-ring"_s] = SchematicPlacement{QPointF(400, 0), false, 0, {}};
@@ -1012,6 +1014,56 @@ private slots:
             entries[u"schematic.json"_s] = toBytes(schematic);
         });
         QVERIFY2(error.contains(u"sheet"_s), qPrintable(error));
+    }
+
+    void cutMarksAreSavedInProgressJson()
+    {
+        const QString file = path(u"progress.tbh"_s);
+        QVERIFY(io::writeTbhFile(file, sampleHarness(), nullptr));
+        const QJsonObject progress =
+            QJsonDocument::fromJson(readRaw(file).at(QString(io::kProgressEntry))).object();
+        const QJsonArray cutWires = progress.value(u"cutWires").toArray();
+        QCOMPARE(cutWires.size(), 2);
+        // Kept in the order ticked; no cutMm for a wire ticked without a length.
+        QCOMPARE(cutWires[0].toObject(), (QJsonObject{{u"wireId"_s, u"w3"_s}}));
+        QCOMPARE(cutWires[1].toObject(), (QJsonObject{{u"wireId"_s, u"w1"_s}, {u"cutMm"_s, 812.8}}));
+
+        // No marks: no entry at all, and the file still opens.
+        Harness none = sampleHarness();
+        none.cutMarks.clear();
+        QVERIFY(io::writeTbhFile(file, none, nullptr));
+        QVERIFY(!readRaw(file).contains(QString(io::kProgressEntry)));
+        const auto loaded = io::readTbhFile(file, nullptr);
+        QVERIFY(loaded);
+        QVERIFY(loaded->cutMarks.empty());
+    }
+
+    void staleCutMarksAreDropped()
+    {
+        // Marks of removed wires (kept in the model for undo) are not written...
+        Harness h = sampleHarness();
+        h.cutMarks.push_back(CutMark{u"gone"_s, 100.0});
+        const QString file = path(u"stale.tbh"_s);
+        QVERIFY(io::writeTbhFile(file, h, nullptr));
+        auto loaded = io::readTbhFile(file, nullptr);
+        QVERIFY(loaded);
+        QCOMPARE(loaded->cutMarks, sampleHarness().cutMarks);
+
+        // ...and a file naming missing or repeated wires still opens, without them.
+        io::ZipEntries entries = readRaw(file);
+        entries[QString(io::kProgressEntry)] = toBytes(QJsonObject{
+            {u"cutWires"_s, QJsonArray{QJsonObject{{u"wireId"_s, u"w2"_s}}, QJsonObject{{u"wireId"_s, u"nope"_s}},
+                                       QJsonObject{{u"wireId"_s, u"w2"_s}, {u"cutMm"_s, 5.0}}}}});
+        writeRaw(file, entries);
+        loaded = io::readTbhFile(file, nullptr);
+        QVERIFY(loaded);
+        QCOMPARE(loaded->cutMarks, (std::vector<CutMark>{CutMark{u"w2"_s, std::nullopt}}));
+
+        // A malformed entry is refused like any other.
+        QVERIFY(readErrorAfter([](io::ZipEntries &e) {
+                    e[QString(io::kProgressEntry)] =
+                        toBytes(QJsonObject{{u"cutWires"_s, QJsonArray{QJsonObject{{u"cutMm"_s, 5.0}}}}});
+                }).contains(u"wireId"));
     }
 
     void saveOverwritesExistingFile()

@@ -545,6 +545,15 @@ struct Library {
     bool operator==(const Library &) const = default;
 };
 
+// A wire ticked off as cut on the bench (progress.json). Build progress, not design: kept
+// apart from Wire so undoing a wire edit never changes it, and not on the undo stack.
+struct CutMark {
+    QString wireId;
+    std::optional<double> cutMm; // the wire's cut length when it was ticked; nullopt: it had none
+
+    bool operator==(const CutMark &) const = default;
+};
+
 struct Harness {
     HarnessInfo info;
     Settings settings;
@@ -561,6 +570,7 @@ struct Harness {
     Schematic schematic;
     Library library; // embedded library entries (library.json)
     std::vector<BomExtra> bomExtras; // bom.json
+    std::vector<CutMark> cutMarks; // progress.json; one per wire, in the order ticked
     QJsonObject extra; // unknown keys of harness.json
     // Container entries this version does not parse (from newer versions), kept
     // byte-for-byte.
