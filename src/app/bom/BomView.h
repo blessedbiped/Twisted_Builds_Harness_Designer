@@ -56,6 +56,10 @@ protected:
 
 signals:
     void wireActivated(const QString &wireId);
+    // The Cut List tab's Print... and Export PDF... buttons; the main window asks for the
+    // printer or file.
+    void printCutListRequested();
+    void exportCutListRequested();
 
 private:
     void scheduleRefresh();

@@ -18,9 +18,11 @@
 #include <QFontMetricsF>
 #include <QLocale>
 #include <QPainter>
+#include <QPagedPaintDevice>
 #include <QPdfWriter>
 
 #include <algorithm>
+#include <cmath>
 #include <functional>
 
 namespace tbh::app {
@@ -32,7 +34,10 @@ class Tr
     Q_DECLARE_TR_FUNCTIONS(PdfExport)
 };
 
-// Device units are 1/1200 inch; sizes below are given in points (1/72 inch) through pt().
+// Sheets are laid out in units of 1/1200 inch; sizes below are given in points (1/72 inch)
+// through pt(). Devices at another resolution (printers) get a painter scale, which is why
+// fonts are sized in these units (pixel sizes) rather than in points: a point size is
+// resolved against the device and would be scaled twice.
 constexpr int kResolution = 1200;
 constexpr qreal pt(qreal points) { return points * kResolution / 72.0; }
 
@@ -45,7 +50,7 @@ const QColor kStripeFill(0xf4, 0xf5, 0xf6);
 QFont font(qreal points, bool bold = false)
 {
     QFont f;
-    f.setPointSizeF(points);
+    f.setPixelSize(int(std::lround(pt(points))));
     f.setBold(bold);
     return f;
 }
@@ -507,8 +512,8 @@ QRectF drawTitleBlock(QPainter &p, const QRectF &frame, const HarnessInfo &info,
 
 } // namespace
 
-int exportBuildPackage(const HarnessModel &source, const QString &path, const PdfExportOptions &options,
-                       QString *error)
+int paintSheets(const HarnessModel &source, QPagedPaintDevice &device, PrintContent what,
+                const PdfExportOptions &options, QString *error)
 {
     // Fresh scenes on a copy of the model: nothing selected or dimmed, light colors.
     HarnessModel model;
@@ -523,21 +528,17 @@ int exportBuildPackage(const HarnessModel &source, const QString &path, const Pd
     layout.setShowBundleDiameters(options.showBundleDiameters);
     layout.refreshCaptions();
 
-    QPdfWriter writer(path);
-    writer.setResolution(kResolution);
-    writer.setTitle(harness.info.name);
-    writer.setCreator(QCoreApplication::applicationName());
-    writer.setPageLayout(QPageLayout(options.pageSize, QPageLayout::Landscape, QMarginsF(10, 10, 10, 10),
-                                     QPageLayout::Millimeter));
-
     QPainter painter;
-    if (!painter.begin(&writer)) {
+    if (!painter.begin(&device)) {
         if (error)
-            *error = Tr::tr("Could not write “%1”.").arg(path);
+            *error = Tr::tr("Could not start printing.");
         return 0;
     }
     painter.setRenderHint(QPainter::Antialiasing);
-    const QRectF frame(QPointF(0, 0), QSizeF(writer.width(), writer.height()));
+    // Everything below is in 1/1200 inch, whatever the device's resolution.
+    const qreal scale = device.logicalDpiY() / qreal(kResolution);
+    painter.scale(scale, scale);
+    const QRectF frame(QPointF(0, 0), QSizeF(device.width() / scale, device.height() / scale));
     // Content sits inside the frame, below the sheet heading and above the title block.
     const qreal inset = pt(10);
     const qreal headingHeight = pt(26);
@@ -545,10 +546,13 @@ int exportBuildPackage(const HarnessModel &source, const QString &path, const Pd
                          frame.height() - 2 * inset - headingHeight - kTitleBlockHeight - pt(8));
 
     std::vector<Sheet> sheets;
+    const bool drawings = what == PrintContent::BuildPackage;
     // An add-on to an existing (factory) harness prints twice: whole, with the factory part
     // faded so the builder sees where the add-on joins it, then the add-on alone.
     const calc::FactoryParts factory = calc::factoryOnlyParts(harness, calc::wiresBySegment(harness, calc::LayoutGraph(harness)));
-    if (factory.segmentIds.isEmpty() && factory.nodeIds.isEmpty()) {
+    if (!drawings) {
+        // Cut list only.
+    } else if (factory.segmentIds.isEmpty() && factory.nodeIds.isEmpty()) {
         sheets.push_back({Tr::tr("Layout"), Tr::tr("Not to scale: build to the lengths shown."),
                           [&](QPainter &p, const QRectF &area) {
                               drawScene(p, layout, area, Tr::tr("Nothing is placed in the layout yet."));
@@ -571,7 +575,9 @@ int exportBuildPackage(const HarnessModel &source, const QString &path, const Pd
     // One schematic sheet prints as before. Several print side by side on one page first,
     // then one page each.
     const auto &schematicSheets = harness.schematic.sheets;
-    if (schematicSheets.size() == 1) {
+    if (!drawings) {
+        // Cut list only.
+    } else if (schematicSheets.size() == 1) {
         sheets.push_back({Tr::tr("Schematic"), QString(), [&](QPainter &p, const QRectF &area) {
                               drawScene(p, schematic, area, Tr::tr("Nothing is placed on the schematic yet."));
                           }});
@@ -608,13 +614,17 @@ int exportBuildPackage(const HarnessModel &source, const QString &path, const Pd
     addTableSheets(Tr::tr("Wire Cut List"),
                    Tr::tr("Sorted for cutting: by gauge, then color. Lengths include end allowances and service loop."),
                    cutList);
-    if (!pinouts.empty())
+    if (drawings && !pinouts.empty())
         addTableSheets(Tr::tr("Connector Pinouts"), QString(), pinouts);
 
     const int count = int(sheets.size());
     for (int i = 0; i < count; ++i) {
-        if (i > 0)
-            writer.newPage();
+        if (i > 0 && !device.newPage()) {
+            painter.end();
+            if (error)
+                *error = Tr::tr("Could not start a new page.");
+            return 0;
+        }
         const Sheet &sheet = sheets[size_t(i)];
         painter.setPen(QPen(kInk, pt(1.2)));
         painter.setBrush(Qt::NoBrush);
@@ -638,6 +648,37 @@ int exportBuildPackage(const HarnessModel &source, const QString &path, const Pd
     }
     painter.end();
     return count;
+}
+
+namespace {
+
+int exportPdf(const HarnessModel &model, const QString &path, PrintContent content, const PdfExportOptions &options,
+              QString *error)
+{
+    QPdfWriter writer(path);
+    writer.setResolution(kResolution);
+    writer.setTitle(model.harness().info.name);
+    writer.setCreator(QCoreApplication::applicationName());
+    writer.setPageLayout(QPageLayout(options.pageSize, QPageLayout::Landscape, QMarginsF(10, 10, 10, 10),
+                                     QPageLayout::Millimeter));
+    QString why;
+    const int count = paintSheets(model, writer, content, options, &why);
+    if (count == 0 && error)
+        *error = Tr::tr("Could not write “%1”.").arg(path);
+    return count;
+}
+
+} // namespace
+
+int exportBuildPackage(const HarnessModel &model, const QString &path, const PdfExportOptions &options,
+                       QString *error)
+{
+    return exportPdf(model, path, PrintContent::BuildPackage, options, error);
+}
+
+int exportCutList(const HarnessModel &model, const QString &path, const PdfExportOptions &options, QString *error)
+{
+    return exportPdf(model, path, PrintContent::CutList, options, error);
 }
 
 } // namespace tbh::app

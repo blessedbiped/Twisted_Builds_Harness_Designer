@@ -24,6 +24,7 @@
 #include <QHeaderView>
 #include <QMenuBar>
 #include <QSettings>
+#include <QSignalSpy>
 #include <QStandardPaths>
 #include <QWheelEvent>
 #include <QStyleOptionViewItem>
@@ -481,6 +482,24 @@ private slots:
         action(u"Zoom to &Fit"_s)->trigger();
         QCOMPARE(bom->textPointSize(), appSize);
         QCOMPARE(preferences::bomTextSize(), 0);
+
+        // File menu: cut list on its own, and printing (Ctrl+P prints the package).
+        QVERIFY(action(u"Export &Cut List (PDF)..."_s));
+        QVERIFY(action(u"Print Cut &List..."_s));
+        QCOMPARE(action(u"P&rint Build Package..."_s)->shortcut(), QKeySequence(QKeySequence::Print));
+    }
+
+    void cutListTabPrintButtons()
+    {
+        Document document;
+        BomView view(&document);
+        QSignalSpy print(&view, &BomView::printCutListRequested);
+        QSignalSpy pdf(&view, &BomView::exportCutListRequested);
+        buttonNamed(&view, u"Print..."_s)->click();
+        QCOMPARE(print.count(), 1);
+        QCOMPARE(pdf.count(), 0);
+        buttonNamed(&view, u"Export PDF..."_s)->click();
+        QCOMPARE(pdf.count(), 1);
     }
 
     void screenshot()

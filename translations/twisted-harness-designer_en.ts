@@ -4,8 +4,8 @@
 <context>
     <name>tbh::app::BomView</name>
     <message numerus="yes">
-        <location filename="../src/app/bom/BomView.cpp" line="264"/>
-        <location filename="../src/app/bom/BomView.cpp" line="319"/>
+        <location filename="../src/app/bom/BomView.cpp" line="311"/>
+        <location filename="../src/app/bom/BomView.cpp" line="370"/>
         <source>%n piece(s) not routed: length not included</source>
         <translation>
             <numerusform>%n piece not routed: length not included</numerusform>
@@ -13,7 +13,7 @@
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/app/bom/BomView.cpp" line="383"/>
+        <location filename="../src/app/bom/BomView.cpp" line="434"/>
         <source>%n line(s) need attention (marked with a warning).</source>
         <translation>
             <numerusform>%n line needs attention (marked with a warning).</numerusform>
@@ -21,7 +21,7 @@
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/app/bom/BomView.cpp" line="432"/>
+        <location filename="../src/app/bom/BomView.cpp" line="477"/>
         <source>%1 of %n wire(s) cut.</source>
         <translation>
             <numerusform>%1 of %n wire cut.</numerusform>
@@ -29,7 +29,7 @@
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/app/bom/BomView.cpp" line="434"/>
+        <location filename="../src/app/bom/BomView.cpp" line="479"/>
         <source>%n cut wire(s) changed length since they were cut (marked with a warning).</source>
         <translation>
             <numerusform>%n cut wire changed length since it was cut (marked with a warning).</numerusform>
@@ -81,7 +81,7 @@
 <context>
     <name>tbh::app::MainWindow</name>
     <message numerus="yes">
-        <location filename="../src/app/ui/MainWindow.cpp" line="738"/>
+        <location filename="../src/app/ui/MainWindow.cpp" line="766"/>
         <source>%n item(s) selected</source>
         <translation>
             <numerusform>%n item selected</numerusform>
@@ -89,7 +89,15 @@
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/app/ui/MainWindow.cpp" line="844"/>
+        <location filename="../src/app/ui/MainWindow.cpp" line="874"/>
+        <source>Sent %n sheet(s) to the printer.</source>
+        <translation>
+            <numerusform>Sent %n sheet to the printer.</numerusform>
+            <numerusform>Sent %n sheets to the printer.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../src/app/ui/MainWindow.cpp" line="910"/>
         <source>Exported %n sheet(s) to %1</source>
         <translation>
             <numerusform>Exported %n sheet to %1</numerusform>
@@ -97,7 +105,7 @@
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/app/ui/MainWindow.cpp" line="922"/>
+        <location filename="../src/app/ui/MainWindow.cpp" line="988"/>
         <source>%1 - %n pin(s)</source>
         <translation>
             <numerusform>%1 - %n pin</numerusform>

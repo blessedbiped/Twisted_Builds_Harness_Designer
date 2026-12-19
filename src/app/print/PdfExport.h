@@ -9,6 +9,8 @@
 
 #include <QPageSize>
 
+class QPagedPaintDevice;
+
 namespace tbh::app {
 
 struct PdfExportOptions
@@ -17,9 +19,20 @@ struct PdfExportOptions
     bool showBundleDiameters = true;
 };
 
+// What to print: the whole package, or only the cut list sheets (wire cut list and cables).
+enum class PrintContent { BuildPackage, CutList };
+
 // Writes the package for `model`'s harness to `path`. Returns the number of sheets written,
 // or 0 with `*error` set if the file could not be written.
 int exportBuildPackage(const HarnessModel &model, const QString &path, const PdfExportOptions &options,
                        QString *error);
+// The cut list sheets alone, in cutting order, with the title block.
+int exportCutList(const HarnessModel &model, const QString &path, const PdfExportOptions &options, QString *error);
+
+// Paints `content` onto `device` (a PDF writer or a printer) using its page layout and
+// resolution; `options.pageSize` is not applied here. Returns the number of sheets, or 0
+// with `*error` set.
+int paintSheets(const HarnessModel &model, QPagedPaintDevice &device, PrintContent content,
+                const PdfExportOptions &options, QString *error);
 
 } // namespace tbh::app

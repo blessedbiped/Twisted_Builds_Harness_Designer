@@ -19,12 +19,13 @@ TOOLS_DIR="${BUILD_DIR}/tools"
 
 # Build tools and the system libraries Qt links against. xcb-util-cursor comes
 # from EPEL; it is bundled into the AppImage because many distros lack it.
+# cups-libs: Qt's print support plugin (File > Print) links libcups.
 dnf -y -q install dnf-plugins-core epel-release
 dnf config-manager --set-enabled powertools
 dnf -y -q install gcc-toolset-13 python3.11 python3.11-pip file findutils \
     mesa-libGL-devel mesa-libEGL-devel libxkbcommon-devel libxkbcommon-x11 \
     fontconfig-devel freetype-devel libX11-devel libxcb xcb-util-wm xcb-util-image \
-    xcb-util-keysyms xcb-util-renderutil xcb-util-cursor dbus-libs
+    xcb-util-keysyms xcb-util-renderutil xcb-util-cursor dbus-libs cups-libs
 # shellcheck disable=SC1091
 source /opt/rh/gcc-toolset-13/enable
 python3.11 -m pip install -q aqtinstall cmake ninja

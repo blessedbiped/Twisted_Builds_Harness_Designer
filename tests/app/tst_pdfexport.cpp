@@ -5,6 +5,7 @@
 #include "print/PdfExport.h"
 
 #include <QFile>
+#include <QPrinter>
 #include <QRegularExpression>
 #include <QTemporaryDir>
 #include <QTest>
@@ -132,6 +133,66 @@ private slots:
         const QString path = dir.filePath(u"long.pdf"_s);
         QCOMPARE(exportBuildPackage(model, path, PdfExportOptions{}, nullptr), 5);
         QCOMPARE(pageObjects(readFile(path)), 5);
+    }
+
+    void cutListAlone()
+    {
+        // The same cut list sheets as the package, without layout, schematic or pinouts.
+        QTemporaryDir dir;
+        HarnessModel model;
+        model.reset(bomSample());
+        const QString path = dir.filePath(u"cut.pdf"_s);
+        QString error;
+        QCOMPARE(exportCutList(model, path, PdfExportOptions{}, &error), 1); // 5 wires: one sheet
+        QVERIFY(error.isEmpty());
+        QCOMPARE(pageObjects(readFile(path)), 1);
+
+        // 60 wires: 3 cut list sheets (see longCutListContinues), nothing else.
+        Harness h;
+        for (int i = 0; i < 60; ++i) {
+            const QString a = u"a%1"_s.arg(i);
+            const QString b = u"b%1"_s.arg(i);
+            h.freeEnds.push_back(FreeEnd{a, FreeEndKind::FlyingLead, {}, {}, {}});
+            h.freeEnds.push_back(FreeEnd{b, FreeEndKind::FlyingLead, {}, {}, {}});
+            h.wires.push_back(wire(u"w%1"_s.arg(i), FreeEndRef{a}, FreeEndRef{b}));
+        }
+        model.reset(h);
+        QCOMPARE(exportCutList(model, path, PdfExportOptions{}, nullptr), 3);
+        QCOMPARE(pageObjects(readFile(path)), 3);
+        // An empty harness still prints one (empty) cut list sheet.
+        model.reset(Harness{});
+        QCOMPARE(exportCutList(model, path, PdfExportOptions{}, nullptr), 1);
+        QVERIFY(!exportCutList(model, dir.filePath(u"no/such/dir/x.pdf"_s), PdfExportOptions{}, &error));
+        QVERIFY(error.contains(u"x.pdf"_s));
+    }
+
+    // Printers: a QPrinter (here writing a PDF so no printer is needed) at another resolution
+    // than the 1200 dpi the sheets are laid out in gets the same sheets.
+    void printerAtAnotherResolution()
+    {
+        QTemporaryDir dir;
+        HarnessModel model;
+        model.reset(bomSample());
+        for (int dpi : {300, 600}) {
+            QPrinter printer(QPrinter::HighResolution);
+            printer.setOutputFormat(QPrinter::PdfFormat);
+            const QString path = dir.filePath(u"printed-%1.pdf"_s.arg(dpi));
+            printer.setOutputFileName(path);
+            printer.setResolution(dpi);
+            printer.setPageSize(QPageSize(QPageSize::Letter));
+            printer.setPageOrientation(QPageLayout::Landscape);
+            QCOMPARE(printer.resolution(), dpi);
+            QString error;
+            QCOMPARE(paintSheets(model, printer, PrintContent::BuildPackage, PdfExportOptions{}, &error), 4);
+            QCOMPARE(pageObjects(readFile(path)), 4);
+            QCOMPARE(paintSheets(model, printer, PrintContent::CutList, PdfExportOptions{}, &error), 1);
+        }
+        if (const QString out = qEnvironmentVariable("TBH_SCREENSHOT_DIR"); !out.isEmpty()) {
+            for (const QString name : {u"printed-300.pdf"_s}) {
+                QFile::remove(out + u'/' + name);
+                QFile::copy(dir.filePath(name), out + u'/' + name);
+            }
+        }
     }
 
     void emptyHarnessStillPrints()

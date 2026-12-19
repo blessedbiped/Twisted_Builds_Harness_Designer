@@ -4,7 +4,12 @@
 #include "ui/HelpDialog.h"
 #include "ui/theme/Theme.h"
 
+#include "print/PdfExport.h"
+
 #include <QMainWindow>
+#include <QPageSize>
+
+#include <optional>
 
 class QLabel;
 class QLineEdit;
@@ -53,8 +58,13 @@ private:
     bool save();
     bool saveAs();
     bool saveTo(const QString &path);
-    // Asks for a page size and file name, then writes the printable build package.
-    void exportPdf();
+    // Asks for a page size and file name, then writes the printable build package or the
+    // cut list sheets alone.
+    void exportPdf(PrintContent content = PrintContent::BuildPackage);
+    // Prints the build package or the cut list through the system print dialog.
+    void printSheets(PrintContent content);
+    // Page size picked for printing (and last used), in landscape.
+    std::optional<QPageSize::PageSizeId> askPageSize(const QString &title);
     // Offers to save unsaved changes. Returns false if the user cancels.
     bool maybeSave();
 

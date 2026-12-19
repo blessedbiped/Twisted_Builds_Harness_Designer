@@ -210,9 +210,18 @@ BomView::BomView(Document *document, QWidget *parent)
     auto *cutPage = new QWidget(this);
     auto *clearCutButton = new QPushButton(tr("Clear Cut Marks"), cutPage);
     clearCutButton->setToolTip(tr("Untick every wire, for example to build the harness again."));
+    auto *printCutButton = new QPushButton(tr("Print..."), cutPage);
+    printCutButton->setToolTip(tr("Print the cut list in cutting order, with a box to tick for each wire."));
+    auto *exportCutButton = new QPushButton(tr("Export PDF..."), cutPage);
+    exportCutButton->setToolTip(tr("Save the cut list as a PDF."));
     auto *cutBar = new QHBoxLayout;
     cutBar->addWidget(m_cutSummary, 1);
+    cutBar->addWidget(printCutButton);
+    cutBar->addWidget(exportCutButton);
+    cutBar->addSpacing(12);
     cutBar->addWidget(clearCutButton);
+    connect(printCutButton, &QPushButton::clicked, this, &BomView::printCutListRequested);
+    connect(exportCutButton, &QPushButton::clicked, this, &BomView::exportCutListRequested);
     auto *cutLayout = new QVBoxLayout(cutPage);
     cutLayout->setContentsMargins(0, 0, 0, 0);
     cutLayout->addLayout(cutBar);
