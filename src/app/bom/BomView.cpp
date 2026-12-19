@@ -8,10 +8,12 @@
 #include "bom/WireColorDelegate.h"
 #include "commands/EntityCommands.h"
 #include "ui/Format.h"
+#include "ui/TextSizeCombo.h"
 #include "ui/WireColors.h"
 #include "ui/properties/PanelWidgets.h"
 
 #include <QApplication>
+#include <QComboBox>
 #include <QDir>
 #include <QFileDialog>
 #include <QFileInfo>
@@ -22,6 +24,7 @@
 #include <QPushButton>
 #include <QRegularExpression>
 #include <QSaveFile>
+#include <QSignalBlocker>
 #include <QStyle>
 #include <QTabWidget>
 #include <QTableWidget>
@@ -130,6 +133,7 @@ BomView::BomView(Document *document, QWidget *parent)
     , m_document(document)
     , m_summary(new QLabel(this))
     , m_cutSummary(new QLabel(this))
+    , m_textSize(new QComboBox(this))
     , m_wires(makeTable({tr("Color"), tr("Gauge"), tr("Wire type"), tr("Pieces"), tr("Length"),
                          tr("With waste"), tr("Note")},
                         this))
@@ -171,8 +175,17 @@ BomView::BomView(Document *document, QWidget *parent)
     m_cutList->setToolTip(tr("Tick wires as you cut them. Double-click a wire to select it in the schematic."));
 
     auto *exportButton = new QPushButton(tr("Export CSV..."), this);
+    fillTextSizeCombo(m_textSize);
+    m_textSize->setObjectName(QStringLiteral("bomTextSize"));
+    m_textSize->setToolTip(tr("Text size of the BOM tables. Ctrl+wheel over a table, or Ctrl+= and Ctrl+-, "
+                              "steps through the sizes; Ctrl+0 goes back to the default."));
+    auto *textSizeLabel = new QLabel(tr("&Text size:"), this);
+    textSizeLabel->setBuddy(m_textSize);
     auto *top = new QHBoxLayout;
     top->addWidget(m_summary, 1);
+    top->addWidget(textSizeLabel);
+    top->addWidget(m_textSize);
+    top->addSpacing(12);
     top->addWidget(exportButton);
 
     auto *extrasPage = new QWidget(this);
@@ -217,6 +230,7 @@ BomView::BomView(Document *document, QWidget *parent)
     layout->addWidget(tabs, 1);
 
     connect(exportButton, &QPushButton::clicked, this, &BomView::exportCsv);
+    connect(m_textSize, &QComboBox::activated, this, [this] { setTextPointSize(comboTextSize(m_textSize)); });
     connect(addButton, &QPushButton::clicked, this, &BomView::addExtra);
     connect(removeButton, &QPushButton::clicked, this, &BomView::removeExtra);
     connect(m_extras, &QTableWidget::itemChanged, this, [this](QTableWidgetItem *item) {
@@ -500,19 +514,20 @@ void BomView::setTextSizeSetting(TextSizeSetting setting)
     applyTextSize();
 }
 
-int BomView::textPointSize() const
+int BomView::savedTextSize() const
 {
-    const int saved = m_textSizeSetting == TextSizeSetting::OwnWindow ? preferences::bomWindowTextSize()
-                                                                      : preferences::bomTextSize();
-    if (saved > 0)
-        return saved;
-    const int app = QApplication::font().pointSize();
-    return app > 0 ? app : 10; // pixel-sized application font: a typical size
+    return m_textSizeSetting == TextSizeSetting::OwnWindow ? preferences::bomWindowTextSize()
+                                                           : preferences::bomTextSize();
 }
 
-void BomView::zoomText(int steps)
+int BomView::textPointSize() const
 {
-    const int points = std::clamp(textPointSize() + steps, preferences::kMinBomTextSize, preferences::kMaxBomTextSize);
+    const int saved = savedTextSize();
+    return saved > 0 ? saved : defaultTextPointSize();
+}
+
+void BomView::setTextPointSize(int points)
+{
     if (m_textSizeSetting == TextSizeSetting::OwnWindow)
         preferences::setBomWindowTextSize(points);
     else
@@ -520,13 +535,14 @@ void BomView::zoomText(int steps)
     applyTextSize();
 }
 
+void BomView::zoomText(int steps)
+{
+    setTextPointSize(steppedTextSize(textPointSize(), steps));
+}
+
 void BomView::resetTextSize()
 {
-    if (m_textSizeSetting == TextSizeSetting::OwnWindow)
-        preferences::setBomWindowTextSize(0);
-    else
-        preferences::setBomTextSize(0);
-    applyTextSize();
+    setTextPointSize(0);
 }
 
 void BomView::applyTextSize()
@@ -546,6 +562,8 @@ void BomView::applyTextSize()
     // The summaries, readable from as far away as the tables.
     for (QLabel *label : {m_summary, m_cutSummary})
         label->setFont(font);
+    const QSignalBlocker blocker(m_textSize);
+    setComboTextSize(m_textSize, savedTextSize());
 }
 
 bool BomView::eventFilter(QObject *watched, QEvent *event)

@@ -6,6 +6,7 @@
 
 #include <QWidget>
 
+class QComboBox;
 class QLabel;
 class QTableWidget;
 
@@ -41,8 +42,11 @@ public:
     void setTextSizeSetting(TextSizeSetting setting);
     // Point size the tables are drawn at now.
     int textPointSize() const;
-    // Larger (steps > 0) or smaller by one point per step, kept in range and saved to the
-    // preference. Ctrl+wheel over a table, and View > Zoom In / Out while the BOM is shown.
+    // Draws the tables at `points` (0 = the application's font size) and saves it to this
+    // view's preference. The Text size drop-down on the tab does this.
+    void setTextPointSize(int points);
+    // The next size on the drop-down's list, larger (steps > 0) or smaller. Ctrl+wheel over a
+    // table, and View > Zoom In / Out while the BOM is shown.
     void zoomText(int steps);
     // Back to the application's font size (View > Zoom to Fit while the BOM is shown).
     void resetTextSize();
@@ -64,6 +68,8 @@ private:
     void colorRow(QTableWidget *table, int row, int colorColumn, bool faded);
     // Fonts, row heights and column widths for the current text size.
     void applyTextSize();
+    // The saved size for this view (0 = default).
+    int savedTextSize() const;
     std::vector<QTableWidget *> tables() const;
     void commitExtra(int row);
     void addExtra();
@@ -75,6 +81,7 @@ private:
     bool m_filling = false;
     QLabel *m_summary;
     QLabel *m_cutSummary;
+    QComboBox *m_textSize;
     QTableWidget *m_wires;
     QTableWidget *m_cutList;
     QTableWidget *m_cables;

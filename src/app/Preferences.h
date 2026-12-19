@@ -49,9 +49,10 @@ WireColorDisplay wireColorDisplay();
 void setWireColorDisplay(WireColorDisplay display);
 
 // Text size of the BOM tables, in points; 0 = the application's font size. One size for the
-// BOM in the main window and one for a BOM in a window of its own (a second screen across
-// the bench). Kept within kMinBomTextSize..kMaxBomTextSize. Default: 0.
-inline constexpr int kMinBomTextSize = 6;
+// BOM and one for a BOM in a window of its own (a second screen across
+// the bench). Kept within kMinBomTextSize..kMaxBomTextSize (the ends of the sizes the
+// pickers offer, ui/TextSizeCombo). Default: 0.
+inline constexpr int kMinBomTextSize = 8;
 inline constexpr int kMaxBomTextSize = 48;
 int bomTextSize();
 void setBomTextSize(int points);

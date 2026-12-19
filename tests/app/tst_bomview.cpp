@@ -7,6 +7,8 @@
 #include "bom/CheckBoxDelegate.h"
 #include "bom/WireColorDelegate.h"
 #include "ui/MainWindow.h"
+#include "ui/PreferencesDialog.h"
+#include "ui/TextSizeCombo.h"
 #include "ui/theme/Theme.h"
 #include "ui/WireColors.h"
 #include "ui/Format.h"
@@ -18,6 +20,7 @@
 #include <QPushButton>
 #include <QAction>
 #include <QApplication>
+#include <QComboBox>
 #include <QHeaderView>
 #include <QMenuBar>
 #include <QSettings>
@@ -299,7 +302,33 @@ private slots:
         preferences::setWireColorDisplay(preferences::WireColorDisplay::Swatch);
     }
 
-    void textSizeIsSavedPerWindow()
+    void textSizeSteps()
+    {
+        // Choices: 8 9 10 11 12 14 16 18 20 24 28 32 36 40 48.
+        QCOMPARE(steppedTextSize(9, 3), 12);
+        QCOMPARE(steppedTextSize(12, 1), 14);
+        QCOMPARE(steppedTextSize(14, -2), 11);
+        QCOMPARE(steppedTextSize(13, 1), 14); // not a choice: the next one up
+        QCOMPARE(steppedTextSize(13, -1), 12);
+        QCOMPARE(steppedTextSize(40, 5), 48); // stops at the ends
+        QCOMPARE(steppedTextSize(9, -5), 8);
+
+        QComboBox combo;
+        fillTextSizeCombo(&combo);
+        QCOMPARE(combo.count(), 16); // Default + 15 sizes
+        QCOMPARE(combo.itemText(0), u"Default (%1 pt)"_s.arg(defaultTextPointSize()));
+        QCOMPARE(comboTextSize(&combo), 0);
+        setComboTextSize(&combo, 20);
+        QCOMPARE(combo.currentText(), u"20 pt"_s);
+        QCOMPARE(comboTextSize(&combo), 20);
+        // A size saved before the list existed is listed in order.
+        setComboTextSize(&combo, 13);
+        QCOMPARE(combo.count(), 17);
+        QCOMPARE(combo.currentIndex(), 6); // Default 8 9 10 11 12 [13]
+        QCOMPARE(comboTextSize(&combo), 13);
+    }
+
+    void textSizeIsPickedFromTheList()
     {
         QSettings().clear();
         Document document;
@@ -307,44 +336,52 @@ private slots:
         document.model()->reset(bomSample());
         BomView view(&document);
         auto *cut = view.findChild<QTableWidget *>(u"cutListTable"_s);
-        auto *extras = view.findChild<QTableWidget *>(u"extrasTable"_s);
-        const int appSize = QApplication::font().pointSize();
-        QVERIFY(appSize > 0);
+        auto *combo = view.findChild<QComboBox *>(u"bomTextSize"_s);
+        QVERIFY(combo);
+        const int appSize = defaultTextPointSize();
         QCOMPARE(view.textPointSize(), appSize);
+        QCOMPARE(comboTextSize(combo), 0);
         QCOMPARE(preferences::bomTextSize(), 0);
 
-        // Three points larger: every table, its header and row height, and the saved value.
-        view.zoomText(3);
-        QCOMPARE(view.textPointSize(), appSize + 3);
-        QCOMPARE(preferences::bomTextSize(), appSize + 3);
+        // Picking 18 pt: every table, its headers and row height, the summaries, and the saved value.
+        combo->setCurrentIndex(combo->findData(18));
+        emit combo->activated(combo->currentIndex());
+        QCOMPARE(view.textPointSize(), 18);
+        QCOMPARE(preferences::bomTextSize(), 18);
         QFont expected = QApplication::font();
-        expected.setPointSize(appSize + 3);
+        expected.setPointSize(18);
         for (QTableWidget *table : view.findChildren<QTableWidget *>()) {
-            QCOMPARE(table->font().pointSize(), appSize + 3);
-            QCOMPARE(table->horizontalHeader()->font().pointSize(), appSize + 3);
+            QCOMPARE(table->font().pointSize(), 18);
+            QCOMPARE(table->horizontalHeader()->font().pointSize(), 18);
             QCOMPARE(table->verticalHeader()->defaultSectionSize(), QFontMetrics(expected).height() + 8);
         }
-        QCOMPARE(extras->font().pointSize(), appSize + 3);
-        QCOMPARE(view.findChild<QLabel *>(u"cutSummary"_s)->font().pointSize(), appSize + 3);
+        QCOMPARE(view.findChild<QLabel *>(u"cutSummary"_s)->font().pointSize(), 18);
 
-        // Kept in range.
+        // Shortcuts step through the list and the drop-down follows.
+        view.zoomText(1);
+        QCOMPARE(view.textPointSize(), 20);
+        QCOMPARE(comboTextSize(combo), 20);
+        view.zoomText(-3);
+        QCOMPARE(view.textPointSize(), 14);
         view.zoomText(100);
         QCOMPARE(view.textPointSize(), preferences::kMaxBomTextSize);
         view.zoomText(-100);
         QCOMPARE(view.textPointSize(), preferences::kMinBomTextSize);
 
         // A BOM in its own window has its own size; the main window's stays.
-        view.zoomText(10 - preferences::kMinBomTextSize); // 10 pt in the main window
+        view.setTextPointSize(10);
         view.setTextSizeSetting(BomView::TextSizeSetting::OwnWindow);
         QCOMPARE(view.textPointSize(), appSize);
-        view.zoomText(8);
-        QCOMPARE(preferences::bomWindowTextSize(), appSize + 8);
+        QCOMPARE(comboTextSize(combo), 0);
+        view.setTextPointSize(28);
+        QCOMPARE(preferences::bomWindowTextSize(), 28);
         QCOMPARE(preferences::bomTextSize(), 10);
-        QCOMPARE(cut->font().pointSize(), appSize + 8);
+        QCOMPARE(cut->font().pointSize(), 28);
         view.setTextSizeSetting(BomView::TextSizeSetting::MainWindow);
         QCOMPARE(cut->font().pointSize(), 10);
+        QCOMPARE(comboTextSize(combo), 10);
 
-        // Ctrl+wheel: a point per notch (120); smaller touchpad deltas add up; no Ctrl, no zoom.
+        // Ctrl+wheel: a list step per notch (120); smaller touchpad deltas add up; no Ctrl, nothing.
         auto wheel = [&](int delta, Qt::KeyboardModifiers modifiers) {
             const QPointF at(20, 20);
             QWheelEvent event(at, cut->viewport()->mapToGlobal(at), QPoint(), QPoint(0, delta), Qt::NoButton,
@@ -362,10 +399,12 @@ private slots:
         wheel(120, Qt::NoModifier);
         QCOMPARE(view.textPointSize(), 10);
 
-        // A new view picks the saved size up; reset goes back to the application's size.
+        // A new view picks the saved size up; picking Default goes back to the application's size.
         BomView again(&document);
         QCOMPARE(again.findChild<QTableWidget *>(u"cutListTable"_s)->font().pointSize(), 10);
-        view.resetTextSize();
+        QCOMPARE(comboTextSize(again.findChild<QComboBox *>(u"bomTextSize"_s)), 10);
+        combo->setCurrentIndex(0);
+        emit combo->activated(0);
         QCOMPARE(preferences::bomTextSize(), 0);
         QCOMPARE(cut->font().pointSize(), appSize);
     }
@@ -436,9 +475,9 @@ private slots:
         tabs->setCurrentWidget(bom);
         zoomIn->trigger();
         zoomIn->trigger();
-        QCOMPARE(bom->textPointSize(), appSize + 2);
+        QCOMPARE(bom->textPointSize(), steppedTextSize(appSize, 2));
         action(u"Zoom &Out"_s)->trigger();
-        QCOMPARE(bom->textPointSize(), appSize + 1);
+        QCOMPARE(bom->textPointSize(), steppedTextSize(appSize, 1));
         action(u"Zoom to &Fit"_s)->trigger();
         QCOMPARE(bom->textPointSize(), appSize);
         QCOMPARE(preferences::bomTextSize(), 0);
@@ -478,11 +517,15 @@ private slots:
         view.grab().save(out + u"/bom-wire-tinted.png"_s);
         // Bench-distance text: 20 pt, cut list, tinted.
         tabs->setCurrentIndex(1);
-        view.zoomText(20 - view.textPointSize());
+        view.setTextPointSize(20);
         view.resize(1600, 700);
         QTest::qWait(20);
         view.grab().save(out + u"/bom-cut-list-20pt.png"_s);
         view.resetTextSize();
+        PreferencesDialog preferencesDialog;
+        preferencesDialog.show();
+        QTest::qWait(20);
+        preferencesDialog.grab().save(out + u"/preferences.png"_s);
         preferences::setWireColorDisplay(preferences::WireColorDisplay::Swatch);
     }
 };
