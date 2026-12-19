@@ -185,18 +185,7 @@ std::vector<std::vector<BlockSlice>> paginate(const std::vector<TableBlock> &blo
 
 void drawSwatch(QPainter &p, const QRectF &box, const QString &base, const QString &stripe)
 {
-    const QColor fill = wireColor(base);
-    if (!fill.isValid())
-        return;
-    p.setPen(QPen(kInk, pt(0.5)));
-    p.setBrush(fill);
-    p.drawRect(box);
-    const QColor band = wireColor(stripe);
-    if (band.isValid()) {
-        p.setPen(Qt::NoPen);
-        p.setBrush(band);
-        p.drawRect(QRectF(box.left(), box.center().y() - box.height() / 6, box.width(), box.height() / 3));
-    }
+    paintWireSwatch(p, box, base, stripe, QPen(kInk, pt(0.5)));
 }
 
 // Returns the height used.

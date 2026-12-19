@@ -2,6 +2,9 @@
 #include "ui/WireColors.h"
 
 #include <QCoreApplication>
+#include <QPainter>
+
+#include <cmath>
 
 namespace tbh::app {
 
@@ -64,6 +67,46 @@ QColor wireColor(const QString &value)
             return color;
     }
     return {};
+}
+
+bool paintWireSwatch(QPainter &painter, const QRectF &box, const QString &base, const QString &stripe,
+                     const QPen &outline)
+{
+    const QColor fill = wireColor(base);
+    if (!fill.isValid())
+        return false;
+    painter.save();
+    painter.setPen(outline);
+    painter.setBrush(fill);
+    painter.drawRect(box);
+    const QColor band = wireColor(stripe);
+    if (band.isValid()) {
+        painter.setPen(Qt::NoPen);
+        painter.setBrush(band);
+        painter.drawRect(QRectF(box.left(), box.center().y() - box.height() / 6, box.width(), box.height() / 3));
+    }
+    painter.restore();
+    return true;
+}
+
+QColor wireRowTint(const QColor &wire, const QColor &background)
+{
+    constexpr double kWire = 0.45;
+    auto mix = [](double a, double b) { return int(std::lround(kWire * a + (1.0 - kWire) * b)); };
+    return QColor(mix(wire.red(), background.red()), mix(wire.green(), background.green()),
+                  mix(wire.blue(), background.blue()));
+}
+
+QColor readableTextOn(const QColor &background)
+{
+    // WCAG relative luminance; 0.179 is where black and white text have equal contrast.
+    auto channel = [](int c) {
+        const double v = c / 255.0;
+        return v <= 0.03928 ? v / 12.92 : std::pow((v + 0.055) / 1.055, 2.4);
+    };
+    const double luminance = 0.2126 * channel(background.red()) + 0.7152 * channel(background.green())
+                             + 0.0722 * channel(background.blue());
+    return luminance > 0.179 ? QColor(Qt::black) : QColor(Qt::white);
 }
 
 } // namespace tbh::app

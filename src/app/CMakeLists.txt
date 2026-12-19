@@ -4,6 +4,7 @@ add_library(tbh_app_lib STATIC
     Autosave.h Autosave.cpp
     Document.h Document.cpp
     bom/BomView.h bom/BomView.cpp
+    bom/WireColorDelegate.h bom/WireColorDelegate.cpp
     Highlighter.h Highlighter.cpp
     LibraryStore.h LibraryStore.cpp
     Preferences.h Preferences.cpp

@@ -3,6 +3,8 @@
 #include "Document.h"
 #include "Translations.h"
 #include "bom/BomView.h"
+#include "bom/WireColorDelegate.h"
+#include "ui/WireColors.h"
 #include "ui/Format.h"
 #include "commands/EntityCommands.h"
 
@@ -11,6 +13,7 @@
 #include <QLabel>
 #include <QPushButton>
 #include <QStandardPaths>
+#include <QStyleOptionViewItem>
 #include <QTabWidget>
 #include <QTableWidget>
 #include <QTemporaryDir>
@@ -205,6 +208,78 @@ private slots:
         QCOMPARE(document.undoStack()->count(), 1); // only the (undone) length edit
     }
 
+    void wireColorHelpers()
+    {
+        // RED (214, 39, 40) on white: 0.45 * 214 + 0.55 * 255 = 236.55 -> 237;
+        // 0.45 * 39 + 140.25 = 157.8 -> 158; 0.45 * 40 + 140.25 = 158.25 -> 158.
+        QCOMPARE(wireRowTint(wireColor(u"RED"_s), Qt::white), QColor(237, 158, 158));
+        // Relative luminance of (237, 158, 158) is about 0.45 > 0.179: black text.
+        QCOMPARE(readableTextOn(QColor(237, 158, 158)), QColor(Qt::black));
+        // BLK (26) on white: 0.45 * 26 + 140.25 = 151.95 -> 152 gray, luminance 0.31: black.
+        QCOMPARE(wireRowTint(wireColor(u"BLK"_s), Qt::white), QColor(152, 152, 152));
+        QCOMPARE(readableTextOn(QColor(152, 152, 152)), QColor(Qt::black));
+        // BLU (31, 95, 214) on a dark theme base (43): 0.45 * 31 + 0.55 * 43 = 37.6 -> 38;
+        // 42.75 + 23.65 = 66.4 -> 66; 96.3 + 23.65 = 119.95 -> 120. Luminance 0.057: white.
+        QCOMPARE(wireRowTint(wireColor(u"BLU"_s), QColor(43, 43, 43)), QColor(38, 66, 120));
+        QCOMPARE(readableTextOn(QColor(38, 66, 120)), QColor(Qt::white));
+    }
+
+    void wireColorDisplayFollowsThePreference()
+    {
+        QStandardPaths::setTestModeEnabled(true);
+        QCoreApplication::setOrganizationName(u"tbh-tests"_s);
+        preferences::setWireColorDisplay(preferences::WireColorDisplay::Swatch);
+        Document document;
+        document.model()->setUserLibrary(bomLibrary());
+        document.model()->reset(bomSample());
+        BomView view(&document);
+        auto *wires = view.findChild<QTableWidget *>(u"wireTable"_s);
+        auto *cut = view.findChild<QTableWidget *>(u"cutListTable"_s);
+        auto *delegate = qobject_cast<WireColorDelegate *>(cut->itemDelegateForColumn(6));
+        QVERIFY(delegate);
+        QCOMPARE(wires->itemDelegateForColumn(0), delegate);
+
+        // Swatch (default): the color cells carry both colors; rows are not tinted.
+        int redRow = -1;
+        for (int r = 0; r < cut->rowCount(); ++r) {
+            if (cut->item(r, 6)->text() == u"RED/WHT"_s)
+                redRow = r;
+        }
+        QVERIFY(redRow >= 0);
+        QCOMPARE(cut->item(redRow, 6)->data(kWireBaseColorRole).toString(), u"RED"_s);
+        QCOMPARE(cut->item(redRow, 6)->data(kWireStripeColorRole).toString(), u"WHT"_s);
+        QVERIFY(delegate->swatchesShown());
+        QVERIFY(!cut->item(redRow, 3)->data(Qt::BackgroundRole).isValid());
+        QStyleOptionViewItem option;
+        option.initFrom(cut);
+        const QModelIndex redColor = cut->model()->index(redRow, 6);
+        const int withSwatch = delegate->sizeHint(option, redColor).width();
+
+        // Tinted rows: every cell of the row in the wire's tint, text readable on it.
+        preferences::setWireColorDisplay(preferences::WireColorDisplay::TintedRows);
+        view.applyPreferences();
+        const QColor tint = wireRowTint(wireColor(u"RED"_s), view.palette().color(QPalette::Base));
+        for (int column = 0; column < cut->columnCount(); ++column) {
+            QCOMPARE(cut->item(redRow, column)->background().color(), tint);
+            QCOMPARE(cut->item(redRow, column)->foreground().color(), readableTextOn(tint));
+        }
+        QCOMPARE(wires->item(0, 2)->data(Qt::BackgroundRole).isValid(), true);
+        // A cut wire drops its tint and fades.
+        cut->item(redRow, 0)->setCheckState(Qt::Checked);
+        QVERIFY(!cut->item(redRow, 3)->data(Qt::BackgroundRole).isValid());
+        QCOMPARE(cut->item(redRow, 3)->foreground().color(), view.palette().color(QPalette::Disabled, QPalette::Text));
+        cut->item(redRow, 0)->setCheckState(Qt::Unchecked);
+        QCOMPARE(cut->item(redRow, 3)->background().color(), tint);
+
+        // Text only: no swatch (narrower cell), no tint.
+        preferences::setWireColorDisplay(preferences::WireColorDisplay::Off);
+        view.applyPreferences();
+        QVERIFY(!delegate->swatchesShown());
+        QVERIFY(!cut->item(redRow, 3)->data(Qt::BackgroundRole).isValid());
+        QVERIFY(delegate->sizeHint(option, redColor).width() < withSwatch);
+        preferences::setWireColorDisplay(preferences::WireColorDisplay::Swatch);
+    }
+
     void screenshot()
     {
         const QString out = qEnvironmentVariable("TBH_SCREENSHOT_DIR");
@@ -229,6 +304,15 @@ private slots:
         tabs->setCurrentIndex(1);
         QTest::qWait(20);
         view.grab().save(out + u"/bom-cut-list.png"_s);
+        QCoreApplication::setOrganizationName(u"tbh-tests"_s);
+        preferences::setWireColorDisplay(preferences::WireColorDisplay::TintedRows);
+        view.applyPreferences();
+        QTest::qWait(20);
+        view.grab().save(out + u"/bom-cut-list-tinted.png"_s);
+        tabs->setCurrentIndex(0);
+        QTest::qWait(20);
+        view.grab().save(out + u"/bom-wire-tinted.png"_s);
+        preferences::setWireColorDisplay(preferences::WireColorDisplay::Swatch);
     }
 };
 

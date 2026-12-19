@@ -25,6 +25,7 @@ PreferencesDialog::PreferencesDialog(QWidget *parent)
     , m_suggestionDefaults(new QLineEdit(this))
     , m_alwaysShowPanels(new QCheckBox(tr("Always show the Project, Properties and Problems &panels at startup"), this))
     , m_checkParts(new QCheckBox(tr("&Check terminals, seals and plugs against the parts library"), this))
+    , m_wireColorDisplay(new QComboBox(this))
 {
     setWindowTitle(tr("Preferences"));
     fillUnitsCombo(m_defaultUnits);
@@ -68,6 +69,14 @@ PreferencesDialog::PreferencesDialog(QWidget *parent)
                                 "insulation, or a part is not listed for its housing. Parts that are not "
                                 "in the library are never checked."));
     form->addRow(m_checkParts);
+    m_wireColorDisplay->addItem(tr("Color swatch"), int(preferences::WireColorDisplay::Swatch));
+    m_wireColorDisplay->addItem(tr("Color swatch and tinted rows"), int(preferences::WireColorDisplay::TintedRows));
+    m_wireColorDisplay->addItem(tr("Text only"), int(preferences::WireColorDisplay::Off));
+    m_wireColorDisplay->setCurrentIndex(m_wireColorDisplay->findData(int(preferences::wireColorDisplay())));
+    m_wireColorDisplay->setToolTip(tr("How wire colors show in the BOM wire and cut list tables. Tinted rows "
+                                      "are easy to tell apart from across the bench."));
+    m_wireColorDisplay->setObjectName(QStringLiteral("wireColorDisplay"));
+    form->addRow(tr("BOM wire &colors:"), m_wireColorDisplay);
     auto *hint = new QLabel(tr("Each harness file keeps its own units; change them in the "
                                "harness properties."),
                             this);
@@ -94,6 +103,7 @@ void PreferencesDialog::accept()
     preferences::setCircuitSuggestions(m_circuitSuggestions->isChecked());
     preferences::setAlwaysShowPanels(m_alwaysShowPanels->isChecked());
     preferences::setCheckParts(m_checkParts->isChecked());
+    preferences::setWireColorDisplay(preferences::WireColorDisplay(m_wireColorDisplay->currentData().toInt()));
     QStringList defaults;
     for (const QString &text : m_suggestionDefaults->text().split(u','))
         if (!text.trimmed().isEmpty())

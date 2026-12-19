@@ -4,6 +4,7 @@
 #include "Document.h"
 #include "bom/BomCsv.h"
 #include "bom/BuildSheets.h"
+#include "bom/WireColorDelegate.h"
 #include "commands/EntityCommands.h"
 #include "ui/Format.h"
 #include "ui/WireColors.h"
@@ -127,7 +128,12 @@ BomView::BomView(Document *document, QWidget *parent)
     , m_sleeving(makeTable({tr("Type"), tr("Size"), tr("Pieces"), tr("Length"), tr("With waste")}, this))
     , m_parts(makeTable({tr("Category"), tr("Part number"), tr("Description"), tr("Qty"), tr("Used at")}, this))
     , m_extras(makeTable({tr("Part number"), tr("Description"), tr("Qty"), tr("Unit"), tr("Notes")}, this))
+    , m_colorDelegate(new WireColorDelegate(this))
+    , m_colorDisplay(preferences::wireColorDisplay())
 {
+    m_colorDelegate->setSwatchesShown(m_colorDisplay != preferences::WireColorDisplay::Off);
+    m_wires->setItemDelegateForColumn(0, m_colorDelegate);
+    m_cutList->setItemDelegateForColumn(CutColor, m_colorDelegate);
     m_wires->setAccessibleName(tr("Wire totals"));
     m_cutList->setAccessibleName(tr("Cut list"));
     m_cables->setAccessibleName(tr("Cable totals"));
@@ -252,9 +258,8 @@ void BomView::refresh()
     for (int r = 0; r < int(m_bom.wires.size()); ++r) {
         const bom::WireLine &w = m_bom.wires[size_t(r)];
         auto *color = cell(colorText(w.baseColor, w.stripeColor));
-        const QColor swatch = wireColor(w.baseColor);
-        if (swatch.isValid())
-            color->setData(Qt::DecorationRole, swatch);
+        color->setData(kWireBaseColorRole, w.baseColor);
+        color->setData(kWireStripeColorRole, w.stripeColor);
         m_wires->setItem(r, 0, color);
         m_wires->setItem(r, 1, cell(gaugeText(w.gauge)));
         m_wires->setItem(r, 2, cell(w.wireTypeName.isEmpty() ? w.wireTypeId : w.wireTypeName));
@@ -267,6 +272,7 @@ void BomView::refresh()
         if (w.piecesWithoutLength)
             flag(color, note->text());
         m_wires->setItem(r, 6, note);
+        colorRow(m_wires, r, 0, false);
     }
 
     // In cutting order, so # is the order the printed cut list uses.
@@ -287,7 +293,10 @@ void BomView::refresh()
         m_cutList->setItem(r, CutWire, cell(c.name));
         m_cutList->setItem(r, CutEndA, cell(c.endA));
         m_cutList->setItem(r, CutEndB, cell(c.endB));
-        m_cutList->setItem(r, CutColor, cell(colorText(c.baseColor, c.stripeColor)));
+        auto *color = cell(colorText(c.baseColor, c.stripeColor));
+        color->setData(kWireBaseColorRole, c.baseColor);
+        color->setData(kWireStripeColorRole, c.stripeColor);
+        m_cutList->setItem(r, CutColor, color);
         m_cutList->setItem(r, CutGauge, cell(gaugeText(c.gauge)));
         m_cutList->setItem(r, CutType, cell(c.wireTypeName));
         m_cutList->setItem(r, CutCable, cell(bom::cutLineCableText(c)));
@@ -389,7 +398,6 @@ void BomView::applyCutMarks()
     const HarnessModel *model = m_document->model();
     const Units units = model->harness().info.units;
     const QIcon warning = style()->standardIcon(QStyle::SP_MessageBoxWarning);
-    const QColor faded = palette().color(QPalette::Disabled, QPalette::Text);
     int cut = 0;
     int changed = 0;
     m_filling = true;
@@ -417,13 +425,8 @@ void BomView::applyCutMarks()
         }
         if (mark)
             ++cut;
-        for (int column = 0; column < m_cutList->columnCount(); ++column) {
-            QTableWidgetItem *item = m_cutList->item(r, column);
-            if (mark && !lengthChanged)
-                item->setForeground(faded);
-            else
-                item->setData(Qt::ForegroundRole, QVariant());
-        }
+        // Wires done fade out, so what is left to cut stands out.
+        colorRow(m_cutList, r, CutColor, mark && !lengthChanged);
     }
     m_cutList->setSortingEnabled(true);
     m_filling = false;
@@ -433,6 +436,35 @@ void BomView::applyCutMarks()
     if (changed)
         text += u' ' + tr("%n cut wire(s) changed length since they were cut (marked with a warning).", nullptr, changed);
     m_cutSummary->setText(text);
+}
+
+void BomView::colorRow(QTableWidget *table, int row, int colorColumn, bool faded)
+{
+    const QColor wire = wireColor(table->item(row, colorColumn)->data(kWireBaseColorRole).toString());
+    const bool tint = !faded && wire.isValid() && m_colorDisplay == preferences::WireColorDisplay::TintedRows;
+    const QColor background = tint ? wireRowTint(wire, palette().color(QPalette::Base)) : QColor();
+    for (int column = 0; column < table->columnCount(); ++column) {
+        QTableWidgetItem *item = table->item(row, column);
+        if (!item)
+            continue;
+        if (tint) {
+            item->setBackground(background);
+            item->setForeground(readableTextOn(background));
+        } else {
+            item->setData(Qt::BackgroundRole, QVariant());
+            if (faded)
+                item->setForeground(palette().color(QPalette::Disabled, QPalette::Text));
+            else
+                item->setData(Qt::ForegroundRole, QVariant());
+        }
+    }
+}
+
+void BomView::applyPreferences()
+{
+    m_colorDisplay = preferences::wireColorDisplay();
+    m_colorDelegate->setSwatchesShown(m_colorDisplay != preferences::WireColorDisplay::Off);
+    refresh();
 }
 
 void BomView::setWireCut(int row, bool cut)

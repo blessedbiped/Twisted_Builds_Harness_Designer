@@ -16,6 +16,7 @@ constexpr auto kCircuitSuggestionsKey = "preferences/circuitSuggestions";
 constexpr auto kCircuitSuggestionDefaultsKey = "preferences/circuitSuggestionDefaults";
 constexpr auto kAlwaysShowPanelsKey = "preferences/alwaysShowPanels";
 constexpr auto kCheckPartsKey = "preferences/checkParts";
+constexpr auto kWireColorDisplayKey = "preferences/wireColorDisplay";
 
 class Tr
 {
@@ -60,6 +61,24 @@ void setPanInput(PanInput input)
 {
     const char *value = input == PanInput::RightDrag ? "right" : input == PanInput::SpaceDrag ? "space" : "middle";
     QSettings().setValue(kPanInputKey, QString::fromLatin1(value));
+}
+
+WireColorDisplay wireColorDisplay()
+{
+    const QString value = QSettings().value(kWireColorDisplayKey).toString();
+    if (value == QLatin1String("off"))
+        return WireColorDisplay::Off;
+    if (value == QLatin1String("rows"))
+        return WireColorDisplay::TintedRows;
+    return WireColorDisplay::Swatch;
+}
+
+void setWireColorDisplay(WireColorDisplay display)
+{
+    const char *value = display == WireColorDisplay::Off          ? "off"
+                        : display == WireColorDisplay::TintedRows ? "rows"
+                                                                  : "swatch";
+    QSettings().setValue(kWireColorDisplayKey, QString::fromLatin1(value));
 }
 
 bool wheelPans()

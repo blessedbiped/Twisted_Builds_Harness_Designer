@@ -41,6 +41,13 @@ void setAlwaysShowPanels(bool on);
 bool checkParts();
 void setCheckParts(bool on);
 
+// How wire colors show in the BOM Wire and Cut List tables: not at all (text only), a
+// swatch of the base color with its stripe beside the color text, or the swatch plus each
+// row tinted with the base color. Default: swatch.
+enum class WireColorDisplay { Off, Swatch, TintedRows };
+WireColorDisplay wireColorDisplay();
+void setWireColorDisplay(WireColorDisplay display);
+
 // The quick choices offered first. Default: 12V+, 5V+, GND, Sensor GND, Unused.
 QStringList circuitSuggestionDefaults();
 void setCircuitSuggestionDefaults(const QStringList &texts);

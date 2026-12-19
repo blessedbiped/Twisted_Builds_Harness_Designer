@@ -446,6 +446,7 @@ void MainWindow::createMenus()
                                                if (PreferencesDialog(this).exec() == QDialog::Accepted) {
                                                    m_autosave->setIntervalMinutes(preferences::autosaveMinutes());
                                                    m_document->partWarnings()->refresh();
+                                                   m_bom->applyPreferences();
                                                }
                                            });
     preferences->setMenuRole(QAction::PreferencesRole);

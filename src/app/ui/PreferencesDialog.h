@@ -29,6 +29,7 @@ private:
     QLineEdit *m_suggestionDefaults;
     QCheckBox *m_alwaysShowPanels;
     QCheckBox *m_checkParts;
+    QComboBox *m_wireColorDisplay;
 };
 
 } // namespace tbh::app
