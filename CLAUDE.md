@@ -94,7 +94,7 @@ run the `screenshots`/`screenshot` test functions in `tests/app`.
   as one loose twisted bundle along the whole route past straight leads, kept off other wires'
   lines (`CableItem`, `WireItem::setLeadsOnly`, plan 5g item f) and along layout bundles (`WireStripe::twist`),
   helix math in `ui/Twist.*`. Last feature for v0.1.1.
-- **v0.1.2** (branch `v0.1.2-features`, not merged yet): a left-click in blank canvas clears the
+- **v0.1.2 merged to `main` and tagged** (built on branch `v0.1.2-features`; release notes in `CHANGELOG.md`): a left-click in blank canvas clears the
   whole shared selection (`CanvasView::isBlankAt`/`clearSharedSelection`), right-click in blank
   canvas > Add Note at that point (`addNoteAt`, opened after the menu closes so the editor keeps
   focus), panels/toolbars saved with `QMainWindow::saveState` on close (`view/windowState`) and

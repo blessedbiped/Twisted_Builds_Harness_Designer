@@ -11,46 +11,30 @@ lengths, bundle diameters and a bill of materials.
 **Privacy:** this application makes no network connections. No cloud, no accounts, no telemetry,
 no update checks. Your designs never leave your computer.
 
-Status: v0.1.2 in development (v0.1.1 released). See [docs/PROJECT_PLAN.md](docs/PROJECT_PLAN.md) for
-scope and roadmap.
+Status: v0.1.2 released. See [docs/PROJECT_PLAN.md](docs/PROJECT_PLAN.md) for scope and
+roadmap, and [CHANGELOG.md](CHANGELOG.md) for what changed in each version.
 
 ## What's new in 0.1.2
 
-- **Click empty space to deselect** everything, in the schematic and the layout.
-- **Right-click empty space > Add Note** puts a note where you clicked.
-- **Part fit warnings where you work:** a terminal or seal from the parts library that does
-  not suit its wire (wire too big for a DTM pin, thin TXL or Tefzel in a seal made for
-  thicker insulation) turns its pin table cell red, and a red ! marks the pin on the
-  schematic (hover for the reason). *Edit > Preferences > Check terminals, seals and plugs
-  against the parts library* turns the checks off.
-- **More parts in the library:** Aptiv Weather Pack, Metri-Pack 150 and 280, TE Superseal
-  1.5 and Molex MX150 housings, terminals, seals and plugs, M22759/16, /18 and /32 (Tefzel)
-  wire, Deutsch DT/DTM/DTP housings with a shrink boot adapter (E007/E008/EE01) and boots
-  for them. Like all seed data they are approximate: check the manufacturer's drawing. Existing
-  libraries get them once; parts you deleted are not added back.
-- **Pins on one side:** right-click a connector > **Schematic Pins** to draw its pin leads
-  on the left or right side only (every wire then leaves from that side), or to list its pins
-  in reverse order (last pin at the top). The default stays leads on both sides.
-- **Wires go around connectors** on the schematic instead of through them, side by side
-  in their own lanes; a dashed red line marks a wire with no clear way past. Right-click a
-  wire > **Wire Style** for rounded square corners (the default), 45-degree corners or
-  straight wires.
-- **Boot library:** a *Boots* tab in *Edit > Parts Library* for straight, angled and
-  breakout heat shrink boots with their openings' expanded and recovered diameters (also
-  from the parts CSV). Pick a boot in a connector's Properties: it is counted in the BOM,
-  printed on the pinout, and checked against the connector's housing and the bundle of its
-  wires.
-- **Extra sleeving layers:** a segment's Properties take more sleeving over its own
-  (heat shrink over braid, a short chafe sleeve at one end), each over the whole segment or
-  a length from either end, with a fit check and an optional hand-entered cut length and
-  reason. Counted in the BOM. Files with layers use schema 5 (older versions do not open
-  them).
-- **Unplaced connectors are flagged:** the Problems panel lists each connector that is not
-  in the layout yet (its wires have no length until it is); double-click the entry to go
-  there. A **middle double-click** fits the drawing to the window.
-- **Panels remember how you left them:** the Project, Properties and Problems panels open
-  as they were when the application last closed. *Edit > Preferences > Always show the
-  Project, Properties and Problems panels at startup* brings them all back on every start.
+- **At the bench:** tick wires off on the cut list as you cut them, wire color swatches (or
+  tinted rows) in the BOM, a BOM text size drop-down, and the cut list on its own as a PDF or
+  straight to a printer.
+- **A second screen:** *Window > Schematic / Layout / BOM in Its Own Window* puts a page in a
+  window of its own, e.g. the cut list full screen on a TV over the bench.
+- **Arrange table columns:** drag column headers to reorder them, right-click to hide, show
+  or reset; every table remembers its layout, and the printed cut list follows yours.
+- **Whole circuits highlighted:** selecting a wire, pin, splice or connector lights the
+  whole circuit through every splice.
+- **Splice positions** in the layout (*3 inches from J1*), **one sleeve over several
+  segments** (one BOM piece through splices and bends), **non-expanding braid** and **extra
+  sleeving layers**.
+- **Large connectors on several sheets** (chosen pins per sheet), **mixed contact sizes**,
+  pins on one side, wires routed around connector boxes, twisted pairs through splices.
+- **Parts library:** fit warnings in the pin table and on the schematic, a boot library, and
+  more seed parts (Weather Pack, Metri-Pack, Superseal, MX150, Tefzel wire, Deutsch boots).
+
+Full list: [CHANGELOG.md](CHANGELOG.md). Files saved by 0.1.2 cannot be opened by 0.1.1 or
+0.1.0; older files open and upgrade automatically.
 
 ## What's new in 0.1.1
 
@@ -167,11 +151,13 @@ diameter, or a part is not listed for the housing.
 The **BOM** tab is generated live from the design:
 
 - **Wire**: grouped by color, stripe, gauge and wire type, with total length and the waste
-  factor from the harness settings. **Cut List**: one row per wire with its circuit ID, cable
-  and cut length (double-click to find the wire).
+  factor from the harness settings. **Cut List**: one row per wire in cutting order with its
+  circuit ID, color, cable and cut length (double-click to find the wire); tick **Cut** as you
+  cut each wire. *Print...* / *Export PDF...* print the cut list alone.
 - **Cables**: bought cables by part number and length, and shield braid for built shielded
   cables.
-- **Sleeving**: total length per type and size, with waste (label cover sleeves included).
+- **Sleeving**: total length and pieces per type and size, with waste (label cover sleeves
+  included; segments with the same sleeving joined at a splice or bend are one piece).
 - **Parts**: connectors, backshells, terminals (one per wired pin, plus eyelets and ring
   terminals), seals, cavity plugs (the pin table's Plug P/N column), splices, labels and
   zip ties / strain relief, counted from the part numbers you enter.
