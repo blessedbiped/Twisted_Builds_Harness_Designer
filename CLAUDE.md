@@ -139,6 +139,22 @@ run the `screenshots`/`screenshot` test functions in `tests/app`.
   cavity's size (`pinPartChoices(..., cavitySize)`; the whole library only when the housing
   lists none), and a part of another size is a part problem (`calc::addPartProblems`).
   Seed library parts carry no contact sizes yet (add only from verified datasheets).
+  Bench features (tester request, plan `docs/V0.1.2_PLAN.md`), all 5 steps done: cut marks on
+  the BOM Cut List (check box column, opens in cutting order with a `#` column,
+  `Harness::cutMarks` in `progress.json` with no schema bump, set via
+  `HarnessModel::setCutMark/clearCutMarks`, not undoable, `Document::m_cutMarksChanged` feeds
+  `isModified()`; a ticked wire whose cut length changed is flagged); wire color swatches /
+  tinted rows (`bom/WireColorDelegate`, `ui/WireColors` `paintWireSwatch/wireRowTint/
+  readableTextOn`, Preferences > BOM wire colors); BOM text size drop-down (`ui/TextSizeCombo`,
+  prefs `bomTextSize` / `bomWindowTextSize`, Ctrl+wheel and View zoom step through the list,
+  `bom/CheckBoxDelegate` scales the Cut box and ticks on a click anywhere in the cell); cut
+  list PDF/print and Print Build Package, Ctrl+P (`paintSheets` on any `QPagedPaintDevice`,
+  sheets in 1/1200 in with pixel-sized fonts, Qt PrintSupport, `cups-libs` in the AppImage
+  build); Schematic/Layout/BOM in their own windows on any screen (`ui/PageWindow`,
+  `MainWindow::setPageInOwnWindow/returnPage`, Window menu with screens, Full Screen and Back,
+  F11 per window, editor toolbars move along, split view off while an editor is out, restored
+  from QSettings `pageWindows/*` when the screen is still connected). Not verified on real
+  multiple monitors, a real printer, or macOS.
 - Still open (not in any finished milestone): UI for manual wire route overrides (`routeSegmentIds`), keyboard-only wire/segment drawing,
   translations for languages other than English.
 - User preferences: inches by default (mm/cm optional, set in Edit > Preferences); work on a
