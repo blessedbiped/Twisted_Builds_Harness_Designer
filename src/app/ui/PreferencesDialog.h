@@ -30,6 +30,8 @@ private:
     QCheckBox *m_alwaysShowPanels;
     QCheckBox *m_checkParts;
     QComboBox *m_wireColorDisplay;
+    QSpinBox *m_bomTextSize;
+    QSpinBox *m_bomWindowTextSize;
 };
 
 } // namespace tbh::app

@@ -5,6 +5,8 @@
 #include <QSet>
 #include <QSettings>
 
+#include <algorithm>
+
 namespace tbh::app::preferences {
 
 namespace {
@@ -17,6 +19,22 @@ constexpr auto kCircuitSuggestionDefaultsKey = "preferences/circuitSuggestionDef
 constexpr auto kAlwaysShowPanelsKey = "preferences/alwaysShowPanels";
 constexpr auto kCheckPartsKey = "preferences/checkParts";
 constexpr auto kWireColorDisplayKey = "preferences/wireColorDisplay";
+constexpr auto kBomTextSizeKey = "preferences/bomTextSize";
+constexpr auto kBomWindowTextSizeKey = "preferences/bomWindowTextSize";
+
+int textSize(const char *key)
+{
+    bool ok = false;
+    const int points = QSettings().value(key, 0).toInt(&ok);
+    if (!ok || points <= 0)
+        return 0;
+    return std::clamp(points, kMinBomTextSize, kMaxBomTextSize);
+}
+
+void setTextSize(const char *key, int points)
+{
+    QSettings().setValue(key, points <= 0 ? 0 : std::clamp(points, kMinBomTextSize, kMaxBomTextSize));
+}
 
 class Tr
 {
@@ -79,6 +97,26 @@ void setWireColorDisplay(WireColorDisplay display)
                         : display == WireColorDisplay::TintedRows ? "rows"
                                                                   : "swatch";
     QSettings().setValue(kWireColorDisplayKey, QString::fromLatin1(value));
+}
+
+int bomTextSize()
+{
+    return textSize(kBomTextSizeKey);
+}
+
+void setBomTextSize(int points)
+{
+    setTextSize(kBomTextSizeKey, points);
+}
+
+int bomWindowTextSize()
+{
+    return textSize(kBomWindowTextSizeKey);
+}
+
+void setBomWindowTextSize(int points)
+{
+    setTextSize(kBomWindowTextSizeKey, points);
 }
 
 bool wheelPans()

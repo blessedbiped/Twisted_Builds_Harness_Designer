@@ -11,6 +11,7 @@ class QTableWidget;
 
 namespace tbh::app {
 
+class CheckBoxDelegate;
 class Document;
 class WireColorDelegate;
 
@@ -30,8 +31,24 @@ public:
     bool writeCsv(const QString &path, bool perSection, const QString &baseName, QString *error) const;
     // Unticks every wire on the cut list; `confirm` asks first.
     void clearCutMarks(bool confirm = true);
-    // Re-reads the preferences the tables use (wire color display).
+    // Re-reads the preferences the tables use (wire color display, text size).
     void applyPreferences();
+
+    // Which text size preference this view uses: the main window's BOM, or a BOM in a window
+    // of its own. Default: main window.
+    enum class TextSizeSetting { MainWindow, OwnWindow };
+    TextSizeSetting textSizeSetting() const { return m_textSizeSetting; }
+    void setTextSizeSetting(TextSizeSetting setting);
+    // Point size the tables are drawn at now.
+    int textPointSize() const;
+    // Larger (steps > 0) or smaller by one point per step, kept in range and saved to the
+    // preference. Ctrl+wheel over a table, and View > Zoom In / Out while the BOM is shown.
+    void zoomText(int steps);
+    // Back to the application's font size (View > Zoom to Fit while the BOM is shown).
+    void resetTextSize();
+
+protected:
+    bool eventFilter(QObject *watched, QEvent *event) override;
 
 signals:
     void wireActivated(const QString &wireId);
@@ -45,6 +62,9 @@ private:
     void setWireCut(int row, bool cut);
     // Row `row` of `table` in the wire's color (tinted rows) or plain, per the preference.
     void colorRow(QTableWidget *table, int row, int colorColumn, bool faded);
+    // Fonts, row heights and column widths for the current text size.
+    void applyTextSize();
+    std::vector<QTableWidget *> tables() const;
     void commitExtra(int row);
     void addExtra();
     void removeExtra();
@@ -62,7 +82,10 @@ private:
     QTableWidget *m_parts;
     QTableWidget *m_extras;
     WireColorDelegate *m_colorDelegate;
+    CheckBoxDelegate *m_checkDelegate;
     preferences::WireColorDisplay m_colorDisplay;
+    TextSizeSetting m_textSizeSetting = TextSizeSetting::MainWindow;
+    int m_wheelRemainder = 0; // angle delta not yet turned into a step (touchpads)
 };
 
 } // namespace tbh::app

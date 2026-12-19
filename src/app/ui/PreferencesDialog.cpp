@@ -26,6 +26,8 @@ PreferencesDialog::PreferencesDialog(QWidget *parent)
     , m_alwaysShowPanels(new QCheckBox(tr("Always show the Project, Properties and Problems &panels at startup"), this))
     , m_checkParts(new QCheckBox(tr("&Check terminals, seals and plugs against the parts library"), this))
     , m_wireColorDisplay(new QComboBox(this))
+    , m_bomTextSize(new QSpinBox(this))
+    , m_bomWindowTextSize(new QSpinBox(this))
 {
     setWindowTitle(tr("Preferences"));
     fillUnitsCombo(m_defaultUnits);
@@ -77,6 +79,24 @@ PreferencesDialog::PreferencesDialog(QWidget *parent)
                                       "are easy to tell apart from across the bench."));
     m_wireColorDisplay->setObjectName(QStringLiteral("wireColorDisplay"));
     form->addRow(tr("BOM wire &colors:"), m_wireColorDisplay);
+    // 0 shows "Default": the application's font size. Below the minimum is not offered.
+    for (QSpinBox *size : {m_bomTextSize, m_bomWindowTextSize}) {
+        size->setRange(preferences::kMinBomTextSize - 1, preferences::kMaxBomTextSize);
+        size->setSuffix(tr(" pt"));
+        size->setSpecialValueText(tr("Default"));
+    }
+    m_bomTextSize->setObjectName(QStringLiteral("bomTextSize"));
+    m_bomWindowTextSize->setObjectName(QStringLiteral("bomWindowTextSize"));
+    const int mainSize = preferences::bomTextSize();
+    const int windowSize = preferences::bomWindowTextSize();
+    m_bomTextSize->setValue(mainSize > 0 ? mainSize : m_bomTextSize->minimum());
+    m_bomWindowTextSize->setValue(windowSize > 0 ? windowSize : m_bomWindowTextSize->minimum());
+    m_bomTextSize->setToolTip(tr("Text size of the BOM tables. Ctrl+wheel over a table, or Ctrl+= and Ctrl+-, "
+                                 "changes it too; Ctrl+0 goes back to the default."));
+    m_bomWindowTextSize->setToolTip(tr("Text size of the BOM when it is in a window of its own, for example on "
+                                       "a second screen across the bench."));
+    form->addRow(tr("BOM &text size:"), m_bomTextSize);
+    form->addRow(tr("BOM text size in its own &window:"), m_bomWindowTextSize);
     auto *hint = new QLabel(tr("Each harness file keeps its own units; change them in the "
                                "harness properties."),
                             this);
@@ -104,6 +124,10 @@ void PreferencesDialog::accept()
     preferences::setAlwaysShowPanels(m_alwaysShowPanels->isChecked());
     preferences::setCheckParts(m_checkParts->isChecked());
     preferences::setWireColorDisplay(preferences::WireColorDisplay(m_wireColorDisplay->currentData().toInt()));
+    // The special "Default" value (minimum) saves as 0.
+    auto textSize = [](const QSpinBox *box) { return box->value() == box->minimum() ? 0 : box->value(); };
+    preferences::setBomTextSize(textSize(m_bomTextSize));
+    preferences::setBomWindowTextSize(textSize(m_bomWindowTextSize));
     QStringList defaults;
     for (const QString &text : m_suggestionDefaults->text().split(u','))
         if (!text.trimmed().isEmpty())

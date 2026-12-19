@@ -5,6 +5,7 @@ add_library(tbh_app_lib STATIC
     Document.h Document.cpp
     bom/BomView.h bom/BomView.cpp
     bom/WireColorDelegate.h bom/WireColorDelegate.cpp
+    bom/CheckBoxDelegate.h bom/CheckBoxDelegate.cpp
     Highlighter.h Highlighter.cpp
     LibraryStore.h LibraryStore.cpp
     Preferences.h Preferences.cpp

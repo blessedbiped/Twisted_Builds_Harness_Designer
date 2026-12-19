@@ -548,10 +548,27 @@ void MainWindow::createMenus()
     });
 
     m_viewMenu = menuBar()->addMenu(tr("&View"));
-    m_viewMenu->addAction(tr("Zoom &In"), QKeySequence::ZoomIn, this, [this] { currentCanvas()->zoomIn(); });
-    m_viewMenu->addAction(tr("Zoom &Out"), QKeySequence::ZoomOut, this, [this] { currentCanvas()->zoomOut(); });
-    QAction *fit = m_viewMenu->addAction(tr("Zoom to &Fit"), QKeySequence(Qt::CTRL | Qt::Key_0), this,
-                                         [this] { currentCanvas()->zoomToFit(); });
+    // While the BOM is shown these size its text instead.
+    QAction *zoomIn = m_viewMenu->addAction(tr("Zoom &In"), this, [this] {
+        if (m_tabs->currentWidget() == m_bom)
+            m_bom->zoomText(1);
+        else
+            currentCanvas()->zoomIn();
+    });
+    // Ctrl+= too: Ctrl++ needs Shift on most keyboards.
+    zoomIn->setShortcuts({QKeySequence(QKeySequence::ZoomIn), QKeySequence(Qt::CTRL | Qt::Key_Equal)});
+    m_viewMenu->addAction(tr("Zoom &Out"), QKeySequence::ZoomOut, this, [this] {
+        if (m_tabs->currentWidget() == m_bom)
+            m_bom->zoomText(-1);
+        else
+            currentCanvas()->zoomOut();
+    });
+    QAction *fit = m_viewMenu->addAction(tr("Zoom to &Fit"), QKeySequence(Qt::CTRL | Qt::Key_0), this, [this] {
+        if (m_tabs->currentWidget() == m_bom)
+            m_bom->resetTextSize();
+        else
+            currentCanvas()->zoomToFit();
+    });
     QAction *snap = m_viewMenu->addAction(tr("&Snap to Grid"));
     snap->setCheckable(true);
     snap->setChecked(true);

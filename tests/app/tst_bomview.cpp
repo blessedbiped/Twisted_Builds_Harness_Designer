@@ -1,9 +1,13 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "../core/SampleHarness.h"
+#include "Autosave.h"
 #include "Document.h"
 #include "Translations.h"
 #include "bom/BomView.h"
+#include "bom/CheckBoxDelegate.h"
 #include "bom/WireColorDelegate.h"
+#include "ui/MainWindow.h"
+#include "ui/theme/Theme.h"
 #include "ui/WireColors.h"
 #include "ui/Format.h"
 #include "commands/EntityCommands.h"
@@ -12,7 +16,13 @@
 #include <QFile>
 #include <QLabel>
 #include <QPushButton>
+#include <QAction>
+#include <QApplication>
+#include <QHeaderView>
+#include <QMenuBar>
+#include <QSettings>
 #include <QStandardPaths>
+#include <QWheelEvent>
 #include <QStyleOptionViewItem>
 #include <QTabWidget>
 #include <QTableWidget>
@@ -47,6 +57,15 @@ class TestBomView : public QObject
     Q_OBJECT
 
 private slots:
+    void initTestCase()
+    {
+        QStandardPaths::setTestModeEnabled(true);
+        QCoreApplication::setOrganizationName(u"tbh-tests"_s);
+        QCoreApplication::setApplicationName(u"tst_bomview"_s);
+        QSettings().clear();
+        QDir(Autosave::recoveryDirectory()).removeRecursively();
+    }
+
     void tablesFollowTheModel()
     {
         Document document;
@@ -280,6 +299,151 @@ private slots:
         preferences::setWireColorDisplay(preferences::WireColorDisplay::Swatch);
     }
 
+    void textSizeIsSavedPerWindow()
+    {
+        QSettings().clear();
+        Document document;
+        document.model()->setUserLibrary(bomLibrary());
+        document.model()->reset(bomSample());
+        BomView view(&document);
+        auto *cut = view.findChild<QTableWidget *>(u"cutListTable"_s);
+        auto *extras = view.findChild<QTableWidget *>(u"extrasTable"_s);
+        const int appSize = QApplication::font().pointSize();
+        QVERIFY(appSize > 0);
+        QCOMPARE(view.textPointSize(), appSize);
+        QCOMPARE(preferences::bomTextSize(), 0);
+
+        // Three points larger: every table, its header and row height, and the saved value.
+        view.zoomText(3);
+        QCOMPARE(view.textPointSize(), appSize + 3);
+        QCOMPARE(preferences::bomTextSize(), appSize + 3);
+        QFont expected = QApplication::font();
+        expected.setPointSize(appSize + 3);
+        for (QTableWidget *table : view.findChildren<QTableWidget *>()) {
+            QCOMPARE(table->font().pointSize(), appSize + 3);
+            QCOMPARE(table->horizontalHeader()->font().pointSize(), appSize + 3);
+            QCOMPARE(table->verticalHeader()->defaultSectionSize(), QFontMetrics(expected).height() + 8);
+        }
+        QCOMPARE(extras->font().pointSize(), appSize + 3);
+        QCOMPARE(view.findChild<QLabel *>(u"cutSummary"_s)->font().pointSize(), appSize + 3);
+
+        // Kept in range.
+        view.zoomText(100);
+        QCOMPARE(view.textPointSize(), preferences::kMaxBomTextSize);
+        view.zoomText(-100);
+        QCOMPARE(view.textPointSize(), preferences::kMinBomTextSize);
+
+        // A BOM in its own window has its own size; the main window's stays.
+        view.zoomText(10 - preferences::kMinBomTextSize); // 10 pt in the main window
+        view.setTextSizeSetting(BomView::TextSizeSetting::OwnWindow);
+        QCOMPARE(view.textPointSize(), appSize);
+        view.zoomText(8);
+        QCOMPARE(preferences::bomWindowTextSize(), appSize + 8);
+        QCOMPARE(preferences::bomTextSize(), 10);
+        QCOMPARE(cut->font().pointSize(), appSize + 8);
+        view.setTextSizeSetting(BomView::TextSizeSetting::MainWindow);
+        QCOMPARE(cut->font().pointSize(), 10);
+
+        // Ctrl+wheel: a point per notch (120); smaller touchpad deltas add up; no Ctrl, no zoom.
+        auto wheel = [&](int delta, Qt::KeyboardModifiers modifiers) {
+            const QPointF at(20, 20);
+            QWheelEvent event(at, cut->viewport()->mapToGlobal(at), QPoint(), QPoint(0, delta), Qt::NoButton,
+                              modifiers, Qt::NoScrollPhase, false);
+            QApplication::sendEvent(cut->viewport(), &event);
+        };
+        wheel(120, Qt::ControlModifier);
+        QCOMPARE(view.textPointSize(), 11);
+        wheel(60, Qt::ControlModifier);
+        QCOMPARE(view.textPointSize(), 11);
+        wheel(60, Qt::ControlModifier);
+        QCOMPARE(view.textPointSize(), 12);
+        wheel(-240, Qt::ControlModifier);
+        QCOMPARE(view.textPointSize(), 10);
+        wheel(120, Qt::NoModifier);
+        QCOMPARE(view.textPointSize(), 10);
+
+        // A new view picks the saved size up; reset goes back to the application's size.
+        BomView again(&document);
+        QCOMPARE(again.findChild<QTableWidget *>(u"cutListTable"_s)->font().pointSize(), 10);
+        view.resetTextSize();
+        QCOMPARE(preferences::bomTextSize(), 0);
+        QCOMPARE(cut->font().pointSize(), appSize);
+    }
+
+    void cutBoxGrowsAndTheWholeCellTicks()
+    {
+        // 0.9 of the font height, at least 13 px: 30 -> 27, 10 -> 13 (9 is too small).
+        QCOMPARE(CheckBoxDelegate::boxSize(30), 27);
+        QCOMPARE(CheckBoxDelegate::boxSize(10), 13);
+
+        QSettings().clear();
+        Document document;
+        document.model()->setUserLibrary(bomLibrary());
+        document.model()->reset(bomSample());
+        BomView view(&document);
+        view.resize(1100, 500);
+        auto *tabs = view.findChild<QTabWidget *>();
+        tabs->setCurrentIndex(1);
+        view.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&view));
+        auto *cut = view.findChild<QTableWidget *>(u"cutListTable"_s);
+        QVERIFY(qobject_cast<CheckBoxDelegate *>(cut->itemDelegateForColumn(0)));
+        const QString wireId = cut->item(0, 0)->data(Qt::UserRole).toString();
+
+        // A click near the cell's edge, away from the box, ticks; another unticks.
+        const QRect cell = cut->visualItemRect(cut->item(0, 0));
+        const QPoint edge(cell.right() - 2, cell.center().y());
+        QTest::mouseClick(cut->viewport(), Qt::LeftButton, {}, edge);
+        QVERIFY(document.model()->cutMark(wireId));
+        QTest::mouseClick(cut->viewport(), Qt::LeftButton, {}, edge);
+        QVERIFY(!document.model()->cutMark(wireId));
+        // Clicking another column does not tick.
+        QTest::mouseClick(cut->viewport(), Qt::LeftButton, {}, cut->visualItemRect(cut->item(0, 3)).center());
+        QVERIFY(!document.model()->cutMark(wireId));
+        // Space on the current cell ticks.
+        cut->setCurrentCell(0, 0);
+        cut->setFocus();
+        QTest::keyClick(cut, Qt::Key_Space);
+        QVERIFY(document.model()->cutMark(wireId));
+    }
+
+    void viewZoomSizesBomTextWhileTheBomIsShown()
+    {
+        QSettings().clear();
+        QDir(Autosave::recoveryDirectory()).removeRecursively();
+        Theme theme;
+        MainWindow window(&theme);
+        auto *bom = window.findChild<BomView *>();
+        auto *tabs = window.findChild<QTabWidget *>();
+        QVERIFY(bom && tabs);
+        auto action = [&](const QString &text) {
+            for (QAction *a : window.findChildren<QAction *>()) {
+                if (a->text() == text)
+                    return a;
+            }
+            return static_cast<QAction *>(nullptr);
+        };
+        QAction *zoomIn = action(u"Zoom &In"_s);
+        QVERIFY(zoomIn);
+        QVERIFY(zoomIn->shortcuts().contains(QKeySequence(Qt::CTRL | Qt::Key_Equal)));
+        const int appSize = bom->textPointSize();
+
+        // On a canvas tab the BOM text is left alone.
+        tabs->setCurrentIndex(0);
+        zoomIn->trigger();
+        QCOMPARE(bom->textPointSize(), appSize);
+
+        tabs->setCurrentWidget(bom);
+        zoomIn->trigger();
+        zoomIn->trigger();
+        QCOMPARE(bom->textPointSize(), appSize + 2);
+        action(u"Zoom &Out"_s)->trigger();
+        QCOMPARE(bom->textPointSize(), appSize + 1);
+        action(u"Zoom to &Fit"_s)->trigger();
+        QCOMPARE(bom->textPointSize(), appSize);
+        QCOMPARE(preferences::bomTextSize(), 0);
+    }
+
     void screenshot()
     {
         const QString out = qEnvironmentVariable("TBH_SCREENSHOT_DIR");
@@ -312,6 +476,13 @@ private slots:
         tabs->setCurrentIndex(0);
         QTest::qWait(20);
         view.grab().save(out + u"/bom-wire-tinted.png"_s);
+        // Bench-distance text: 20 pt, cut list, tinted.
+        tabs->setCurrentIndex(1);
+        view.zoomText(20 - view.textPointSize());
+        view.resize(1600, 700);
+        QTest::qWait(20);
+        view.grab().save(out + u"/bom-cut-list-20pt.png"_s);
+        view.resetTextSize();
         preferences::setWireColorDisplay(preferences::WireColorDisplay::Swatch);
     }
 };

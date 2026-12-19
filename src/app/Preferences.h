@@ -48,6 +48,16 @@ enum class WireColorDisplay { Off, Swatch, TintedRows };
 WireColorDisplay wireColorDisplay();
 void setWireColorDisplay(WireColorDisplay display);
 
+// Text size of the BOM tables, in points; 0 = the application's font size. One size for the
+// BOM in the main window and one for a BOM in a window of its own (a second screen across
+// the bench). Kept within kMinBomTextSize..kMaxBomTextSize. Default: 0.
+inline constexpr int kMinBomTextSize = 6;
+inline constexpr int kMaxBomTextSize = 48;
+int bomTextSize();
+void setBomTextSize(int points);
+int bomWindowTextSize();
+void setBomWindowTextSize(int points);
+
 // The quick choices offered first. Default: 12V+, 5V+, GND, Sensor GND, Unused.
 QStringList circuitSuggestionDefaults();
 void setCircuitSuggestionDefaults(const QStringList &texts);

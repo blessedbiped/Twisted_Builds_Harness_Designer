@@ -4,12 +4,14 @@
 #include "Document.h"
 #include "bom/BomCsv.h"
 #include "bom/BuildSheets.h"
+#include "bom/CheckBoxDelegate.h"
 #include "bom/WireColorDelegate.h"
 #include "commands/EntityCommands.h"
 #include "ui/Format.h"
 #include "ui/WireColors.h"
 #include "ui/properties/PanelWidgets.h"
 
+#include <QApplication>
 #include <QDir>
 #include <QFileDialog>
 #include <QFileInfo>
@@ -25,7 +27,9 @@
 #include <QTableWidget>
 #include <QTimer>
 #include <QVBoxLayout>
+#include <QWheelEvent>
 
+#include <algorithm>
 #include <cmath>
 
 namespace tbh::app {
@@ -79,6 +83,16 @@ QTableWidgetItem *cell(const QString &text, bool number = false)
     return item;
 }
 
+// Columns sized to their contents plus a third of a line of padding: the style's own fit can
+// be a pixel or two short at large sizes, clipping the last character.
+void fitColumns(QTableWidget *table)
+{
+    table->resizeColumnsToContents();
+    const int padding = QFontMetrics(table->font()).height() / 3;
+    for (int column = 0; column < table->columnCount(); ++column)
+        table->setColumnWidth(column, table->columnWidth(column) + padding);
+}
+
 QString colorText(const QString &base, const QString &stripe)
 {
     return stripe.isEmpty() ? base : QStringLiteral("%1/%2").arg(base, stripe);
@@ -129,8 +143,10 @@ BomView::BomView(Document *document, QWidget *parent)
     , m_parts(makeTable({tr("Category"), tr("Part number"), tr("Description"), tr("Qty"), tr("Used at")}, this))
     , m_extras(makeTable({tr("Part number"), tr("Description"), tr("Qty"), tr("Unit"), tr("Notes")}, this))
     , m_colorDelegate(new WireColorDelegate(this))
+    , m_checkDelegate(new CheckBoxDelegate(this))
     , m_colorDisplay(preferences::wireColorDisplay())
 {
+    m_cutList->setItemDelegateForColumn(CutDone, m_checkDelegate);
     m_colorDelegate->setSwatchesShown(m_colorDisplay != preferences::WireColorDisplay::Off);
     m_wires->setItemDelegateForColumn(0, m_colorDelegate);
     m_cutList->setItemDelegateForColumn(CutColor, m_colorDelegate);
@@ -228,6 +244,9 @@ BomView::BomView(Document *document, QWidget *parent)
     connect(model, &HarnessModel::settingsChanged, this, &BomView::scheduleRefresh);
     connect(model, &HarnessModel::libraryChanged, this, &BomView::scheduleRefresh);
     connect(model, &HarnessModel::cutMarksChanged, this, &BomView::applyCutMarks);
+    for (QTableWidget *table : tables())
+        table->viewport()->installEventFilter(this);
+    applyTextSize();
     refresh();
 }
 
@@ -386,7 +405,7 @@ void BomView::refresh()
     applyCutMarks();
 
     for (QTableWidget *table : {m_wires, m_cutList, m_cables, m_sleeving, m_parts})
-        table->resizeColumnsToContents();
+        fitColumns(table);
 
     const int flagged = m_bom.flaggedCount();
     m_summary->setText(flagged ? tr("%n line(s) need attention (marked with a warning).", nullptr, flagged)
@@ -464,7 +483,86 @@ void BomView::applyPreferences()
 {
     m_colorDisplay = preferences::wireColorDisplay();
     m_colorDelegate->setSwatchesShown(m_colorDisplay != preferences::WireColorDisplay::Off);
+    applyTextSize();
     refresh();
+}
+
+std::vector<QTableWidget *> BomView::tables() const
+{
+    return {m_wires, m_cutList, m_cables, m_sleeving, m_parts, m_extras};
+}
+
+void BomView::setTextSizeSetting(TextSizeSetting setting)
+{
+    if (m_textSizeSetting == setting)
+        return;
+    m_textSizeSetting = setting;
+    applyTextSize();
+}
+
+int BomView::textPointSize() const
+{
+    const int saved = m_textSizeSetting == TextSizeSetting::OwnWindow ? preferences::bomWindowTextSize()
+                                                                      : preferences::bomTextSize();
+    if (saved > 0)
+        return saved;
+    const int app = QApplication::font().pointSize();
+    return app > 0 ? app : 10; // pixel-sized application font: a typical size
+}
+
+void BomView::zoomText(int steps)
+{
+    const int points = std::clamp(textPointSize() + steps, preferences::kMinBomTextSize, preferences::kMaxBomTextSize);
+    if (m_textSizeSetting == TextSizeSetting::OwnWindow)
+        preferences::setBomWindowTextSize(points);
+    else
+        preferences::setBomTextSize(points);
+    applyTextSize();
+}
+
+void BomView::resetTextSize()
+{
+    if (m_textSizeSetting == TextSizeSetting::OwnWindow)
+        preferences::setBomWindowTextSize(0);
+    else
+        preferences::setBomTextSize(0);
+    applyTextSize();
+}
+
+void BomView::applyTextSize()
+{
+    QFont font = QApplication::font();
+    font.setPointSize(textPointSize());
+    const int rowHeight = QFontMetrics(font).height() + 8;
+    for (QTableWidget *table : tables()) {
+        table->setFont(font);
+        // Headers keep a font of their own (styles set one), so set theirs too.
+        table->horizontalHeader()->setFont(font);
+        table->verticalHeader()->setFont(font);
+        table->verticalHeader()->setMinimumSectionSize(rowHeight);
+        table->verticalHeader()->setDefaultSectionSize(rowHeight);
+        fitColumns(table);
+    }
+    // The summaries, readable from as far away as the tables.
+    for (QLabel *label : {m_summary, m_cutSummary})
+        label->setFont(font);
+}
+
+bool BomView::eventFilter(QObject *watched, QEvent *event)
+{
+    if (event->type() == QEvent::Wheel) {
+        auto *wheel = static_cast<QWheelEvent *>(event);
+        if (wheel->modifiers() & Qt::ControlModifier) {
+            // One point per wheel notch (120); touchpads send smaller deltas that add up.
+            m_wheelRemainder += wheel->angleDelta().y();
+            const int steps = m_wheelRemainder / 120;
+            m_wheelRemainder -= steps * 120;
+            if (steps)
+                zoomText(steps);
+            return true;
+        }
+    }
+    return QWidget::eventFilter(watched, event);
 }
 
 void BomView::setWireCut(int row, bool cut)
