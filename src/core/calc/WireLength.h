@@ -119,6 +119,18 @@ QHash<QString, std::vector<QString>> wiresBySegment(const Harness &harness, cons
 // not such a splice or a segment in the run has no length.
 std::optional<double> spliceRunLengthMm(const Harness &harness, const QString &spliceNodeId);
 
+// Where a splice sits in its run (see spliceRunLengthMm()), measured the way a builder finds
+// it: from the connector at an end of the run (the nearer one when both ends are
+// connectors), or from the nearer end when neither is. `fromNodeId` is that end's layout
+// node, `distanceMm` the summed segment lengths from it to the splice. Nullopt when
+// spliceRunLengthMm() is.
+struct SplicePosition
+{
+    QString fromNodeId;
+    double distanceMm = 0;
+};
+std::optional<SplicePosition> splicePositionInRun(const Harness &harness, const QString &spliceNodeId);
+
 // A point along a wire's route, `distanceMm` from one end (see pointAlongRoute()): inside
 // `segmentId`, `offsetMm` from its end nearer that wire end (`fromNodeA` says which end of
 // the segment that is), or exactly on point `atNodeId` (segmentId then empty).

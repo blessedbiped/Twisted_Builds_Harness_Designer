@@ -168,6 +168,10 @@ run the `screenshots`/`screenshot` test functions in `tests/app`.
   not joined) and cuts (`calc::relatedItems`). Selected segments, branch points and cables
   light their wires without following circuits. A wire in a cable no longer lights the
   cable's other wires; `CableItem::setRelatedWires` dims the other strands in a pair.
+  Splice labels in the layout (hands-on request, staggered splices): a splice in a run shows
+  its distance from the connector at an end of the run (the nearer if both are connectors,
+  else the nearer end), e.g. "3 inches from J1" (`calc::splicePositionInRun`); replaces the
+  run total label. Cut lengths already followed splice positions; only the label changed.
 - Still open (not in any finished milestone): UI for manual wire route overrides (`routeSegmentIds`), keyboard-only wire/segment drawing,
   translations for languages other than English.
 - User preferences: inches by default (mm/cm optional, set in Edit > Preferences); work on a

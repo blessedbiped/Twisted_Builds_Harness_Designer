@@ -246,6 +246,68 @@ private slots:
         QCOMPARE(spliceRunLengthMm(h, u"n6"_s), std::nullopt);
     }
 
+    void splicePosition()
+    {
+        Harness h = sample();
+        // n4 sits between branch n2 (seg3 120) and flying lead n5 (seg4 80); neither end is a
+        // connector, so the nearer: n5 at 80.
+        auto at = splicePositionInRun(h, u"n4"_s);
+        QVERIFY(at);
+        QCOMPARE(at->fromNodeId, u"n5"_s);
+        QCOMPARE(at->distanceMm, 80.0);
+        QVERIFY(!splicePositionInRun(h, u"n2"_s)); // not a splice
+        QVERIFY(!splicePositionInRun(h, u"nope"_s));
+
+        // The CAN bus layout from the hands-on test, in inches: J1 --2-- S1 --1-- S2 --7--
+        // branch, then 20 to J2 and 40 to J3.
+        const double in = 25.4;
+        Harness can;
+        can.connectors = {connector(u"j1"_s, 2), connector(u"j2"_s, 2), connector(u"j3"_s, 2)};
+        can.splices = {Splice{u"s1"_s, u"S1"_s, {}, {}}, Splice{u"s2"_s, u"S2"_s, {}, {}}};
+        can.layoutNodes = {node(u"nj1"_s, LayoutNodeType::Connector, u"j1"_s),
+                           node(u"ns1"_s, LayoutNodeType::Splice, u"s1"_s),
+                           node(u"ns2"_s, LayoutNodeType::Splice, u"s2"_s), node(u"nb"_s, LayoutNodeType::Branch, {}),
+                           node(u"nj2"_s, LayoutNodeType::Connector, u"j2"_s),
+                           node(u"nj3"_s, LayoutNodeType::Connector, u"j3"_s)};
+        can.layoutSegments = {segment(u"a"_s, u"nj1"_s, u"ns1"_s, 2 * in), segment(u"b"_s, u"ns1"_s, u"ns2"_s, 1 * in),
+                              segment(u"c"_s, u"ns2"_s, u"nb"_s, 7 * in), segment(u"d"_s, u"nb"_s, u"nj2"_s, 20 * in),
+                              segment(u"e"_s, u"nb"_s, u"nj3"_s, 40 * in)};
+        // S1: 2 from J1. S2: 2 + 1 = 3 from J1 (the branch, 7 away, is not a connector).
+        at = splicePositionInRun(can, u"ns1"_s);
+        QCOMPARE(at->fromNodeId, u"nj1"_s);
+        QCOMPARE(at->distanceMm, 2 * in);
+        at = splicePositionInRun(can, u"ns2"_s);
+        QCOMPARE(at->fromNodeId, u"nj1"_s);
+        QCOMPARE(at->distanceMm, 3 * in);
+        // S2 near the branch (J1 --2-- S1 --7-- S2 --1-- branch): still from J1, 2 + 7 = 9,
+        // although the branch is nearer.
+        can.layoutSegments[1].lengthMm = 7 * in;
+        can.layoutSegments[2].lengthMm = 1 * in;
+        at = splicePositionInRun(can, u"ns2"_s);
+        QCOMPARE(at->fromNodeId, u"nj1"_s);
+        QCOMPARE(at->distanceMm, 9 * in);
+
+        // Connectors at both ends: the nearer. J1 --2-- S1 --7-- S2 --1-- J2 (branch gone).
+        can.layoutSegments[2].nodeB = u"nj2"_s;
+        can.layoutSegments.resize(3);
+        at = splicePositionInRun(can, u"ns1"_s);
+        QCOMPARE(at->fromNodeId, u"nj1"_s);
+        QCOMPARE(at->distanceMm, 2 * in);
+        at = splicePositionInRun(can, u"ns2"_s);
+        QCOMPARE(at->fromNodeId, u"nj2"_s);
+        QCOMPARE(at->distanceMm, 1 * in);
+
+        // A segment without a length: unknown.
+        can.layoutSegments[1].lengthMm = 0;
+        QVERIFY(!splicePositionInRun(can, u"ns1"_s));
+        // A loop of splices has no ends.
+        Harness loop;
+        loop.splices = {Splice{u"s1"_s, u"S1"_s, {}, {}}, Splice{u"s2"_s, u"S2"_s, {}, {}}};
+        loop.layoutNodes = {node(u"ns1"_s, LayoutNodeType::Splice, u"s1"_s), node(u"ns2"_s, LayoutNodeType::Splice, u"s2"_s)};
+        loop.layoutSegments = {segment(u"a"_s, u"ns1"_s, u"ns2"_s, 10), segment(u"b"_s, u"ns2"_s, u"ns1"_s, 10)};
+        QVERIFY(!splicePositionInRun(loop, u"ns1"_s));
+    }
+
     void problems()
     {
         Harness h = sample();

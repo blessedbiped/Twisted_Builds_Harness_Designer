@@ -284,11 +284,17 @@ void LayoutScene::refreshCaptions()
         for (const QString &id : node.sharedRefIds)
             names.append(labels.value(id));
         item->setNode(node, names.join(tr(", ")));
-        // A splice partway along a run shows the run's full length, which the two segment
-        // captions beside it only show in pieces.
-        const auto run = calc::spliceRunLengthMm(h, item->id());
-        item->setSubLabel(run ? tr("%1 total\nbranch length").arg(formatLengthWords(*run, h.info.units))
-                              : QString());
+        // A splice partway along a run shows where it goes, the way a builder finds it: its
+        // distance from the connector at an end of the run (else from the nearer end). The
+        // segment captions beside it only show the pieces.
+        if (const auto at = calc::splicePositionInRun(h, item->id())) {
+            const LayoutNode *from = m_model->find<LayoutNode>(at->fromNodeId);
+            const QString name = !from || from->refId.isEmpty() ? tr("the branch point")
+                                                                : labels.value(from->refId);
+            item->setSubLabel(tr("%1 from %2").arg(formatLengthWords(at->distanceMm, h.info.units), name));
+        } else {
+            item->setSubLabel(QString());
+        }
     }
 
     const Library &library = m_model->library();

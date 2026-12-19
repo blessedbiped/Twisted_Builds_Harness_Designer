@@ -11,6 +11,7 @@
 #include "io/TbhFile.h"
 #include "layout/LayoutScene.h"
 #include "layout/LayoutView.h"
+#include "print/PdfExport.h"
 #include "schematic/SchematicScene.h"
 #include "schematic/SchematicView.h"
 #include "ui/Format.h"
@@ -19,7 +20,10 @@
 #include "ui/ProblemsPanel.h"
 #include "ui/theme/Theme.h"
 
+#include <QFile>
+#include <QImage>
 #include <QLabel>
+#include <QPainter>
 #include <QListWidget>
 #include <QPushButton>
 #include <QSignalSpy>
@@ -379,26 +383,94 @@ private slots:
         QCOMPARE(scene.nodeItem(u"n9"_s)->legCount(), 1);
     }
 
-    void spliceShowsRunTotal()
+    // A splice partway along a run says where it goes: its distance from the connector at an
+    // end of the run, else from the nearer end (hands-on request: staggered CAN splices).
+    void spliceShowsWhereItGoes()
     {
-        HarnessModel model;
-        SelectionModel selection(&model);
-        LayoutScene scene(&model, &selection);
-        model.reset(sample());
-        // Splice n4 sits between branch n2 and flying lead n5: s3 120 + s4 80 = 200 mm.
-        // Unit spelled out, two lines: "200 millimeters total" / "branch length".
-        const QString total = LayoutScene::tr("%1 total\nbranch length").arg(formatLengthWords(200, Units::Millimeters));
         QCOMPARE(formatLengthWords(200, Units::Millimeters), u"200 millimeters"_s);
         QCOMPARE(formatLengthWords(254, Units::Inches), u"10 inches"_s); // 254 / 25.4
         QCOMPARE(formatLengthWords(25.4, Units::Inches), u"1 inch"_s);
-        QTRY_COMPARE(scene.nodeItem(u"n4"_s)->subLabel(), total);
+        HarnessModel model;
+        SelectionModel selection(&model);
+        LayoutScene scene(&model, &selection);
+        Harness h = sample();
+        h.freeEnds[0].label = u"FL"_s;
+        model.reset(h);
+        // Splice n4 sits between branch n2 (s3 120) and flying lead n5 (s4 80): no connector
+        // at either end, so from the nearer, the flying lead (named as in the layout list).
+        QTRY_COMPARE(scene.nodeItem(u"n4"_s)->subLabel(), u"80 millimeters from Flying lead FL"_s);
         QVERIFY(scene.nodeItem(u"n1"_s)->subLabel().isEmpty()); // connectors have none
-        // Removing s4 leaves the splice at the end of a stub: no run, no total.
+        // s4 longer than s3: the branch point is nearer.
+        LayoutSegment s4 = *model.find<LayoutSegment>(u"s4"_s);
+        s4.lengthMm = 150;
+        model.update(s4);
+        QTRY_COMPARE(scene.nodeItem(u"n4"_s)->subLabel(), u"120 millimeters from the branch point"_s);
+        // Removing s4 leaves the splice at the end of a stub: not in a run, no label.
         QUndoStack stack;
         stack.push(removeLayoutItems(&model, {}, {u"s4"_s}).release());
         QTRY_VERIFY(scene.nodeItem(u"n4"_s)->subLabel().isEmpty());
         stack.undo();
-        QTRY_COMPARE(scene.nodeItem(u"n4"_s)->subLabel(), total);
+        QTRY_COMPARE(scene.nodeItem(u"n4"_s)->subLabel(), u"120 millimeters from the branch point"_s);
+
+        // The CAN bus: J1 --2-- S1 --1-- S2 --7-- branch, in inches. S1 2 from J1, S2 3.
+        const double in = 25.4;
+        Harness can;
+        can.info.units = Units::Inches;
+        can.connectors = {connector(u"j1"_s, 2), connector(u"j2"_s, 2)};
+        can.splices = {Splice{u"s1"_s, u"S1"_s, {}, {}, {}}, Splice{u"s2"_s, u"S2"_s, {}, {}, {}}};
+        auto node = [](const QString &id, LayoutNodeType type, const QString &ref, double x) {
+            return LayoutNode{id, type, ref, QPointF(x, 0), {}, {}};
+        };
+        can.layoutNodes = {node(u"nj1"_s, LayoutNodeType::Connector, u"j1"_s, 0),
+                           node(u"ns1"_s, LayoutNodeType::Splice, u"s1"_s, 100),
+                           node(u"ns2"_s, LayoutNodeType::Splice, u"s2"_s, 200),
+                           node(u"nb"_s, LayoutNodeType::Branch, {}, 300),
+                           node(u"nj2"_s, LayoutNodeType::Connector, u"j2"_s, 500)};
+        auto segment = [](const QString &id, const QString &a, const QString &b, double mm) {
+            return LayoutSegment{id, a, b, mm, {}, {}, SleevingCoverage::Full, std::nullopt, {}};
+        };
+        can.layoutSegments = {segment(u"a"_s, u"nj1"_s, u"ns1"_s, 2 * in), segment(u"b"_s, u"ns1"_s, u"ns2"_s, 1 * in),
+                              segment(u"c"_s, u"ns2"_s, u"nb"_s, 7 * in), segment(u"d"_s, u"nb"_s, u"nj2"_s, 20 * in)};
+        model.reset(can);
+        QTRY_COMPARE(scene.nodeItem(u"ns1"_s)->subLabel(), u"2 inches from J1"_s);
+        QCOMPARE(scene.nodeItem(u"ns2"_s)->subLabel(), u"3 inches from J1"_s);
+        // S2 moved an inch on (S1 - S2 2 in, S2 - branch 6 in): 4 from J1.
+        LayoutSegment b = *model.find<LayoutSegment>(u"b"_s);
+        b.lengthMm = 2 * in;
+        model.update(b);
+        LayoutSegment c = *model.find<LayoutSegment>(u"c"_s);
+        c.lengthMm = 6 * in;
+        model.update(c);
+        QTRY_COMPARE(scene.nodeItem(u"ns2"_s)->subLabel(), u"4 inches from J1"_s);
+        QCOMPARE(scene.nodeItem(u"ns1"_s)->subLabel(), u"2 inches from J1"_s);
+
+        // Visual check with the CAN wires and pairs: the layout and the printed layout sheet.
+        const QString out = qEnvironmentVariable("TBH_SCREENSHOT_DIR");
+        if (out.isEmpty())
+            return;
+        can = model.harness();
+        auto canWire = [&](const QString &id, WireEnd a, WireEnd b, const QString &color) {
+            Wire w = wire(id, std::move(a), std::move(b));
+            w.baseColor = color;
+            w.gauge = {18, GaugeSystem::Awg};
+            can.wires.push_back(w);
+        };
+        canWire(u"hi1"_s, PinRef{u"j1"_s, u"j11"_s}, SpliceRef{u"s1"_s}, u"ORN"_s);
+        canWire(u"lo1"_s, PinRef{u"j1"_s, u"j12"_s}, SpliceRef{u"s2"_s}, u"YEL"_s);
+        canWire(u"hi2"_s, SpliceRef{u"s1"_s}, PinRef{u"j2"_s, u"j21"_s}, u"ORN"_s);
+        canWire(u"lo2"_s, SpliceRef{u"s2"_s}, PinRef{u"j2"_s, u"j22"_s}, u"YEL"_s);
+        can.cables = {Cable{u"tp1"_s, u"TP1"_s, {u"hi1"_s, u"lo1"_s}}, Cable{u"tp2"_s, u"TP2"_s, {u"hi2"_s, u"lo2"_s}}};
+        model.reset(can);
+        QTest::qWait(10);
+        const QRectF area = scene.itemsBoundingRect().adjusted(-40, -40, 40, 40);
+        QImage image((area.size() * 2).toSize(), QImage::Format_ARGB32);
+        image.fill(Qt::black);
+        QPainter painter(&image);
+        scene.render(&painter, QRectF(image.rect()), area);
+        painter.end();
+        image.save(out + u"/layout-splice-positions.png"_s);
+        QFile::remove(out + u"/layout-splice-positions.pdf"_s);
+        QVERIFY(exportBuildPackage(model, out + u"/layout-splice-positions.pdf"_s, PdfExportOptions{}, nullptr) > 0);
     }
 
     void branchPathShapes()

@@ -391,6 +391,59 @@ std::optional<double> spliceRunLengthMm(const Harness &harness, const QString &s
     return total;
 }
 
+std::optional<SplicePosition> splicePositionInRun(const Harness &harness, const QString &spliceNodeId)
+{
+    QHash<QString, std::vector<const LayoutSegment *>> segmentsAt;
+    for (const LayoutSegment &s : harness.layoutSegments) {
+        segmentsAt[s.nodeA].push_back(&s);
+        segmentsAt[s.nodeB].push_back(&s);
+    }
+    QHash<QString, const LayoutNode *> nodes;
+    for (const LayoutNode &n : harness.layoutNodes)
+        nodes.insert(n.id, &n);
+    const auto isPassThroughSplice = [&](const QString &id) {
+        const LayoutNode *n = nodes.value(id);
+        return n && n->type == LayoutNodeType::Splice && segmentsAt.value(id).size() == 2;
+    };
+    if (!isPassThroughSplice(spliceNodeId))
+        return std::nullopt;
+
+    // Walk out both ways to the ends of the run.
+    std::vector<SplicePosition> ends;
+    QSet<const LayoutSegment *> visited;
+    for (const LayoutSegment *start : segmentsAt.value(spliceNodeId)) {
+        const LayoutSegment *s = start;
+        QString from = spliceNodeId;
+        double distance = 0;
+        while (true) {
+            if (visited.contains(s))
+                return std::nullopt; // a loop of splices: no ends
+            visited.insert(s);
+            if (s->lengthMm <= 0)
+                return std::nullopt;
+            distance += s->lengthMm;
+            const QString next = s->nodeA == from ? s->nodeB : s->nodeA;
+            if (!isPassThroughSplice(next)) {
+                ends.push_back({next, distance});
+                break;
+            }
+            const auto &pair = segmentsAt.value(next);
+            s = pair[0] == s ? pair[1] : pair[0];
+            from = next;
+        }
+    }
+    if (ends.size() != 2)
+        return std::nullopt;
+    const auto isConnector = [&](const SplicePosition &end) {
+        const LayoutNode *n = nodes.value(end.fromNodeId);
+        return n && n->type == LayoutNodeType::Connector;
+    };
+    // A connector end wins; otherwise (both or neither) the nearer end, the first on a tie.
+    if (isConnector(ends[0]) != isConnector(ends[1]))
+        return isConnector(ends[0]) ? ends[0] : ends[1];
+    return ends[1].distanceMm < ends[0].distanceMm ? ends[1] : ends[0];
+}
+
 QString routeStatusReason(const Harness &harness, const Wire &wire, RouteStatus status)
 {
     switch (status) {
