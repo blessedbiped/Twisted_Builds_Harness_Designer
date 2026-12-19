@@ -1698,6 +1698,15 @@ QPainterPath CableItem::shape() const
     return m_shape;
 }
 
+void CableItem::setRelatedWires(bool active, const QSet<QString> &wireIds)
+{
+    if (m_highlightActive == active && m_relatedWires == wireIds)
+        return;
+    m_highlightActive = active;
+    m_relatedWires = wireIds;
+    update();
+}
+
 void CableItem::paint(QPainter *painter, const QStyleOptionGraphicsItem *, QWidget *)
 {
     const QPalette pal = paletteOf(this);
@@ -1722,6 +1731,10 @@ void CableItem::paint(QPainter *painter, const QStyleOptionGraphicsItem *, QWidg
             painter->save();
             if (lane.factory)
                 painter->setOpacity(0.6);
+            // Highlight mode: a conductor outside the highlighted circuits fades like a wire
+            // (SchematicScene::applyHighlight's dimmed opacity).
+            if (isWireDimmed(lane.wireId))
+                painter->setOpacity(painter->opacity() * 0.18);
             // A gap around each run: where it crosses over another, that one breaks.
             if (m_cable.twisted) {
                 painter->setPen(QPen(gap, WireItem::kPenWidth + 3.5, Qt::SolidLine, Qt::FlatCap, Qt::RoundJoin));

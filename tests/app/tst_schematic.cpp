@@ -4,6 +4,7 @@
 #include "Autosave.h"
 #include "calc/Highlight.h"
 #include "Document.h"
+#include "Highlighter.h"
 #include "SelectionModel.h"
 #include "Preferences.h"
 #include "commands/EditOps.h"
@@ -101,6 +102,50 @@ struct Fixture
         view.centerOn(QPointF(450, 300));
     }
 };
+
+// J1 - TP1 - splices S1 (CAN high) / S2 (CAN low) - TP2 to J2 and TP3 to J3; wires
+// hi1..3 orange, lo1..3 yellow (the hands-on CAN bus). `spliceLead`: how the wires meet the
+// splices.
+Harness canBusHarness(WireLead spliceLead)
+{
+    Harness h;
+    h.connectors.push_back(makeConnector(u"J1"_s, 2));
+    h.connectors.push_back(makeConnector(u"J2"_s, 2));
+    h.connectors.push_back(makeConnector(u"J3"_s, 2)); // the bus goes on to J2 and J3
+    h.schematic.placements[h.connectors[2].id] = SchematicPlacement{QPointF(1000, -350), false, 0, {}};
+    h.schematic.placements[h.connectors[0].id] = SchematicPlacement{QPointF(0, 0), false, 0, {}};
+    h.schematic.placements[h.connectors[1].id] = SchematicPlacement{QPointF(1000, -150), false, 0, {}};
+    // S2 sits 40 right of and 30 below S1, as in the screenshot.
+    h.splices = {Splice{u"s1"_s, u"S1"_s, {}, {}, {}}, Splice{u"s2"_s, u"S2"_s, {}, {}, {}}};
+    h.schematic.placements[u"s1"_s] = SchematicPlacement{QPointF(600, -60), false, 0, {}};
+    h.schematic.placements[u"s2"_s] = SchematicPlacement{QPointF(640, -30), false, 0, {}};
+    const WireLead out = spliceLead == WireLead::Left ? WireLead::Right : WireLead::Auto;
+    auto wire = [&](const QString &id, WireEnd a, WireLead leadA, WireEnd b, WireLead leadB, const QString &color) {
+        Wire w;
+        w.id = id;
+        w.endA = std::move(a);
+        w.leadA = leadA;
+        w.endB = std::move(b);
+        w.leadB = leadB;
+        w.baseColor = color;
+        w.gauge = {20, GaugeSystem::Awg};
+        h.wires.push_back(w);
+    };
+    const Connector &j1 = h.connectors[0];
+    const Connector &j2 = h.connectors[1];
+    wire(u"hi1"_s, PinRef{j1.id, j1.pins[0].id}, WireLead::Auto, SpliceRef{u"s1"_s}, spliceLead, u"ORN"_s);
+    wire(u"lo1"_s, PinRef{j1.id, j1.pins[1].id}, WireLead::Auto, SpliceRef{u"s2"_s}, spliceLead, u"YEL"_s);
+    wire(u"hi2"_s, SpliceRef{u"s1"_s}, out, PinRef{j2.id, j2.pins[0].id}, WireLead::Auto, u"ORN"_s);
+    wire(u"lo2"_s, SpliceRef{u"s2"_s}, out, PinRef{j2.id, j2.pins[1].id}, WireLead::Auto, u"YEL"_s);
+    const Connector &j3 = h.connectors[2];
+    wire(u"hi3"_s, SpliceRef{u"s1"_s}, out, PinRef{j3.id, j3.pins[0].id}, WireLead::Auto, u"ORN"_s);
+    wire(u"lo3"_s, SpliceRef{u"s2"_s}, out, PinRef{j3.id, j3.pins[1].id}, WireLead::Auto, u"YEL"_s);
+    Cable in{u"in"_s, u"TP1"_s, {u"hi1"_s, u"lo1"_s}};
+    Cable onward{u"onward"_s, u"TP2"_s, {u"hi2"_s, u"lo2"_s}};
+    Cable up{u"up"_s, u"TP3"_s, {u"hi3"_s, u"lo3"_s}};
+    h.cables = {in, onward, up};
+    return h;
+}
 
 // sample() with every item placed and one schematic note.
 Harness placedSample()
@@ -962,43 +1007,7 @@ private slots:
     {
         QFETCH(WireLead, spliceLead);
         Fixture f;
-        Harness h;
-        h.connectors.push_back(makeConnector(u"J1"_s, 2));
-        h.connectors.push_back(makeConnector(u"J2"_s, 2));
-        h.connectors.push_back(makeConnector(u"J3"_s, 2)); // the bus goes on to J2 and J3
-        h.schematic.placements[h.connectors[2].id] = SchematicPlacement{QPointF(1000, -350), false, 0, {}};
-        h.schematic.placements[h.connectors[0].id] = SchematicPlacement{QPointF(0, 0), false, 0, {}};
-        h.schematic.placements[h.connectors[1].id] = SchematicPlacement{QPointF(1000, -150), false, 0, {}};
-        // S2 sits 40 right of and 30 below S1, as in the screenshot.
-        h.splices = {Splice{u"s1"_s, u"S1"_s, {}, {}, {}}, Splice{u"s2"_s, u"S2"_s, {}, {}, {}}};
-        h.schematic.placements[u"s1"_s] = SchematicPlacement{QPointF(600, -60), false, 0, {}};
-        h.schematic.placements[u"s2"_s] = SchematicPlacement{QPointF(640, -30), false, 0, {}};
-        const WireLead out = spliceLead == WireLead::Left ? WireLead::Right : WireLead::Auto;
-        auto wire = [&](const QString &id, WireEnd a, WireLead leadA, WireEnd b, WireLead leadB, const QString &color) {
-            Wire w;
-            w.id = id;
-            w.endA = std::move(a);
-            w.leadA = leadA;
-            w.endB = std::move(b);
-            w.leadB = leadB;
-            w.baseColor = color;
-            w.gauge = {20, GaugeSystem::Awg};
-            h.wires.push_back(w);
-        };
-        const Connector &j1 = h.connectors[0];
-        const Connector &j2 = h.connectors[1];
-        wire(u"hi1"_s, PinRef{j1.id, j1.pins[0].id}, WireLead::Auto, SpliceRef{u"s1"_s}, spliceLead, u"ORN"_s);
-        wire(u"lo1"_s, PinRef{j1.id, j1.pins[1].id}, WireLead::Auto, SpliceRef{u"s2"_s}, spliceLead, u"YEL"_s);
-        wire(u"hi2"_s, SpliceRef{u"s1"_s}, out, PinRef{j2.id, j2.pins[0].id}, WireLead::Auto, u"ORN"_s);
-        wire(u"lo2"_s, SpliceRef{u"s2"_s}, out, PinRef{j2.id, j2.pins[1].id}, WireLead::Auto, u"YEL"_s);
-        const Connector &j3 = h.connectors[2];
-        wire(u"hi3"_s, SpliceRef{u"s1"_s}, out, PinRef{j3.id, j3.pins[0].id}, WireLead::Auto, u"ORN"_s);
-        wire(u"lo3"_s, SpliceRef{u"s2"_s}, out, PinRef{j3.id, j3.pins[1].id}, WireLead::Auto, u"YEL"_s);
-        Cable in{u"in"_s, u"TP1"_s, {u"hi1"_s, u"lo1"_s}};
-        Cable onward{u"onward"_s, u"TP2"_s, {u"hi2"_s, u"lo2"_s}};
-        Cable up{u"up"_s, u"TP3"_s, {u"hi3"_s, u"lo3"_s}};
-        h.cables = {in, onward, up};
-        f.reset(h);
+        f.reset(canBusHarness(spliceLead));
         if (!imageDir().isEmpty()) {
             f.view.resetTransform();
             f.view.centerOn(QPointF(650, -120));
@@ -1284,6 +1293,82 @@ private slots:
 
     // A wire keeps the splice lead it was drawn from or dropped on, even when it heads off to
     // the other side (several wires on one side of a splice, connectors on both sides).
+    // Hands-on request: clicking a wire lights its whole circuit through the splices, and only
+    // that: in the CAN bus, CAN low (lo1, S2, lo2, lo3, J1/J2/J3 pin 2) stays bright, CAN high
+    // and the CAN high strands twisted in each pair are dimmed.
+    void selectedWireLightsItsCircuit()
+    {
+        Fixture f;
+        f.reset(canBusHarness(WireLead::Left));
+        Highlighter highlighter(f.model(), &f.selection);
+        highlighter.setEnabled(true);
+        Selection selected;
+        selected.wires = {u"lo1"_s};
+        f.selection.setSelection(selected);
+        QTRY_VERIFY(highlighter.current());
+        f.scene()->setHighlight(highlighter.current());
+        SchematicScene *scene = f.scene();
+        for (const QString &id : {u"lo1"_s, u"lo2"_s, u"lo3"_s})
+            QCOMPARE(scene->wireItem(id)->opacity(), 1.0);
+        for (const QString &id : {u"hi1"_s, u"hi2"_s, u"hi3"_s})
+            QVERIFY(scene->wireItem(id)->opacity() < 0.5);
+        QCOMPARE(highlighter.current()->splices, QSet<QString>{u"s2"_s});
+        const Harness &h = f.model()->harness();
+        QCOMPARE(highlighter.current()->pins,
+                 (QSet<QString>{calc::pinKey(h.connectors[0].id, h.connectors[0].pins[1].id),
+                                calc::pinKey(h.connectors[1].id, h.connectors[1].pins[1].id),
+                                calc::pinKey(h.connectors[2].id, h.connectors[2].pins[1].id)}));
+        // Every pair carries some of the circuit, so each stays bright, with its CAN high strand
+        // dimmed.
+        for (const auto &[cableId, hi, lo] : {std::tuple{u"in"_s, u"hi1"_s, u"lo1"_s},
+                                              std::tuple{u"onward"_s, u"hi2"_s, u"lo2"_s},
+                                              std::tuple{u"up"_s, u"hi3"_s, u"lo3"_s}}) {
+            const CableItem *cable = scene->cableItem(cableId);
+            QCOMPARE(cable->opacity(), 1.0);
+            QVERIFY(cable->isWireDimmed(hi));
+            QVERIFY(!cable->isWireDimmed(lo));
+        }
+        // And drawn so: TP1's bundle has far fewer strong orange pixels than without the
+        // highlight, its yellow about as many.
+        auto colorCounts = [&] {
+            const QRectF area = scene->cableItem(u"in"_s)->sceneBoundingRect();
+            QImage image(area.size().toSize() * 2, QImage::Format_ARGB32);
+            image.fill(Qt::white);
+            QPainter painter(&image);
+            scene->render(&painter, QRectF(image.rect()), area);
+            painter.end();
+            int orange = 0, yellow = 0;
+            for (int y = 0; y < image.height(); ++y) {
+                for (int x = 0; x < image.width(); ++x) {
+                    const QColor c = image.pixelColor(x, y);
+                    if (c.red() > 200 && c.blue() < 90) {
+                        if (c.green() > 90 && c.green() < 170)
+                            ++orange;
+                        else if (c.green() > 185)
+                            ++yellow;
+                    }
+                }
+            }
+            return std::pair{orange, yellow};
+        };
+        const auto [orangeLit, yellowLit] = colorCounts();
+        f.scene()->setHighlight(std::nullopt);
+        const auto [orangeAll, yellowAll] = colorCounts();
+        f.scene()->setHighlight(highlighter.current());
+        QVERIFY2(orangeAll > 100 && orangeLit * 4 < orangeAll,
+                 qPrintable(u"orange %1 lit vs %2 plain"_s.arg(orangeLit).arg(orangeAll)));
+        QVERIFY2(yellowLit * 10 > yellowAll * 8, qPrintable(u"yellow %1 lit vs %2 plain"_s.arg(yellowLit).arg(yellowAll)));
+        if (!imageDir().isEmpty()) {
+            f.view.resetTransform();
+            f.view.centerOn(QPointF(650, -120));
+            f.view.grab().save(imageDir() + u"/schematic-circuit-highlight.png"_s);
+        }
+        // Highlight off: nothing dimmed.
+        f.scene()->setHighlight(std::nullopt);
+        QVERIFY(!scene->cableItem(u"in"_s)->isWireDimmed(u"hi1"_s));
+        QCOMPARE(scene->wireItem(u"hi1"_s)->opacity(), 1.0);
+    }
+
     void wireKeepsTheSpliceLeadItUses()
     {
         Fixture f;

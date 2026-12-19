@@ -3,6 +3,8 @@
 
 #include <algorithm>
 
+using namespace Qt::StringLiterals;
+
 namespace tbh::calc {
 
 QString pinKey(const QString &connectorId, const QString &pinId)
@@ -17,21 +19,19 @@ HighlightSet relatedItems(const Harness &harness, const LayoutGraph &graph, cons
     set.pins = seed.pins;
     set.splices = seed.splices;
     set.freeEnds = seed.freeEnds;
-    // A cable stands for its wires; a wire in a cable brings the rest of the cable.
-    QSet<QString> seedWires = seed.wires;
+    // A selected cable stands for its wires (not their circuits: a cable is a physical part,
+    // like a segment). A wire in a cable no longer brings the rest of the cable: the wire's
+    // own circuit is what matters.
+    QSet<QString> cableWires;
     for (const Cable &c : harness.cables) {
-        const bool seeded = seed.cables.contains(c.id)
-                            || std::any_of(c.wireIds.begin(), c.wireIds.end(),
-                                           [&](const QString &id) { return seed.wires.contains(id); })
-                            || (c.shielded() && seed.wires.contains(c.shieldWireId));
-        if (!seeded)
+        if (!seed.cables.contains(c.id))
             continue;
         for (const QString &id : c.wireIds)
-            seedWires.insert(id);
+            cableWires.insert(id);
         if (c.shielded())
-            seedWires.insert(c.shieldWireId);
+            cableWires.insert(c.shieldWireId);
     }
-    set.wires = seedWires;
+    set.wires = seed.wires + cableWires;
     set.layoutNodes = seed.layoutNodes;
     set.layoutSegments = seed.layoutSegments;
 
@@ -83,18 +83,62 @@ HighlightSet relatedItems(const Harness &harness, const LayoutGraph &graph, cons
     for (const LayoutSegment &s : harness.layoutSegments)
         segmentNodes.insert(s.id, {s.nodeA, s.nodeB});
 
+    // Where a wire end is joined to other wires: a splice, a pin (several wires crimped into
+    // one terminal) or a free end (one eyelet or flying lead). Different pins, eyelets
+    // (ground ones too) and the two ends of a cut are not joined.
+    auto junction = [&](const Wire &w, bool endB) -> QString {
+        const WireEnd &end = endB ? w.endB : w.endA;
+        if (const auto *pin = std::get_if<PinRef>(&end))
+            return u"pin:"_s + pinKey(pin->connectorId, pin->pinId);
+        if (const auto *splice = std::get_if<SpliceRef>(&end))
+            return u"splice:"_s + splice->spliceId;
+        return u"free:"_s + std::get<FreeEndRef>(end).freeEndId;
+    };
+    QHash<QString, QList<int>> wiresAt; // junction -> indexes into harness.wires
+    for (int i = 0; i < int(harness.wires.size()); ++i) {
+        for (bool endB : {false, true})
+            wiresAt[junction(harness.wires[size_t(i)], endB)].append(i);
+    }
+
+    // Electrical seeds (selected wires, and wires on selected connectors, pins, splices, free
+    // ends or the layout nodes standing for them) bring their whole circuits: every wire
+    // reachable through splices and shared terminals.
+    QSet<QString> related;
+    QList<int> queue;
+    for (int i = 0; i < int(harness.wires.size()); ++i) {
+        const Wire &w = harness.wires[size_t(i)];
+        if (seed.wires.contains(w.id) || endTouchesSeed(w, false) || endTouchesSeed(w, true)) {
+            related.insert(w.id);
+            queue.append(i);
+        }
+    }
+    while (!queue.isEmpty()) {
+        const Wire &w = harness.wires[size_t(queue.takeLast())];
+        for (bool endB : {false, true}) {
+            for (int next : wiresAt.value(junction(w, endB))) {
+                const Wire &other = harness.wires[size_t(next)];
+                if (!related.contains(other.id)) {
+                    related.insert(other.id);
+                    queue.append(next);
+                }
+            }
+        }
+    }
+    related += cableWires;
+
     for (const Wire &w : harness.wires) {
         const Route route = graph.route(w);
-        bool related = seedWires.contains(w.id) || endTouchesSeed(w, false) || endTouchesSeed(w, true);
-        if (!related) {
+        // Wires through selected segments (a physical bundle) are related, their circuits not.
+        bool isRelated = related.contains(w.id);
+        if (!isRelated) {
             for (const QString &segment : route.segmentIds) {
                 if (seedSegments.contains(segment)) {
-                    related = true;
+                    isRelated = true;
                     break;
                 }
             }
         }
-        if (!related)
+        if (!isRelated)
             continue;
 
         set.wires.insert(w.id);

@@ -394,6 +394,10 @@ public:
     std::vector<QRectF> labelRects() const;
     const std::optional<Bundle> &bundle() const { return m_bundle; }
     const std::vector<QPointF> &tags() const { return m_tags; }
+    // Highlight mode: while `active`, conductors whose wire is not in `wireIds` are drawn
+    // dimmed, so a highlighted circuit stands out from the other wires twisted with it.
+    void setRelatedWires(bool active, const QSet<QString> &wireIds);
+    bool isWireDimmed(const QString &wireId) const { return m_highlightActive && !m_relatedWires.contains(wireId); }
 
     QRectF boundingRect() const override;
     QPainterPath shape() const override;
@@ -411,6 +415,8 @@ private:
     std::vector<QPointF> m_tags; // scene points on conductors' leads
     QPainterPath m_shape;
     QRectF m_bounds;
+    bool m_highlightActive = false;
+    QSet<QString> m_relatedWires;
 };
 
 } // namespace tbh::app

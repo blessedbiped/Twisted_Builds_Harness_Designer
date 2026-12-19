@@ -162,6 +162,12 @@ run the `screenshots`/`screenshot` test functions in `tests/app`.
   The printed cut list follows the Cut List tab's columns (`BomView::cutListPrintColumns`,
   `PdfExportOptions::cutListColumns`); CSV stays fixed. Pin table copy/paste use the shown
   column order.
+  Highlight follows circuits (hands-on request): selecting a wire, pin, splice, connector or
+  the layout node of one lights the whole circuits through splices and terminals shared by
+  several wires (a pin, one eyelet); circuits stop at other pins, eyelets (ground eyelets are
+  not joined) and cuts (`calc::relatedItems`). Selected segments, branch points and cables
+  light their wires without following circuits. A wire in a cable no longer lights the
+  cable's other wires; `CableItem::setRelatedWires` dims the other strands in a pair.
 - Still open (not in any finished milestone): UI for manual wire route overrides (`routeSegmentIds`), keyboard-only wire/segment drawing,
   translations for languages other than English.
 - User preferences: inches by default (mm/cm optional, set in Edit > Preferences); work on a

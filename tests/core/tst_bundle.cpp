@@ -281,27 +281,33 @@ private slots:
         QVERIFY(s.splices.isEmpty());
     }
 
-    // A wire in a cable lights up the rest of the cable; a selected cable lights its wires.
+    // A selected cable lights its wires; a wire in a cable lights only its own circuit (the
+    // cable is listed, its other lanes are dimmed by the scene).
     void highlightFromCable()
     {
         Harness h = sample();
         Cable cb = cable(u"tp"_s, u"TP"_s, {u"w1"_s, u"w2"_s});
-        cb.shieldWireId = u"w3"_s;
+        cb.shieldWireId = u"w4"_s;
         h.cables = {cb};
         HighlightSeed seed;
-        seed.wires = {u"w1"_s};
+        seed.wires = {u"w1"_s}; // ecu1 - sensor1: no splice, its circuit is itself
         HighlightSet s = relatedItems(h, LayoutGraph(h), seed);
-        QCOMPARE(s.wires, (QSet<QString>{u"w1"_s, u"w2"_s, u"w3"_s}));
+        QCOMPARE(s.wires, QSet<QString>{u"w1"_s});
         QCOMPARE(s.cables, QSet<QString>{u"tp"_s});
+        // w2 (ecu2 - sp) brings w3 (sp - fl) through the splice, not its cable partner w1.
+        seed.wires = {u"w2"_s};
+        s = relatedItems(h, LayoutGraph(h), seed);
+        QCOMPARE(s.wires, (QSet<QString>{u"w2"_s, u"w3"_s}));
         seed = {};
         seed.cables = {u"tp"_s};
+        // The cable's wires, not followed through splices (w3 stays out).
         s = relatedItems(h, LayoutGraph(h), seed);
-        QCOMPARE(s.wires, (QSet<QString>{u"w1"_s, u"w2"_s, u"w3"_s}));
+        QCOMPARE(s.wires, (QSet<QString>{u"w1"_s, u"w2"_s, u"w4"_s}));
         // A wire outside the cable does not bring it along.
         seed = {};
-        seed.wires = {u"w4"_s};
+        seed.wires = {u"w5"_s};
         s = relatedItems(h, LayoutGraph(h), seed);
-        QCOMPARE(s.wires, QSet<QString>{u"w4"_s});
+        QCOMPARE(s.wires, QSet<QString>{u"w5"_s});
         QVERIFY(s.cables.isEmpty());
     }
 
@@ -312,9 +318,12 @@ private slots:
         seed.connectors = {u"ecu"_s};
         seed.pins = {pinKey(u"ecu"_s, u"ecu2"_s)}; // only this pin, not all of ECU
         const HighlightSet s = relatedItems(h, LayoutGraph(h), seed);
-        QCOMPARE(s.wires, (QSet<QString>{u"w2"_s}));
+        // Its circuit: w2 to the splice, w3 on to the flying lead.
+        QCOMPARE(s.wires, (QSet<QString>{u"w2"_s, u"w3"_s}));
         QCOMPARE(s.splices, (QSet<QString>{u"sp"_s}));
-        QCOMPARE(s.layoutSegments, (QSet<QString>{u"seg1"_s, u"seg3"_s}));
+        QCOMPARE(s.freeEnds, (QSet<QString>{u"fl"_s}));
+        // w2: seg1 + seg3; w3: seg4.
+        QCOMPARE(s.layoutSegments, (QSet<QString>{u"seg1"_s, u"seg3"_s, u"seg4"_s}));
     }
 
     void highlightFromSegmentWireSpliceAndBranch()
@@ -328,21 +337,108 @@ private slots:
         HighlightSeed wireSeed;
         wireSeed.wires = {u"w3"_s};
         const HighlightSet w = relatedItems(h, g, wireSeed);
+        // w3's circuit takes in w2 through the splice: w2 runs n1 - seg1 - n2 - seg3 - n4.
+        QCOMPARE(w.wires, (QSet<QString>{u"w2"_s, u"w3"_s}));
         QCOMPARE(w.freeEnds, (QSet<QString>{u"fl"_s}));
-        QCOMPARE(w.layoutSegments, (QSet<QString>{u"seg4"_s}));
-        QCOMPARE(w.layoutNodes, (QSet<QString>{u"n4"_s, u"n5"_s}));
+        QCOMPARE(w.pins, QSet<QString>{u"ecu/ecu2"_s});
+        QCOMPARE(w.layoutSegments, (QSet<QString>{u"seg1"_s, u"seg3"_s, u"seg4"_s}));
+        QCOMPARE(w.layoutNodes, (QSet<QString>{u"n1"_s, u"n2"_s, u"n4"_s, u"n5"_s}));
 
         HighlightSeed splice;
         splice.splices = {u"sp"_s};
         QCOMPARE(relatedItems(h, g, splice).wires, (QSet<QString>{u"w2"_s, u"w3"_s}));
 
-        HighlightSeed branch; // branch point n2: wires through seg1/seg2/seg3
+        // Branch point n2: wires through seg1/seg2/seg3, not followed through the splice
+        // (a bundle is physical): w3 stays out.
+        HighlightSeed branch;
         branch.layoutNodes = {u"n2"_s};
         QCOMPARE(relatedItems(h, g, branch).wires, (QSet<QString>{u"w1"_s, u"w2"_s, u"w4"_s}));
 
         HighlightSeed connectorNode; // node n4 stands for the splice
         connectorNode.layoutNodes = {u"n4"_s};
         QCOMPARE(relatedItems(h, g, connectorNode).wires, (QSet<QString>{u"w2"_s, u"w3"_s}));
+    }
+
+    // Circuits follow splices and terminals shared by several wires; they stop at other pins,
+    // at eyelets (ground ones are not joined) and at cuts.
+    void highlightFollowsCircuits()
+    {
+        Harness h;
+        h.connectors = {connector(u"a"_s, 3), connector(u"b"_s, 3), connector(u"c"_s, 4)};
+        h.splices = {Splice{u"s1"_s, u"S1"_s, {}, {}}, Splice{u"s2"_s, u"S2"_s, {}, {}}};
+        auto freeEnd = [](const QString &id, FreeEndKind kind) {
+            FreeEnd f;
+            f.id = id;
+            f.kind = kind;
+            return f;
+        };
+        FreeEnd g1 = freeEnd(u"g1"_s, FreeEndKind::Eyelet);
+        FreeEnd g2 = freeEnd(u"g2"_s, FreeEndKind::Eyelet);
+        g1.symbol = g2.symbol = SchematicSymbol::Ground;
+        FreeEnd cutA = freeEnd(u"cutA"_s, FreeEndKind::Cut);
+        FreeEnd cutB = freeEnd(u"cutB"_s, FreeEndKind::Cut);
+        cutA.pairedCutId = u"cutB"_s;
+        cutB.pairedCutId = u"cutA"_s;
+        h.freeEnds = {g1, g2, cutA, cutB, freeEnd(u"fl1"_s, FreeEndKind::FlyingLead),
+                      freeEnd(u"fl2"_s, FreeEndKind::FlyingLead), freeEnd(u"g3"_s, FreeEndKind::Eyelet)};
+        auto pin = [](const QString &c, int n) { return PinRef{c, c + QString::number(n)}; };
+        h.wires = {
+            // Circuit through two splices: a1 - S1 - S2, then on to b1 and c1.
+            wire(u"wa"_s, pin(u"a"_s, 1), SpliceRef{u"s1"_s}),
+            wire(u"wb"_s, SpliceRef{u"s1"_s}, SpliceRef{u"s2"_s}),
+            wire(u"wc"_s, SpliceRef{u"s2"_s}, pin(u"b"_s, 1)),
+            wire(u"wd"_s, SpliceRef{u"s2"_s}, pin(u"c"_s, 1)),
+            // Two ground eyelets: not one circuit.
+            wire(u"we"_s, pin(u"a"_s, 2), FreeEndRef{u"g1"_s}),
+            wire(u"wf"_s, pin(u"b"_s, 2), FreeEndRef{u"g2"_s}),
+            // Two wires crimped into pin b3: one circuit.
+            wire(u"wx"_s, pin(u"b"_s, 3), FreeEndRef{u"fl1"_s}),
+            wire(u"wy"_s, pin(u"b"_s, 3), FreeEndRef{u"fl2"_s}),
+            // Two wires on one eyelet g3: one circuit.
+            wire(u"wz1"_s, pin(u"c"_s, 2), FreeEndRef{u"g3"_s}),
+            wire(u"wz2"_s, pin(u"c"_s, 3), FreeEndRef{u"g3"_s}),
+            // A cut wire: the pieces are not connected.
+            wire(u"wk1"_s, pin(u"a"_s, 3), FreeEndRef{u"cutA"_s}),
+            wire(u"wk2"_s, FreeEndRef{u"cutB"_s}, pin(u"c"_s, 4)),
+        };
+        const LayoutGraph g(h);
+        auto wiresFrom = [&](const QString &wireId) {
+            HighlightSeed seed;
+            seed.wires = {wireId};
+            return relatedItems(h, g, seed).wires;
+        };
+        const QSet<QString> circuit{u"wa"_s, u"wb"_s, u"wc"_s, u"wd"_s};
+        for (const QString &id : circuit)
+            QCOMPARE(wiresFrom(id), circuit);
+        HighlightSeed seed;
+        seed.wires = {u"wc"_s};
+        const HighlightSet s = relatedItems(h, g, seed);
+        QCOMPARE(s.splices, (QSet<QString>{u"s1"_s, u"s2"_s}));
+        QCOMPARE(s.pins, (QSet<QString>{u"a/a1"_s, u"b/b1"_s, u"c/c1"_s}));
+        QCOMPARE(s.connectors, (QSet<QString>{u"a"_s, u"b"_s, u"c"_s}));
+        QVERIFY(s.freeEnds.isEmpty());
+
+        QCOMPARE(wiresFrom(u"we"_s), QSet<QString>{u"we"_s});
+        QCOMPARE(wiresFrom(u"wx"_s), (QSet<QString>{u"wx"_s, u"wy"_s}));
+        QCOMPARE(wiresFrom(u"wz2"_s), (QSet<QString>{u"wz1"_s, u"wz2"_s}));
+        QCOMPARE(wiresFrom(u"wk1"_s), QSet<QString>{u"wk1"_s});
+
+        // A splice: its whole circuit.
+        seed = {};
+        seed.splices = {u"s1"_s};
+        QCOMPARE(relatedItems(h, g, seed).wires, circuit);
+        // A connector: every circuit on its pins. b: b1's circuit, wf (b2 to g2), wx and wy (b3).
+        seed = {};
+        seed.connectors = {u"b"_s};
+        QCOMPARE(relatedItems(h, g, seed).wires,
+                 (QSet<QString>{u"wa"_s, u"wb"_s, u"wc"_s, u"wd"_s, u"wf"_s, u"wx"_s, u"wy"_s}));
+        // One pin of it: that pin's circuit.
+        seed.pins = {pinKey(u"b"_s, u"b3"_s)};
+        QCOMPARE(relatedItems(h, g, seed).wires, (QSet<QString>{u"wx"_s, u"wy"_s}));
+        // A cut end: its own piece only.
+        seed = {};
+        seed.freeEnds = {u"cutB"_s};
+        QCOMPARE(relatedItems(h, g, seed).wires, QSet<QString>{u"wk2"_s});
     }
 
     void libraryMergeAndEmbed()

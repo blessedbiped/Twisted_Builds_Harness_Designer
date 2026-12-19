@@ -948,8 +948,10 @@ void SchematicScene::applyHighlight()
         it.value()->setOpacity(set ? opacity(set->wires, it.key()) : 1.0);
     for (auto it = m_freeEnds.cbegin(); it != m_freeEnds.cend(); ++it)
         it.value()->setOpacity(set ? opacity(set->freeEnds, it.key()) : 1.0);
-    for (auto it = m_cables.cbegin(); it != m_cables.cend(); ++it)
+    for (auto it = m_cables.cbegin(); it != m_cables.cend(); ++it) {
         it.value()->setOpacity(set ? opacity(set->cables, it.key()) : 1.0);
+        it.value()->setRelatedWires(set != nullptr, set ? set->wires : QSet<QString>());
+    }
 }
 
 void SchematicScene::setSearchText(const QString &text)
