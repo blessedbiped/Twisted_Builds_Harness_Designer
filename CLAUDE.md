@@ -180,7 +180,9 @@ run the `screenshots`/`screenshot` test functions in `tests/app`.
   Non-expanding braid (hands-on request): `SleevingKind::NonExpandingBraid`, "Braided,
   non-expanding" in the library's Kind list (braid shows as "Braided, expanding"). Saved as
   `"kind": "braided"` plus `"expands": false` so v0.1.1 still reads it; no schema bump. Sized
-  like any sleeving (inside diameter vs bundle + margin).
+  like any sleeving (inside diameter vs bundle + margin). Seeded "Non-expanding braid" type,
+  nominal 1/8-1 in (`seed-nonexp-*`, approximate), reaches existing libraries once via
+  `withNewSeedEntries`.
 - Still open (not in any finished milestone): UI for manual wire route overrides (`routeSegmentIds`), keyboard-only wire/segment drawing,
   translations for languages other than English.
 - User preferences: inches by default (mm/cm optional, set in Edit > Preferences); work on a

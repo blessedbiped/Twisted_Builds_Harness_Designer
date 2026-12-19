@@ -3472,6 +3472,78 @@
     },
     {
       "approximate": true,
+      "expands": false,
+      "family": "Non-expanding braid",
+      "id": "seed-nonexp-1-8",
+      "innerDiameterMm": 3.2,
+      "kind": "braided",
+      "sizeLabel": "1/8 in"
+    },
+    {
+      "approximate": true,
+      "expands": false,
+      "family": "Non-expanding braid",
+      "id": "seed-nonexp-3-16",
+      "innerDiameterMm": 4.8,
+      "kind": "braided",
+      "sizeLabel": "3/16 in"
+    },
+    {
+      "approximate": true,
+      "expands": false,
+      "family": "Non-expanding braid",
+      "id": "seed-nonexp-1-4",
+      "innerDiameterMm": 6.4,
+      "kind": "braided",
+      "sizeLabel": "1/4 in"
+    },
+    {
+      "approximate": true,
+      "expands": false,
+      "family": "Non-expanding braid",
+      "id": "seed-nonexp-3-8",
+      "innerDiameterMm": 9.5,
+      "kind": "braided",
+      "sizeLabel": "3/8 in"
+    },
+    {
+      "approximate": true,
+      "expands": false,
+      "family": "Non-expanding braid",
+      "id": "seed-nonexp-1-2",
+      "innerDiameterMm": 12.7,
+      "kind": "braided",
+      "sizeLabel": "1/2 in"
+    },
+    {
+      "approximate": true,
+      "expands": false,
+      "family": "Non-expanding braid",
+      "id": "seed-nonexp-5-8",
+      "innerDiameterMm": 15.9,
+      "kind": "braided",
+      "sizeLabel": "5/8 in"
+    },
+    {
+      "approximate": true,
+      "expands": false,
+      "family": "Non-expanding braid",
+      "id": "seed-nonexp-3-4",
+      "innerDiameterMm": 19.1,
+      "kind": "braided",
+      "sizeLabel": "3/4 in"
+    },
+    {
+      "approximate": true,
+      "expands": false,
+      "family": "Non-expanding braid",
+      "id": "seed-nonexp-1-in",
+      "innerDiameterMm": 25.4,
+      "kind": "braided",
+      "sizeLabel": "1 in"
+    },
+    {
+      "approximate": true,
       "family": "Split loom",
       "id": "seed-loom-1-8",
       "innerDiameterMm": 3.2,

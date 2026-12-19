@@ -828,6 +828,59 @@ private slots:
             QVERIFY(t.approximate); // shipped values must be marked approximate
         for (const Sleeving &s : seed.sleevings)
             QVERIFY(s.approximate);
+        // Non-expanding braid (v0.1.2): a type of its own in the seed, 1/8 to 1 in, braid that
+        // does not expand, so it shows in the sleeving Type list of segments.
+        std::vector<const Sleeving *> fixed;
+        for (const Sleeving &s : seed.sleevings) {
+            if (s.family == u"Non-expanding braid"_s)
+                fixed.push_back(&s);
+        }
+        QCOMPARE(fixed.size(), size_t(8));
+        for (const Sleeving *s : fixed)
+            QCOMPARE(s->kind, SleevingKind::NonExpandingBraid);
+        QCOMPARE(fixed.front()->sizeLabel, u"1/8 in"_s);
+        QCOMPARE(fixed.front()->innerDiameterMm, 3.2);
+        QCOMPARE(fixed.back()->sizeLabel, u"1 in"_s);
+        QCOMPARE(fixed.back()->innerDiameterMm, 25.4);
+        QVERIFY(seed.sleevingFamilies().contains(u"Non-expanding braid"_s));
+        // It is a choice in the Type list of the several-segments sleeving panel.
+        {
+            Document document;
+            document.model()->setUserLibrary(seed);
+            document.model()->reset(typedSample());
+            SegmentsSleevingPanel panel(&document);
+            panel.setSegments({u"seg1"_s, u"seg2"_s});
+            auto *family = panel.findChild<QComboBox *>(u"segmentsSleevingFamily"_s);
+            QVERIFY(family->findText(u"Non-expanding braid"_s) >= 0);
+            family->setCurrentIndex(family->findText(u"Non-expanding braid"_s));
+            emit family->activated(family->currentIndex());
+            auto *size = panel.findChild<QComboBox *>(u"segmentsSleevingSize"_s);
+            QCOMPARE(size->count(), 9); // "Choose a size" + 8
+            if (const QString out = qEnvironmentVariable("TBH_SCREENSHOT_DIR"); !out.isEmpty()) {
+                panel.resize(380, 360);
+                panel.show();
+                family->showPopup();
+                QTest::qWait(30);
+                panel.grab().save(out + u"/segments-nonexpanding.png"_s);
+                family->hidePopup();
+            }
+        }
+        // An existing library (all the older seed entries offered) gets exactly these 8.
+        {
+            Library older = seed;
+            std::erase_if(older.sleevings, [](const Sleeving &s) { return s.family == u"Non-expanding braid"_s; });
+            QSettings settings;
+            const QVariant offeredBefore = settings.value(u"library/seedEntriesOffered"_s);
+            settings.setValue(u"library/seedEntriesOffered"_s, libraryStore::seedEntryKeys(older));
+            const Library got = libraryStore::withNewSeedEntries(older, seed);
+            QCOMPARE(got.sleevings.size(), older.sleevings.size() + 8);
+            QVERIFY(got.sleeving(u"seed-nonexp-1-4"_s));
+            if (offeredBefore.isValid())
+                settings.setValue(u"library/seedEntriesOffered"_s, offeredBefore);
+            else
+                settings.remove(u"library/seedEntriesOffered"_s);
+            QFile::remove(libraryStore::userLibraryPath());
+        }
         // Connector parts: Deutsch DT / DTM / DTP and AMPSEAL housings, Molex CMC terminals.
         QVERIFY(seed.connectorParts.size() >= 30);
         QVERIFY(seed.pinParts.size() >= 19);

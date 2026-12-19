@@ -4,6 +4,10 @@
 TXL, GXL, SXL (SAE J1128), FLRY-B (ISO 6722) and M22759/16 and /32 (ETFE, "Tefzel") wire,
 and common sleeving sizes.
 
+The "Non-expanding braid" sleeving sizes (v0.1.2) are nominal: the inside diameter is the
+size label, as for the PET braid. Fixed-size braid such as nylon multifilament runs a little
+different by maker; enter your own sleeving's measured inside diameter.
+
 **These numbers are approximate.** They are reasonable starting points, not datasheet
 values. Every entry is marked `"approximate": true` and the app labels it as such until
 the user edits it. Verify against your manufacturer's datasheets before relying on bundle
