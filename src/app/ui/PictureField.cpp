@@ -1,0 +1,112 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+#include "ui/PictureField.h"
+
+#include "ui/FileFolders.h"
+#include "ui/PartImage.h"
+
+#include <QClipboard>
+#include <QFile>
+#include <QFileDialog>
+#include <QGuiApplication>
+#include <QHBoxLayout>
+#include <QLabel>
+#include <QMessageBox>
+#include <QPainter>
+#include <QPixmap>
+#include <QPushButton>
+#include <QVBoxLayout>
+
+namespace tbh::app {
+
+PictureField::PictureField(const QString &title, const QString &toolTip, int previewHeight, QWidget *parent)
+    : QWidget(parent)
+    , m_title(title)
+    , m_previewHeight(previewHeight)
+    , m_preview(new QLabel(this))
+    , m_remove(new QPushButton(tr("Remove"), this))
+{
+    auto *choose = new QPushButton(tr("Choose..."), this);
+    choose->setAccessibleName(tr("%1: choose a file").arg(title));
+    choose->setToolTip(toolTip);
+    auto *paste = new QPushButton(tr("Paste"), this);
+    paste->setAccessibleName(tr("%1: paste").arg(title));
+    paste->setToolTip(tr("Use the picture on the clipboard, e.g. a screenshot of the datasheet"));
+    m_remove->setAccessibleName(tr("%1: remove").arg(title));
+    m_preview->setAccessibleName(title);
+    m_preview->setToolTip(toolTip);
+    m_preview->setFixedHeight(previewHeight);
+    m_preview->setMinimumWidth(150);
+    m_preview->setAlignment(Qt::AlignCenter);
+    m_preview->setFrameShape(QFrame::StyledPanel);
+    auto *buttons = new QVBoxLayout;
+    buttons->addWidget(choose);
+    buttons->addWidget(paste);
+    buttons->addWidget(m_remove);
+    buttons->addStretch();
+    auto *row = new QHBoxLayout(this);
+    row->setContentsMargins(0, 0, 0, 0);
+    row->addWidget(m_preview, 1);
+    row->addLayout(buttons);
+    connect(choose, &QPushButton::clicked, this, &PictureField::choose);
+    connect(paste, &QPushButton::clicked, this, &PictureField::paste);
+    connect(m_remove, &QPushButton::clicked, this, [this] { setPicture({}); });
+    showPicture();
+}
+
+void PictureField::setPicture(const QByteArray &picture)
+{
+    m_picture = picture;
+    showPicture();
+    emit pictureChanged();
+}
+
+void PictureField::choose()
+{
+    const QString path = QFileDialog::getOpenFileName(this, m_title, fileFolders::pictureFolder(),
+                                                      tr("Pictures (*.png *.jpg *.jpeg *.svg)"));
+    if (path.isEmpty())
+        return;
+    fileFolders::rememberPicture(path);
+    QFile file(path);
+    QString error = file.open(QIODevice::ReadOnly) ? QString() : file.errorString();
+    const QByteArray picture = error.isEmpty() ? partImage::prepared(file.readAll(), &error) : QByteArray();
+    if (picture.isEmpty())
+        QMessageBox::warning(this, m_title, error);
+    else
+        setPicture(picture);
+}
+
+void PictureField::paste()
+{
+    QString error;
+    const QByteArray picture = partImage::prepared(QGuiApplication::clipboard()->image(), &error);
+    if (picture.isEmpty())
+        QMessageBox::warning(this, m_title, error);
+    else
+        setPicture(picture);
+}
+
+void PictureField::showPicture()
+{
+    m_remove->setEnabled(!m_picture.isEmpty());
+    if (m_picture.isEmpty()) {
+        m_preview->setText(tr("None"));
+        return;
+    }
+    // On white, as it prints: most are black line drawings.
+    const qreal ratio = devicePixelRatioF();
+    const QSizeF size = partImage::size(m_picture).scaled(320, m_previewHeight - 10, Qt::KeepAspectRatio);
+    QPixmap pixmap((size * ratio).toSize().expandedTo(QSize(1, 1)));
+    pixmap.setDevicePixelRatio(ratio);
+    pixmap.fill(Qt::white);
+    QPainter painter(&pixmap);
+    painter.setRenderHint(QPainter::Antialiasing);
+    const bool shown = partImage::paint(painter, QRectF(QPointF(), size), m_picture);
+    painter.end();
+    if (shown)
+        m_preview->setPixmap(pixmap);
+    else
+        m_preview->setText(tr("This picture cannot be read."));
+}
+
+} // namespace tbh::app

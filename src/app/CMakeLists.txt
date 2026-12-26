@@ -38,6 +38,7 @@ add_library(tbh_app_lib STATIC
     ui/ExportOptionsDialog.h ui/ExportOptionsDialog.cpp
     ui/FileFolders.h ui/FileFolders.cpp
     ui/PartImage.h ui/PartImage.cpp
+    ui/PictureField.h ui/PictureField.cpp
     ui/RevisionHistoryDialog.h ui/RevisionHistoryDialog.cpp
     ui/LibraryDialog.h ui/LibraryDialog.cpp
     ui/PricesPage.h ui/PricesPage.cpp

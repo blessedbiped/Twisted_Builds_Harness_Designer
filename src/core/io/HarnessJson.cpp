@@ -49,6 +49,8 @@ struct EnumName
 
 constexpr EnumName<AccessoryKind> kAccessoryKinds[] = {{AccessoryKind::Label, "label"},
                                                        {AccessoryKind::Tie, "tie"}};
+constexpr EnumName<PictureSide> kPictureSides[] = {{PictureSide::Bottom, "bottom"}, {PictureSide::Left, "left"},
+                                                   {PictureSide::Top, "top"}, {PictureSide::Right, "right"}};
 constexpr EnumName<BootKind> kBootKinds[] = {{BootKind::Straight, "straight"}, {BootKind::Angle45, "45"},
                                              {BootKind::Angle90, "90"},       {BootKind::TBreakout, "t"},
                                              {BootKind::YBreakout, "y"},      {BootKind::MultiLeg, "multiLeg"},
@@ -1359,6 +1361,11 @@ Library readLibrary(ObjectReader r)
             p.accessories.push_back(accessory);
         }
         p.viewImage = QByteArray::fromBase64(pr.string("viewImage").toLatin1());
+        p.layoutImage = QByteArray::fromBase64(pr.string("layoutImage").toLatin1());
+        p.layoutImageSize = pr.number("layoutImageSize", p.layoutImageSize);
+        if (!(p.layoutImageSize > 0))
+            fail(Tr::tr("Connector part \"%1\" has a layout picture size that is not positive.").arg(p.partNumber));
+        p.layoutImageWires = pr.enumValue("layoutImageWires", kPictureSides, PictureSide::Bottom);
         p.approximate = pr.boolean("approximate", false);
         p.extra = pr.extra();
         if (library.connectorPart(p.partNumber))
@@ -1554,6 +1561,13 @@ QJsonObject writeLibrary(const Library &library)
             o.remove(u"viewImage");
         else
             o[u"viewImage"] = QString::fromLatin1(p.viewImage.toBase64());
+        for (const char16_t *key : {u"layoutImage", u"layoutImageSize", u"layoutImageWires"})
+            o.remove(QStringView(key));
+        if (!p.layoutImage.isEmpty()) {
+            o[u"layoutImage"] = QString::fromLatin1(p.layoutImage.toBase64());
+            o[u"layoutImageSize"] = p.layoutImageSize;
+            o[u"layoutImageWires"] = enumToString(kPictureSides, p.layoutImageWires);
+        }
         o[u"approximate"] = p.approximate;
         connectorParts.append(o);
     }

@@ -2367,6 +2367,80 @@ private slots:
     }
 
     // M3 acceptance: clicking a wire in the schematic shows its explained length.
+    // #35: a housing's own picture in place of the plug symbol. The picture is 100 x 50 with a
+    // red strip on its left, where its wires leave; drawn 80 long. ecu (n1) has its segment on
+    // the right, so it faces left (3): the red side ends up on the right, at the segment.
+    void connectorPictures()
+    {
+        const QByteArray svg = "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 50'>"
+                               "<rect width='100' height='50' fill='#00ff00'/><rect width='20' height='50' fill='#ff0000'/></svg>";
+        HarnessModel model;
+        SelectionModel selection(&model);
+        Library library;
+        ConnectorPart housing;
+        housing.partNumber = u"H1"_s;
+        housing.cavityLabels = {u"1"_s};
+        library.connectorParts = {housing};
+        model.setUserLibrary(library);
+        Harness h = sample();
+        h.connectors[0].partNumber = u"H1"_s;
+        model.reset(h);
+        LayoutScene scene(&model, &selection);
+        scene.refreshCaptions();
+        LayoutNodeItem *item = scene.nodeItem(u"n1"_s);
+        QCOMPARE(item->facing(), 3);
+        QVERIFY(!item->hasPicture());
+        const QRectF plug = item->symbolRect();
+
+        library.connectorParts[0].layoutImage = svg;
+        library.connectorParts[0].layoutImageSize = 80;
+        library.connectorParts[0].layoutImageWires = PictureSide::Left;
+        model.setUserLibrary(library);
+        scene.refreshCaptions();
+        QVERIFY(item->hasPicture());
+        // 80 x 40, its wire side at the node, reaching left.
+        const QRectF r = item->symbolRect();
+        QCOMPARE(r.toAlignedRect(), QRect(-80, -20, 80, 40));
+        QVERIFY(item->labelRect().right() < r.left()); // the name past the picture
+        QVERIFY(!scene.nodeItem(u"n3"_s)->hasPicture()); // another part
+        auto render = [&](const QRectF &source, qreal scale) {
+            QImage image((source.size() * scale).toSize(), QImage::Format_RGB32);
+            image.fill(Qt::white);
+            QPainter painter(&image);
+            painter.setRenderHint(QPainter::Antialiasing);
+            scene.render(&painter, QRectF(image.rect()), source);
+            return image;
+        };
+        const QRectF source = item->mapRectToScene(r);
+        const QImage image = render(source, 1);
+        QCOMPARE(image.pixelColor(75, 5), QColor(Qt::red));
+        QCOMPARE(image.pixelColor(10, 5), QColor(Qt::green));
+        // From the bottom: 40 wide across the harness and 80 out along it when turned the other way.
+        library.connectorParts[0].layoutImageWires = PictureSide::Bottom;
+        model.setUserLibrary(library);
+        scene.refreshCaptions();
+        QCOMPARE(item->symbolRect().toAlignedRect(), QRect(-40, -40, 40, 80));
+        if (const QString out = qEnvironmentVariable("TBH_SCREENSHOT_DIR"); !out.isEmpty()) {
+            library.connectorParts[0].layoutImage =
+                "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 70'><g fill='none' stroke='#000' stroke-width='2'>"
+                "<rect x='30' y='5' width='85' height='60' rx='6'/><rect x='2' y='18' width='28' height='34'/>"
+                "<path d='M45 15h55M45 35h55M45 55h55'/><circle cx='105' cy='35' r='5'/></g></svg>";
+            library.connectorParts[0].layoutImageWires = PictureSide::Left;
+            model.setUserLibrary(library);
+            scene.refreshCaptions();
+            Selection s;
+            s.connectors.insert(u"ecu"_s);
+            selection.setSelection(s);
+            render(scene.itemsBoundingRect().adjusted(-20, -20, 20, 20), 2).save(out + u"/connector-picture.png"_s);
+        }
+        // Gone from the library, or unreadable: the symbol again.
+        library.connectorParts[0].layoutImage = "not a picture";
+        model.setUserLibrary(library);
+        scene.refreshCaptions();
+        QVERIFY(!item->hasPicture());
+        QCOMPARE(item->symbolRect(), plug);
+    }
+
     void clickingWireShowsLength()
     {
         QTemporaryDir dir;

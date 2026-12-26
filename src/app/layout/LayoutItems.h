@@ -5,6 +5,7 @@
 // are the entered values, never derived from the drawing.
 
 #include "model/Harness.h"
+#include "ui/PartImage.h"
 
 #include <QColor>
 #include <QGraphicsItem>
@@ -62,6 +63,10 @@ public:
     // Splice covering (Phase 12): splices draw a band over them, styled by the covering.
     void setCovering(SpliceCoveringKind kind);
     SpliceCoveringKind covering() const { return m_covering; }
+    // #35: a connector's own picture in place of the plug symbol, its longer side `size` long
+    // and turned so that its `wires` side faces the segments. Null = the symbol.
+    void setPicture(const partImage::Picture &picture, qreal size, PictureSide wires);
+    bool hasPicture() const { return !m_pictureRect.isNull(); }
     // True if `itemPos` is on one of the short leads beside the node. Dragging a lead draws
     // a segment; dragging the node itself moves it.
     bool isStubAt(const QPointF &itemPos) const;
@@ -131,6 +136,10 @@ private:
     QString m_subLabel;
     qreal m_subLabelWidth = 0;
     SpliceCoveringKind m_covering = SpliceCoveringKind::None;
+    partImage::Picture m_picture;
+    qreal m_pictureSize = 0;
+    PictureSide m_pictureWires = PictureSide::Bottom;
+    QRectF m_pictureRect; // as turned, in the facing-up frame: the wires enter at the origin from below
 };
 
 class LayoutSegmentItem : public QGraphicsItem

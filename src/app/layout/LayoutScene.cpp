@@ -387,6 +387,23 @@ void LayoutScene::scheduleRefresh()
     });
 }
 
+void LayoutScene::updatePicture(LayoutNodeItem *item)
+{
+    const Connector *c = item->node().type == LayoutNodeType::Connector ? m_model->find<Connector>(item->node().refId) : nullptr;
+    const ConnectorPart *part = c ? m_model->library().connectorPart(c->partNumber) : nullptr;
+    if (!part || part->layoutImage.isEmpty()) {
+        if (item->hasPicture())
+            item->setPicture({}, 0, PictureSide::Bottom);
+        return;
+    }
+    auto &[bytes, picture] = m_pictures[part->partNumber];
+    if (bytes != part->layoutImage) {
+        bytes = part->layoutImage;
+        picture = partImage::Picture(bytes);
+    }
+    item->setPicture(picture, part->layoutImageSize, part->layoutImageWires);
+}
+
 void LayoutScene::refreshCaptions()
 {
     const Harness &h = m_model->harness();
@@ -419,6 +436,7 @@ void LayoutScene::refreshCaptions()
         for (const QString &id : node.sharedRefIds)
             names.append(labels.value(id));
         item->setNode(node, names.join(tr(", ")));
+        updatePicture(item);
         // Splice covering (Phase 12): a band over the splice (the first of splices side by
         // side that has one).
         SpliceCoveringKind covering = SpliceCoveringKind::None;

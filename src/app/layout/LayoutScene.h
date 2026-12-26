@@ -111,6 +111,9 @@ private:
     std::optional<calc::HighlightSet> m_highlight;
     void applyHighlight();
     QHash<QString, LayoutNodeItem *> m_nodes;
+    // #35: the layout pictures read so far, by housing part number, with the bytes they came from.
+    void updatePicture(LayoutNodeItem *item);
+    QHash<QString, std::pair<QByteArray, partImage::Picture>> m_pictures;
     QHash<QString, LayoutSegmentItem *> m_segments;
     void refreshFlagNumbers();
     bool m_flagNoteText = true;

@@ -363,10 +363,18 @@ void mergeImportedParts(Library &library, const PartsCsv &imported, int *added, 
     for (const ConnectorPart &part : imported.connectorParts) {
         const bool exists = library.connectorPart(part.partNumber);
         ++(exists ? *replaced : *added);
-        // A CSV file holds no pictures: the one the housing has stays.
+        // A CSV file holds no pictures: those the housing has stay.
         ConnectorPart merged = part;
-        if (exists && merged.viewImage.isEmpty())
-            merged.viewImage = library.connectorPart(part.partNumber)->viewImage;
+        if (exists) {
+            const ConnectorPart &old = *library.connectorPart(part.partNumber);
+            if (merged.viewImage.isEmpty())
+                merged.viewImage = old.viewImage;
+            if (merged.layoutImage.isEmpty()) {
+                merged.layoutImage = old.layoutImage;
+                merged.layoutImageSize = old.layoutImageSize;
+                merged.layoutImageWires = old.layoutImageWires;
+            }
+        }
         putLast(library.connectorParts, std::move(merged),
                 [](const ConnectorPart &a, const ConnectorPart &b) { return a.partNumber == b.partNumber; });
     }

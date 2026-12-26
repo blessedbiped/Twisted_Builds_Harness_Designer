@@ -631,6 +631,8 @@ struct HousingAccessory {
     bool operator==(const HousingAccessory &) const = default;
 };
 
+enum class PictureSide { Bottom, Left, Top, Right };
+
 // A connector housing and the cavity parts made for it.
 struct ConnectorPart {
     QString partNumber;
@@ -649,6 +651,13 @@ struct ConnectorPart {
     // A picture of it, e.g. the mating face with its cavity numbers (#28): the bytes of a PNG,
     // JPEG or SVG file, given by the user. Empty = none.
     QByteArray viewImage;
+    // #35: drawn in the layout in place of the plug symbol; bytes as viewImage. Empty = the
+    // symbol. Its longer side is `layoutImageSize` drawing units (the grid is 10; the plug
+    // symbol about 24), and the wires leave its `layoutImageWires` side: the picture is turned
+    // so that side faces them.
+    QByteArray layoutImage;
+    double layoutImageSize = 60.0;
+    PictureSide layoutImageWires = PictureSide::Bottom;
     bool approximate = false; // see WireType::approximate
     QJsonObject extra;
 

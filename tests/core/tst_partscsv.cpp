@@ -114,6 +114,8 @@ private slots:
         library.pinParts = example.pinParts;
         library.connectorParts = example.connectorParts;
         library.connectorParts[0].viewImage = "picture";
+        library.connectorParts[0].layoutImage = "outline";
+        library.connectorParts[0].layoutImageSize = 90;
         const PartsCsv plain = readPartsCsv("Type,Part number,Description,Cavities\r\nterminal,EXAMPLE-T1,New text,\r\n"
                                             "housing,EXAMPLE-H4,New housing,1-4\r\n");
         int added = 0, replaced = 0;
@@ -124,6 +126,8 @@ private slots:
         QCOMPARE(t1->description, u"New text"_s);
         QCOMPARE(t1->tools.crimper, u"EXAMPLE-CRIMPER"_s);
         QCOMPARE(library.connectorPart(u"EXAMPLE-H4"_s)->viewImage, QByteArray("picture"));
+        QCOMPARE(library.connectorPart(u"EXAMPLE-H4"_s)->layoutImage, QByteArray("outline"));
+        QCOMPARE(library.connectorPart(u"EXAMPLE-H4"_s)->layoutImageSize, 90.0);
     }
 
     void templateReadsBack()

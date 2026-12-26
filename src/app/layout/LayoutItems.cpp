@@ -370,8 +370,28 @@ QTransform LayoutNodeItem::facingTransform() const
     return QTransform().rotate(90.0 * m_facing);
 }
 
+void LayoutNodeItem::setPicture(const partImage::Picture &picture, qreal size, PictureSide wires)
+{
+    QRectF rect;
+    if (!picture.isNull() && size > 0) {
+        QSizeF drawn = picture.size().scaled(size, size, Qt::KeepAspectRatio);
+        if (wires == PictureSide::Left || wires == PictureSide::Right)
+            drawn.transpose();
+        rect = QRectF(-drawn.width() / 2, -drawn.height(), drawn.width(), drawn.height());
+    }
+    if (rect != m_pictureRect)
+        prepareGeometryChange();
+    m_picture = picture;
+    m_pictureSize = size;
+    m_pictureWires = wires;
+    m_pictureRect = rect;
+    update();
+}
+
 qreal LayoutNodeItem::iconReach() const
 {
+    if (hasPicture())
+        return m_pictureRect.height();
     switch (m_node.type) {
     case LayoutNodeType::Connector:
         return kPlugReach;
@@ -385,6 +405,10 @@ qreal LayoutNodeItem::iconReach() const
 QPainterPath LayoutNodeItem::iconPath() const
 {
     QPainterPath path;
+    if (hasPicture()) {
+        path.addRect(m_pictureRect);
+        return path;
+    }
     if (m_node.type == LayoutNodeType::Connector) {
         // A plug seen from the side: body, and a narrower back where the wires enter.
         path.addRoundedRect(QRectF(-kPlugHalfWidth, -kPlugReach, 2 * kPlugHalfWidth, kPlugReach - kPlugNeck), 3, 3);
@@ -399,6 +423,10 @@ QPainterPath LayoutNodeItem::iconPath() const
 
 QRectF LayoutNodeItem::stubRect(bool right) const
 {
+    if (hasPicture()) {
+        const qreal y = m_pictureRect.center().y(), inner = m_pictureRect.right() + 2;
+        return right ? QRectF(inner, y - 5, kStubLength, 10) : QRectF(-inner - kStubLength, y - 5, kStubLength, 10);
+    }
     if (hasIcon()) {
         // Beside the icon body, across the wire; 10 px tall so it is easy to grab.
         const qreal y = m_node.type == LayoutNodeType::Connector ? -(kPlugReach + kPlugNeck) / 2 : -10 - kRingRadius;
@@ -463,6 +491,8 @@ QRectF LayoutNodeItem::boundingRect() const
     QRectF rect(-30, -30, 60, 60); // icons, leads and selection rings in any facing
     if (m_node.type == LayoutNodeType::Branch)
         return rect | m_branchPath.boundingRect().adjusted(-4, -4, 4, 4);
+    if (hasPicture()) // with its leads and selection outline
+        rect |= facingTransform().mapRect(m_pictureRect.adjusted(-kStubLength - 6, -6, kStubLength + 6, 6));
     return rect | labelRect().adjusted(-2, -2, 2, 2);
 }
 
@@ -524,7 +554,25 @@ void LayoutNodeItem::paint(QPainter *painter, const QStyleOptionGraphicsItem *, 
         return; // branch points have no label
     }
 
-    if (hasIcon()) {
+    if (hasPicture()) {
+        painter->save();
+        painter->setTransform(facingTransform(), true);
+        if (isSelected()) {
+            painter->setPen(QPen(highlight, 3));
+            painter->setBrush(Qt::NoBrush);
+            painter->drawRect(m_pictureRect.adjusted(-2.5, -2.5, 2.5, 2.5));
+        }
+        if (base.lightness() < 128) // most are black lines on nothing: keep them readable
+            painter->fillRect(m_pictureRect, Qt::white);
+        // Turned so its wire side is at the bottom of this frame.
+        static constexpr std::array<int, 4> kTurn{0, -90, 180, 90}; // PictureSide order
+        const QPointF center = m_pictureRect.center();
+        painter->translate(center);
+        painter->rotate(kTurn[size_t(m_pictureWires)]);
+        const QSizeF size = m_picture.size().scaled(m_pictureSize, m_pictureSize, Qt::KeepAspectRatio);
+        m_picture.paint(*painter, QRectF(QPointF(-size.width() / 2, -size.height() / 2), size));
+        painter->restore();
+    } else if (hasIcon()) {
         painter->save();
         painter->setTransform(facingTransform(), true);
         const QPainterPath icon = iconPath();

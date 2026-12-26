@@ -6,19 +6,15 @@
 #include "model/Library.h"
 #include "model/PinLabels.h"
 #include "model/Queries.h"
-#include "ui/FileFolders.h"
-#include "ui/PartImage.h"
+#include "ui/CanvasView.h"
+#include "ui/PictureField.h"
 #include "ui/TableColumns.h"
 #include "ui/WireColors.h"
 #include "ui/properties/PanelWidgets.h"
 
-#include <QClipboard>
 #include <QComboBox>
-#include <QFile>
-#include <QFileDialog>
-#include <QGuiApplication>
-#include <QMessageBox>
-#include <QPainter>
+#include <QDoubleSpinBox>
+#include <QScrollArea>
 #include <QFormLayout>
 #include <QHBoxLayout>
 #include <QHeaderView>
@@ -137,8 +133,17 @@ ConnectorPartsPage::ConnectorPartsPage(QWidget *parent)
     , m_terminals(new QLineEdit(m_form))
     , m_seals(new QLineEdit(m_form))
     , m_plugs(new QLineEdit(m_form))
-    , m_imagePreview(new QLabel(m_form))
-    , m_removeImage(new QPushButton(tr("Remove"), m_form))
+    , m_viewImage(new PictureField(tr("Picture of the housing"),
+                                   tr("A PNG, JPEG or SVG picture of the housing, e.g. its mating face with the cavity "
+                                      "numbers. It prints on the Connector Views sheet of the build package and is kept "
+                                      "in the harness files that use the housing."),
+                                   110, m_form))
+    , m_layoutImage(new PictureField(tr("Layout picture of the housing"),
+                                     tr("A PNG, JPEG or SVG outline drawn in the layout, on screen and printed, in place of "
+                                        "the plug symbol. It is kept in the harness files that use the housing."),
+                                     90, m_form))
+    , m_layoutImageSize(new QDoubleSpinBox(m_form))
+    , m_layoutImageWires(new QComboBox(m_form))
     , m_accessories(new QLineEdit(m_form))
 {
     m_filter->setPlaceholderText(tr("Filter by part number, family, maker..."));
@@ -203,39 +208,49 @@ ConnectorPartsPage::ConnectorPartsPage(QWidget *parent)
     form->addRow(tr("Seals:"), m_seals);
     form->addRow(tr("Cavity plugs:"), m_plugs);
     form->addRow(tr("Accessories:"), m_accessories);
-    auto *chooseImage = new QPushButton(tr("Choose..."), m_form);
-    chooseImage->setAccessibleName(tr("Choose a picture of the housing"));
-    chooseImage->setToolTip(tr("A PNG, JPEG or SVG picture of the housing, e.g. its mating face with the cavity "
-                               "numbers. It prints on the Connector Views sheet of the build package and is kept in "
-                               "the harness files that use the housing."));
-    auto *pasteImage = new QPushButton(tr("Paste"), m_form);
-    pasteImage->setAccessibleName(tr("Paste a picture of the housing"));
-    pasteImage->setToolTip(tr("Use the picture on the clipboard, e.g. a screenshot of the datasheet"));
-    m_removeImage->setAccessibleName(tr("Remove the picture of the housing"));
-    m_imagePreview->setAccessibleName(tr("Picture of the housing"));
-    m_imagePreview->setFixedHeight(110);
-    m_imagePreview->setMinimumWidth(150);
-    m_imagePreview->setAlignment(Qt::AlignCenter);
-    m_imagePreview->setFrameShape(QFrame::StyledPanel);
-    auto *imageButtons = new QVBoxLayout;
-    imageButtons->addWidget(chooseImage);
-    imageButtons->addWidget(pasteImage);
-    imageButtons->addWidget(m_removeImage);
-    imageButtons->addStretch();
-    auto *imageRow = new QHBoxLayout;
-    imageRow->addWidget(m_imagePreview, 1);
-    imageRow->addLayout(imageButtons);
-    form->addRow(tr("Picture:"), imageRow);
-    connect(chooseImage, &QPushButton::clicked, this, &ConnectorPartsPage::chooseImage);
-    connect(pasteImage, &QPushButton::clicked, this, &ConnectorPartsPage::pasteImage);
-    connect(m_removeImage, &QPushButton::clicked, this, [this] {
-        m_viewImage.clear();
-        showImage();
+    form->addRow(tr("Picture:"), m_viewImage);
+    auto *layoutPicture = new QWidget(m_form);
+    auto *layoutPictureBox = new QVBoxLayout(layoutPicture);
+    layoutPictureBox->setContentsMargins(0, 0, 0, 0);
+    layoutPictureBox->addWidget(m_layoutImage);
+    m_layoutImageSize->setRange(1, 60);
+    m_layoutImageSize->setDecimals(1);
+    m_layoutImageSize->setSingleStep(0.5);
+    m_layoutImageSize->setSuffix(tr(" grid squares"));
+    m_layoutImageSize->setAccessibleName(tr("Size of the layout picture"));
+    m_layoutImageSize->setToolTip(tr("How large the picture is in the layout, along its longer side. The layout is not to scale; "
+                                     "the plug symbol is about 2.5 grid squares."));
+    m_layoutImageWires->addItem(tr("bottom"), int(PictureSide::Bottom));
+    m_layoutImageWires->addItem(tr("left side"), int(PictureSide::Left));
+    m_layoutImageWires->addItem(tr("top"), int(PictureSide::Top));
+    m_layoutImageWires->addItem(tr("right side"), int(PictureSide::Right));
+    m_layoutImageWires->setAccessibleName(tr("Side of the layout picture the wires leave from"));
+    m_layoutImageWires->setToolTip(tr("Where the wires come out in the picture. The layout turns the picture so this side "
+                                      "faces the harness."));
+    auto *layoutRow = new QHBoxLayout;
+    auto *sizeLabel = new QLabel(tr("Size:"), layoutPicture);
+    sizeLabel->setBuddy(m_layoutImageSize);
+    auto *wiresLabel = new QLabel(tr("Wires at its:"), layoutPicture);
+    wiresLabel->setBuddy(m_layoutImageWires);
+    layoutRow->addWidget(sizeLabel);
+    layoutRow->addWidget(m_layoutImageSize);
+    layoutRow->addWidget(wiresLabel);
+    layoutRow->addWidget(m_layoutImageWires);
+    layoutRow->addStretch();
+    layoutPictureBox->addLayout(layoutRow);
+    form->addRow(tr("Layout picture:"), layoutPicture);
+    connect(m_layoutImage, &PictureField::pictureChanged, this, [this] {
+        m_layoutImageSize->setEnabled(!m_layoutImage->picture().isEmpty());
+        m_layoutImageWires->setEnabled(!m_layoutImage->picture().isEmpty());
     });
 
     auto *splitter = new QSplitter(this);
     splitter->addWidget(left);
-    splitter->addWidget(m_form);
+    auto *scroll = new QScrollArea(splitter); // two pictures make the form taller than small screens
+    scroll->setWidgetResizable(true);
+    scroll->setFrameShape(QFrame::NoFrame);
+    scroll->setWidget(m_form);
+    splitter->addWidget(scroll);
     splitter->setSizes({320, 460});
     auto *layout = new QVBoxLayout(this);
     layout->addWidget(splitter);
@@ -295,59 +310,6 @@ void ConnectorPartsPage::addPart(ConnectorPart part)
     m_partNumber->selectAll();
 }
 
-void ConnectorPartsPage::chooseImage()
-{
-    const QString path = QFileDialog::getOpenFileName(this, tr("Picture of the Housing"), fileFolders::pictureFolder(),
-                                                      tr("Pictures (*.png *.jpg *.jpeg *.svg)"));
-    if (path.isEmpty())
-        return;
-    fileFolders::rememberPicture(path);
-    QFile file(path);
-    QString error = file.open(QIODevice::ReadOnly) ? QString() : file.errorString();
-    const QByteArray image = error.isEmpty() ? partImage::prepared(file.readAll(), &error) : QByteArray();
-    if (image.isEmpty()) {
-        QMessageBox::warning(this, tr("Picture of the Housing"), error);
-        return;
-    }
-    m_viewImage = image;
-    showImage();
-}
-
-void ConnectorPartsPage::pasteImage()
-{
-    QString error;
-    const QByteArray image = partImage::prepared(QGuiApplication::clipboard()->image(), &error);
-    if (image.isEmpty()) {
-        QMessageBox::warning(this, tr("Picture of the Housing"), error);
-        return;
-    }
-    m_viewImage = image;
-    showImage();
-}
-
-void ConnectorPartsPage::showImage()
-{
-    m_removeImage->setEnabled(!m_viewImage.isEmpty());
-    if (m_viewImage.isEmpty()) {
-        m_imagePreview->setText(tr("None"));
-        return;
-    }
-    // On white, as it prints: most are black line drawings.
-    const qreal ratio = devicePixelRatioF();
-    const QSizeF size = partImage::size(m_viewImage).scaled(320, 100, Qt::KeepAspectRatio);
-    QPixmap pixmap((size * ratio).toSize().expandedTo(QSize(1, 1)));
-    pixmap.setDevicePixelRatio(ratio);
-    pixmap.fill(Qt::white);
-    QPainter painter(&pixmap);
-    painter.setRenderHint(QPainter::Antialiasing);
-    const bool shown = partImage::paint(painter, QRectF(QPointF(), size), m_viewImage);
-    painter.end();
-    if (shown)
-        m_imagePreview->setPixmap(pixmap);
-    else
-        m_imagePreview->setText(tr("This picture cannot be read."));
-}
-
 void ConnectorPartsPage::load(const std::vector<ConnectorPart> &parts)
 {
     m_parts = parts;
@@ -400,8 +362,10 @@ void ConnectorPartsPage::show(int index)
     m_seals->setText(joinList(part.seals));
     m_plugs->setText(joinList(part.plugs));
     m_accessories->setText(housingAccessoriesText(part.accessories));
-    m_viewImage = part.viewImage;
-    showImage();
+    m_viewImage->setPicture(part.viewImage);
+    m_layoutImage->setPicture(part.layoutImage);
+    m_layoutImageSize->setValue(part.layoutImageSize / kCanvasGrid);
+    m_layoutImageWires->setCurrentIndex(m_layoutImageWires->findData(int(part.layoutImageWires)));
 }
 
 bool ConnectorPartsPage::storeCurrent(QString *error)
@@ -441,7 +405,12 @@ bool ConnectorPartsPage::storeCurrent(QString *error)
     part.seals = splitList(m_seals->text());
     part.plugs = splitList(m_plugs->text());
     part.accessories = *accessories;
-    part.viewImage = m_viewImage;
+    part.viewImage = m_viewImage->picture();
+    const ConnectorPart defaults;
+    part.layoutImage = m_layoutImage->picture();
+    part.layoutImageSize = part.layoutImage.isEmpty() ? defaults.layoutImageSize : m_layoutImageSize->value() * kCanvasGrid;
+    part.layoutImageWires = part.layoutImage.isEmpty() ? defaults.layoutImageWires
+                                                       : PictureSide(m_layoutImageWires->currentData().toInt());
     return true;
 }
 

@@ -667,8 +667,12 @@ private slots:
         library.pinParts = {terminal};
         const QByteArray plain = io::serializeLibrary(library);
         QVERIFY(!plain.contains("viewImage"));
+        QVERIFY(!plain.contains("layoutImage"));
         QVERIFY(!plain.contains("tools"));
         library.connectorParts[0].viewImage = QByteArray::fromHex("89504e470d0a1a0a00ff");
+        library.connectorParts[0].layoutImage = "<svg/>"; // #35
+        library.connectorParts[0].layoutImageSize = 85;
+        library.connectorParts[0].layoutImageWires = PictureSide::Right;
         library.pinParts[0].tools = {u"AF8"_s, u"TH474 (BK)"_s, {}, {}};
         QString error;
         const auto read = io::deserializeLibrary(io::serializeLibrary(library), &error);

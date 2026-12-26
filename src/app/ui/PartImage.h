@@ -9,7 +9,10 @@
 #include <QRectF>
 #include <QSizeF>
 
+#include <memory>
+
 class QPainter;
+class QSvgRenderer;
 
 namespace tbh::app::partImage {
 
@@ -28,5 +31,24 @@ QByteArray prepared(const QImage &image, QString *error);
 QSizeF size(const QByteArray &data);
 // Draws it as large as fits in the middle of `area`, keeping its shape. False if it cannot be read.
 bool paint(QPainter &painter, const QRectF &area, const QByteArray &data);
+
+
+// A picture read once, for drawing it often (the layout).
+class Picture
+{
+public:
+    Picture() = default;
+    explicit Picture(const QByteArray &data);
+
+    bool isNull() const { return m_size.isEmpty(); }
+    QSizeF size() const { return m_size; }
+    // Fills `target`.
+    void paint(QPainter &painter, const QRectF &target) const;
+
+private:
+    QImage m_image;
+    std::shared_ptr<QSvgRenderer> m_svg;
+    QSizeF m_size;
+};
 
 } // namespace tbh::app::partImage

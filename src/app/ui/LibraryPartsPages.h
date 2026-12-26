@@ -9,6 +9,7 @@
 #include <QWidget>
 
 class QComboBox;
+class QDoubleSpinBox;
 class QLabel;
 class QLineEdit;
 class QListWidget;
@@ -16,6 +17,8 @@ class QPushButton;
 class QTableWidget;
 
 namespace tbh::app {
+
+class PictureField;
 
 // True if `filter` (trimmed, any case) is in one of `fields`, or is empty: the filter boxes
 // of the Parts Library tabs.
@@ -42,10 +45,6 @@ private:
     void show(int index);
     bool storeCurrent(QString *error);
     void addPart(ConnectorPart part);
-    // The picture (#28): takes a file's bytes or the clipboard's, and shows it.
-    void chooseImage();
-    void pasteImage();
-    void showImage();
 
     std::vector<ConnectorPart> m_parts;
     int m_current = -1;
@@ -63,9 +62,10 @@ private:
     QLineEdit *m_terminals;
     QLineEdit *m_seals;
     QLineEdit *m_plugs;
-    QByteArray m_viewImage; // the selected housing's, as edited
-    QLabel *m_imagePreview;
-    QPushButton *m_removeImage;
+    PictureField *m_viewImage;   // #28
+    PictureField *m_layoutImage; // #35, with its size and side below it
+    QDoubleSpinBox *m_layoutImageSize;
+    QComboBox *m_layoutImageWires;
     QLineEdit *m_accessories; // "Wedgelock: W2S; TPA: 1234-567 x2"
 };
 

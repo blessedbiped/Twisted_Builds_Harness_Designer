@@ -110,27 +110,44 @@ QSizeF size(const QByteArray &data)
     return readBitmap(data).size();
 }
 
-bool paint(QPainter &painter, const QRectF &area, const QByteArray &data)
+Picture::Picture(const QByteArray &data)
 {
-    auto fitted = [&](const QSizeF &size) {
-        QRectF target(QPointF(), size.scaled(area.size(), Qt::KeepAspectRatio));
-        target.moveCenter(area.center());
-        return target;
-    };
+    if (data.isEmpty())
+        return;
     if (isSvg(data)) {
-        QSvgRenderer renderer(data);
-        if (!renderer.isValid() || svgSize(renderer).isEmpty())
-            return false;
-        renderer.render(&painter, fitted(svgSize(renderer)));
-        return true;
+        auto svg = std::make_shared<QSvgRenderer>(data);
+        if (svg->isValid()) {
+            m_size = svgSize(*svg);
+            m_svg = std::move(svg);
+        }
+        return;
     }
-    const QImage image = readBitmap(data);
-    if (image.isNull())
-        return false;
+    m_image = readBitmap(data);
+    m_size = m_image.size();
+}
+
+void Picture::paint(QPainter &painter, const QRectF &target) const
+{
+    if (isNull())
+        return;
+    if (m_svg) {
+        m_svg->render(&painter, target);
+        return;
+    }
     painter.save();
     painter.setRenderHint(QPainter::SmoothPixmapTransform);
-    painter.drawImage(fitted(image.size()), image);
+    painter.drawImage(target, m_image);
     painter.restore();
+}
+
+bool paint(QPainter &painter, const QRectF &area, const QByteArray &data)
+{
+    const Picture picture(data);
+    if (picture.isNull())
+        return false;
+    QRectF target(QPointF(), picture.size().scaled(area.size(), Qt::KeepAspectRatio));
+    target.moveCenter(area.center());
+    picture.paint(painter, target);
     return true;
 }
 
