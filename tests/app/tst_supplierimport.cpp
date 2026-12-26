@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // The preview of a supplier's file (#7), and what reaches the parts library.
 #include "io/SupplierCsv.h"
+#include "ui/PricesPage.h"
 #include "ui/LibraryDialog.h"
 #include "ui/SupplierImportDialog.h"
 
@@ -11,6 +12,8 @@
 #include <QSettings>
 #include <QStandardPaths>
 #include <QTableWidget>
+#include <QCheckBox>
+#include <QTabWidget>
 #include <QTest>
 
 using namespace tbh;
@@ -93,6 +96,52 @@ private slots:
         QCOMPARE(parts.result(), int(QDialog::Accepted));
         QCOMPARE(parts.library().connectorParts.size(), size_t(8));
         QVERIFY(parts.library().connectorPart(u"DT04-3P-CE03"_s)->approximate);
+    }
+
+    void pricesInThePreviewAndTheLibrary()
+    {
+        Library library;
+        PinPart had;
+        had.partNumber = u"X1"_s;
+        library.pinParts = {had};
+        library.setPrice({PriceKind::Part, u"X1"_s, 9.0, 1, {}});
+        const SupplierTable table = readSupplierTable(
+            "Mfr Part #,Description,Price,Min Qty\nX1,PIN CONTACT,0.25,500\nX2,PIN CONTACT,0.50,1\n");
+        SupplierImportDialog dialog(table, library);
+        auto *preview = dialog.findChild<QTableWidget *>(u"supplierParts"_s);
+        QVERIFY(preview->item(0, C::Price)->text().contains(u"500"_s));
+        QCOMPARE(dialog.library().price(PriceKind::Part, u"X1"_s)->price, 9.0);
+        dialog.findChild<QCheckBox *>(u"updatePrices"_s)->setChecked(true);
+        QCOMPARE(dialog.library().price(PriceKind::Part, u"X1"_s)->price, 0.25);
+        QCOMPARE(dialog.library().price(PriceKind::Part, u"X2"_s)->price, 0.50);
+
+        // On to the library's Prices tab, where they can be typed too.
+        LibraryDialog parts(library);
+        parts.takeSupplierParts(dialog.library(), dialog.imported());
+        auto *prices = parts.findChild<QTableWidget *>(u"prices"_s);
+        const auto rowOf = [&](const QString &number) {
+            for (int r = 0; r < prices->rowCount(); ++r)
+                if (prices->item(r, PricesPage::Name)->text() == number)
+                    return r;
+            return -1;
+        };
+        QVERIFY(rowOf(u"X2"_s) >= 0);
+        QCOMPARE(prices->item(rowOf(u"X1"_s), PricesPage::MinQuantity)->text(), u"500"_s);
+        prices->item(rowOf(u"X2"_s), PricesPage::Price)->setText(u"0.75"_s);
+        prices->item(rowOf(u"X1"_s), PricesPage::Price)->setText(QString());
+        parts.accept();
+        QCOMPARE(parts.library().price(PriceKind::Part, u"X2"_s)->price, 0.75);
+        QVERIFY(!parts.library().price(PriceKind::Part, u"X1"_s));
+        if (const QString out = qEnvironmentVariable("TBH_SCREENSHOT_DIR"); !out.isEmpty()) {
+            LibraryDialog shown(parts.library());
+            auto *tabs = shown.findChild<QTabWidget *>();
+            for (int i = 0; i < tabs->count(); ++i)
+                if (tabs->tabText(i) == u"Prices"_s)
+                    tabs->setCurrentIndex(i);
+            shown.show();
+            QTest::qWait(30);
+            shown.grab().save(out + u"/library-prices.png"_s);
+        }
     }
 
     void columnChoicesAreRemembered()

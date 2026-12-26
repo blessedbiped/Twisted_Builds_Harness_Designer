@@ -946,6 +946,33 @@ private slots:
         QCOMPARE(items(K::SpliceCovering, u"sp"_s), QList<int>{});
     }
 
+    // #37: a part picked from the library shows the library's description.
+    void descriptionsFromTheLibrary()
+    {
+        Harness h = bomSample();
+        h.connectors[0].description.clear();
+        Library library = bomLibrary();
+        ConnectorPart housing;
+        housing.partNumber = u"ECU-PN"_s;
+        housing.description = u"4 way receptacle"_s;
+        library.connectorParts = {housing};
+        PinPart terminal;
+        terminal.partNumber = u"T-1"_s;
+        terminal.description = u"Pin, 16-20 AWG"_s;
+        library.pinParts = {terminal};
+        const auto described = [&](const QString &number) {
+            for (const PartLine &p : buildBom(h, library).parts)
+                if (p.partNumber == number)
+                    return p.description;
+            return u"not found"_s;
+        };
+        QCOMPARE(described(u"ECU-PN"_s), u"4 way receptacle"_s);
+        QCOMPARE(described(u"T-1"_s), u"Pin, 16-20 AWG"_s);
+        QCOMPARE(described(u"T-2"_s), QString()); // not in the library
+        h.connectors[0].description = u"Main ECU"_s; // what the user typed wins
+        QCOMPARE(described(u"ECU-PN"_s), u"Main ECU"_s);
+    }
+
     void flagged()
     {
         // BLK group without length, connector and terminal lines without P/N, unknown sleeving.

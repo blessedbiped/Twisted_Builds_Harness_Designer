@@ -1,13 +1,17 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "ui/SupplierImportDialog.h"
 
+#include "bom/Cost.h"
 #include "model/Queries.h"
 
+#include <QCheckBox>
 #include <QComboBox>
+#include <QDate>
 #include <QDialogButtonBox>
 #include <QHBoxLayout>
 #include <QHeaderView>
 #include <QLabel>
+#include <QLocale>
 #include <QPushButton>
 #include <QSettings>
 #include <QSplitter>
@@ -31,7 +35,7 @@ constexpr QLatin1StringView kColumnsKey("supplierImport/columns");
 // The fields as saved in the settings, in SupplierField order.
 const char *const kFieldKeys[] = {"ignore",   "partNumber", "manufacturer", "description", "addToDescription",
                                   "family",   "category",   "positions",    "contacts",    "wireMin",
-                                  "wireMax",  "wireRange",  "contactSize"};
+                                  "wireMax",  "wireRange",  "contactSize",  "price",       "minQuantity"};
 static_assert(std::size(kFieldKeys) == io::kSupplierFieldCount);
 
 QString fieldName(SupplierField field)
@@ -50,6 +54,8 @@ QString fieldName(SupplierField field)
     case SupplierField::WireMax: return SupplierImportDialog::tr("Wire size, largest");
     case SupplierField::WireRange: return SupplierImportDialog::tr("Wire size range");
     case SupplierField::ContactSize: return SupplierImportDialog::tr("Contact size");
+    case SupplierField::Price: return SupplierImportDialog::tr("Price for one");
+    case SupplierField::MinQuantity: return SupplierImportDialog::tr("Smallest quantity at that price");
     }
     return {};
 }
@@ -78,6 +84,7 @@ SupplierImportDialog::SupplierImportDialog(const io::SupplierTable &table, const
     , m_columnTable(new QTableWidget(int(table.headers.size()), 3, this))
     , m_preview(new QTableWidget(int(table.rows.size()), ColumnCount, this))
     , m_type(new QComboBox(this))
+    , m_updatePrices(new QCheckBox(tr("&Replace prices already in the library"), this))
     , m_status(new QLabel(this))
     , m_import(nullptr)
 {
@@ -132,7 +139,7 @@ SupplierImportDialog::SupplierImportDialog(const io::SupplierTable &table, const
     m_preview->setObjectName(u"supplierParts"_s);
     m_preview->setAccessibleName(tr("Parts in the file"));
     m_preview->setHorizontalHeaderLabels({tr("Import"), tr("What happens"), tr("Type"), tr("Part number"), tr("Manufacturer"),
-                                          tr("Description"), tr("Family"), tr("Contacts"), tr("Cavities"), tr("Wire sizes")});
+                                          tr("Description"), tr("Family"), tr("Contacts"), tr("Cavities"), tr("Wire sizes"), tr("Price")});
     m_preview->verticalHeader()->hide();
     m_preview->setSelectionBehavior(QAbstractItemView::SelectRows);
     m_preview->horizontalHeaderItem(Cavities)->setToolTip(tr("Housings: the cavity labels, e.g. 1-12 or A1-A8, B1-B8. "
@@ -177,6 +184,10 @@ SupplierImportDialog::SupplierImportDialog(const io::SupplierTable &table, const
     typeRow->addWidget(typeLabel);
     typeRow->addWidget(m_type);
     typeRow->addStretch();
+    typeRow->addWidget(m_updatePrices);
+    m_updatePrices->setObjectName(u"updatePrices"_s);
+    m_updatePrices->setToolTip(tr("For a new download of parts you have: takes this file's prices over the older ones."));
+    connect(m_updatePrices, &QCheckBox::toggled, this, &SupplierImportDialog::refreshPreview);
     auto *lower = new QWidget(this);
     auto *lowerLayout = new QVBoxLayout(lower);
     lowerLayout->setContentsMargins(0, 0, 0, 0);
@@ -255,6 +266,7 @@ void SupplierImportDialog::refreshPreview()
     m_result = m_library;
     m_outcomes.clear();
     m_imported.clear();
+    const QString today = QDate::currentDate().toString(Qt::ISODate);
     int added = 0, filled = 0, problems = 0;
     for (int row = 0; row < int(m_parts.size()); ++row) {
         const io::SupplierPart &part = m_parts[size_t(row)];
@@ -266,7 +278,8 @@ void SupplierImportDialog::refreshPreview()
             m_preview->setItem(row, Import, box);
         }
         const bool ticked = box->checkState() == Qt::Checked;
-        const io::SupplierOutcome outcome = ticked ? io::addSupplierPart(m_result, part) : io::SupplierOutcome{};
+        const io::SupplierOutcome outcome = ticked ? io::addSupplierPart(m_result, part, today, m_updatePrices->isChecked())
+                                                  : io::SupplierOutcome{};
         m_outcomes.push_back(outcome);
         QString result;
         switch (outcome.result) {
@@ -288,9 +301,12 @@ void SupplierImportDialog::refreshPreview()
                 wires << wireRatingText(g, {});
         const bool housing = part.type == SupplierPartType::Housing;
         const QString contacts = part.gender == Gender::Male ? tr("pins") : part.gender == Gender::Female ? tr("sockets") : QString();
+        QString price = part.price ? bom::unitPriceText(*part.price, QLocale()) : QString();
+        if (part.price && part.minQuantity > 1)
+            price = tr("%1 for %2 or more").arg(price, QLocale().toString(part.minQuantity));
         const QStringList texts{QString(), result, typeName(part.type), part.partNumber, part.manufacturer, part.description,
                                 part.family, housing ? contacts : QString(), housing ? part.cavities : QString(),
-                                part.type == SupplierPartType::Terminal ? wires.join(tr(" to ")) : QString()};
+                                part.type == SupplierPartType::Terminal ? wires.join(tr(" to ")) : QString(), price};
         for (int column = Result; column < ColumnCount; ++column) {
             QTableWidgetItem *item = m_preview->item(row, column);
             if (!item) {

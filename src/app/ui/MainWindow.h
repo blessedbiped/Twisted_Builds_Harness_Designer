@@ -101,6 +101,10 @@ private:
     void showAbout();
     void showSelectionStatus();
     void editLibrary();
+    // Saves the library that is edited; false, with a message, when it cannot.
+    bool saveLibrary(const Library &library);
+    // A price typed on the BOM's Cost tab: saved to the parts library that is edited.
+    void savePrice(PriceKind kind, const QString &key, std::optional<double> price);
     // Reads every parts library again (personal + Preferences folders, libraryStore::
     // loadLibraries()) and uses them merged. Warnings about skipped folders are shown, after
     // the window is up when `deferWarnings` (at startup).

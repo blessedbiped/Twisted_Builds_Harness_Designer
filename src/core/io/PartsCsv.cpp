@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "io/PartsCsv.h"
 
+#include "bom/Cost.h"
 #include "io/CsvRecords.h"
 #include "model/Library.h"
 #include "model/PinLabels.h"
@@ -291,6 +292,30 @@ PartsCsv readPartsCsv(const QByteArray &data)
             return a.kind == b.kind && a.partNumber == b.partNumber;
         });
     }
+
+    // Prices of the parts that were read.
+    const qsizetype price = columns.value(QStringLiteral("price"), -1);
+    const qsizetype number = columns.value(QStringLiteral("partnumber"));
+    for (size_t r = 1; price >= 0 && r < records.size(); ++r) {
+        const QStringList &cells = records[r].cells;
+        if (price >= cells.size() || number >= cells.size() || cells[price].trimmed().isEmpty())
+            continue;
+        const QString partNumber = cells[number].trimmed();
+        const auto same = [&](const auto &part) { return part.partNumber == partNumber; };
+        if (std::none_of(result.connectorParts.begin(), result.connectorParts.end(), same)
+            && std::none_of(result.pinParts.begin(), result.pinParts.end(), same)
+            && std::none_of(result.bootParts.begin(), result.bootParts.end(), same)
+            && std::none_of(result.identParts.begin(), result.identParts.end(), same))
+            continue; // the row has a problem listed already
+        const std::optional<double> value = bom::parsePrice(cells[price]);
+        if (!value) {
+            result.problems << Tr::tr("Line %1: %2").arg(records[r].line).arg(
+                Tr::tr("%1: \"%2\" is not a price such as 1.25. The part has none.").arg(partNumber, cells[price].trimmed()));
+            continue;
+        }
+        putLast(result.prices, PartPrice{PriceKind::Part, partNumber, *value, 1, {}},
+                [](const PartPrice &a, const PartPrice &b) { return a.key == b.key; });
+    }
     return result;
 }
 
@@ -317,22 +342,22 @@ bool isPartsCsv(const QByteArray &data)
 QByteArray partsCsvTemplate()
 {
     return QByteArrayLiteral(
-        "Type,Part number,Manufacturer,Description,Family,Contacts,Cavities,Terminals,Seals,Plugs,"
-        "Wire from,Wire to,Insulation min (mm),Insulation max (mm),Boot kind,Material,Adhesive,Openings,"
-        "Fits connectors,Contact size,Accessories,Crimper,Locator,Extraction tool,Insertion tool,Digit,Color,Size\r\n"
-        "housing,EXAMPLE-H4,Example Co,4-way plug,Example series,female,1-4,EXAMPLE-T1;EXAMPLE-T2,"
-        "EXAMPLE-S1,EXAMPLE-P1,,,,,,,,,,16: 1-2; 12: 3-4,Wedgelock: EXAMPLE-W4; TPA: EXAMPLE-TPA x2\r\n"
-        "terminal,EXAMPLE-T1,Example Co,Socket,,,,,,,20 AWG / 0.5 mm2,16 AWG / 1.5 mm2,1.4,3.0,,,,,,16,,EXAMPLE-CRIMPER,EXAMPLE-LOCATOR,EXAMPLE-EXTRACTOR,\r\n"
+        "Type,Part number,Manufacturer,Description,Family,Contacts,Cavities,Terminals,Seals,Plugs,Wire from,Wire to,Insulation min (mm),Insulation max (mm),Boot kind,Material,Adhesive,Openings,Fits connectors,Contact size,Accessories,Crimper,Locator,Extraction tool,Insertion tool,Digit,Color,Size,Price\r\n"
+        "housing,EXAMPLE-H4,Example Co,4-way plug,Example series,female,1-4,EXAMPLE-T1;EXAMPLE-T2,EXAMPLE-S1,EXAMPLE-P1,,,,,,,,,,16: 1-2; 12: 3-4,Wedgelock: EXAMPLE-W4; TPA: EXAMPLE-TPA x2,,,,,,,,2.40\r\n"
+        "terminal,EXAMPLE-T1,Example Co,Socket,,,,,,,20 AWG / 0.5 mm2,16 AWG / 1.5 mm2,1.4,3.0,,,,,,16,,EXAMPLE-CRIMPER,EXAMPLE-LOCATOR,EXAMPLE-EXTRACTOR,,,,,0.21\r\n"
         "terminal,EXAMPLE-T2,Example Co,Socket,,,,,,,0.75 mm2,1.5 mm2,,,,,,,,12\r\n"
         "seal,EXAMPLE-S1,Example Co,Wire seal,,,,,,,,,1.4,2.1,,,,,,\r\n"
         "plug,EXAMPLE-P1,Example Co,Cavity plug,,,,,,,,,,,,,,,,\r\n"
-        "boot,EXAMPLE-B1,Example Co,Straight boot,Example boots,,,,,,,,,,straight,Polyolefin,none,"
-        "A 25.4/11.4; B 12.7/4.3,EXAMPLE-H4,\r\n"
+        "boot,EXAMPLE-B1,Example Co,Straight boot,Example boots,,,,,,,,,,straight,Polyolefin,none,A 25.4/11.4; B 12.7/4.3,EXAMPLE-H4,\r\n"
         "ident,EXAMPLE-I2,Example Co,Ident marker 2,Example kit,,,,,,,,1.4,2.1,,,,,,,,,,,,2,RED,1/8 in\r\n");
 }
 
-void mergeImportedParts(Library &library, const PartsCsv &imported, int *added, int *replaced)
+void mergeImportedParts(Library &library, const PartsCsv &imported, int *added, int *replaced, const QString &date)
 {
+    for (PartPrice price : imported.prices) {
+        price.date = date;
+        library.setPrice(price);
+    }
     *added = 0;
     *replaced = 0;
     for (const ConnectorPart &part : imported.connectorParts) {

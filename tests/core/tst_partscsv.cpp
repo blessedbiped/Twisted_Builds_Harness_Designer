@@ -196,6 +196,21 @@ private slots:
         QCOMPARE(library.bootParts.size(), size_t(2));
     }
 
+    void prices()
+    {
+        const PartsCsv csv = readPartsCsv("Type,Part number,Cavities,Price\nHousing,H1,1-2,$2.40\nTerminal,T1,,0.21\nTerminal,T2,,\n");
+        QCOMPARE(csv.prices.size(), size_t(2)); // T2's is blank
+        Library library;
+        library.setPrice({PriceKind::Part, u"T1"_s, 0.50, 100, u"2025-01-01"_s});
+        library.setPrice({PriceKind::Part, u"T2"_s, 0.30, 1, {}});
+        int added = 0, replaced = 0;
+        mergeImportedParts(library, csv, &added, &replaced, u"2026-12-26"_s);
+        QCOMPARE(library.price(PriceKind::Part, u"H1"_s)->price, 2.40);
+        QCOMPARE(library.price(PriceKind::Part, u"T1"_s)->price, 0.21); // the file's, like the part itself
+        QCOMPARE(library.price(PriceKind::Part, u"T1"_s)->date, u"2026-12-26"_s);
+        QCOMPARE(library.price(PriceKind::Part, u"T2"_s)->price, 0.30); // a blank takes nothing away
+    }
+
     void mergeReplacesByPartNumber()
     {
         Library library;

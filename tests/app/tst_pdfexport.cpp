@@ -393,6 +393,35 @@ private slots:
     }
 
     // #27: a table of the tools for the terminals used; #28: the pictures of the connectors.
+    // #7: the cost sheet prints only when it is asked for, and never on a copy to share.
+    void costSheetPrints()
+    {
+        HarnessModel model;
+        Library library = bomLibrary();
+        library.setPrice({PriceKind::Part, u"T-1"_s, 0.25, 1, {}});
+        model.setUserLibrary(library);
+        model.reset(bomSample());
+        const auto pages = [&](const PdfExportOptions &options) {
+            RecordingPrinter printer;
+            return paintSheets(model, printer, PrintContent::BuildPackage, options, nullptr);
+        };
+        PdfExportOptions options;
+        const int without = pages(options);
+        options.costSheet = true;
+        options.currency = u"$"_s;
+        QCOMPARE(pages(options), without + 1);
+        if (const QString out = qEnvironmentVariable("TBH_SCREENSHOT_DIR"); !out.isEmpty()) {
+            PdfExportOptions only = options;
+            only.schematic = only.layout = only.cutList = only.pinouts = only.bom = false;
+            QVERIFY(exportBuildPackage(model, out + u"/cost.pdf"_s, only, nullptr) > 0);
+        }
+        PdfExportOptions shared = options;
+        shared.hidePartNumbers = true;
+        PdfExportOptions sharedWithout = shared;
+        sharedWithout.costSheet = false;
+        QCOMPARE(pages(shared), pages(sharedWithout));
+    }
+
     void toolingAndConnectorViews()
     {
         HarnessModel model;

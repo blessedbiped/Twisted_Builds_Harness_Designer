@@ -3,12 +3,14 @@
 
 #include "Preferences.h"
 #include "bom/Bom.h"
+#include "bom/Cost.h"
 
 #include <QWidget>
 
 class QComboBox;
 class QLabel;
 class QTableWidget;
+class QTabWidget;
 
 namespace tbh::app {
 
@@ -27,6 +29,9 @@ public:
     explicit BomView(Document *document, QWidget *parent = nullptr);
 
     const bom::Bom &currentBom() const { return m_bom; }
+    enum CostColumn { CostItem, CostCategory, CostPart, CostDescription, CostQuantity, CostUnit, CostPrice, CostCost,
+                      CostDate, CostNote, CostColumnCount };
+    bool writeCostCsv(const QString &path, QString *error) const;
     void exportCsv();
     // Writes the export without dialogs. `perSection`: `path` is a directory and files are
     // named "<base>-<section>.csv"; otherwise `path` is the file.
@@ -60,6 +65,8 @@ protected:
     bool eventFilter(QObject *watched, QEvent *event) override;
 
 signals:
+    // A price typed on the Cost tab, for the parts library; `price` empty: taken out.
+    void priceEdited(tbh::PriceKind kind, const QString &key, std::optional<double> price);
     void wireActivated(const QString &wireId);
     // The Cut List tab's Print... and Export PDF... buttons; the main window asks for the
     // printer or file.
@@ -68,6 +75,20 @@ signals:
 
 private:
     void scheduleRefresh();
+    void refreshCost();
+    void exportCostCsv();
+    QString exportBaseName() const;
+    // #33: goes to the next line marked with a warning, on its tab, and says what it lacks.
+    void showNextFlagged();
+    int tabOf(const QTableWidget *table) const;
+    struct FlaggedRow
+    {
+        QTableWidget *table;
+        int row;
+        int column; // the marked cell
+    };
+    std::vector<FlaggedRow> m_flagged;
+    int m_shownFlagged = -1;
     void refresh();
     // Cut List tab: check boxes, faded rows and length-changed flags from the cut marks,
     // and the summary line.
@@ -99,6 +120,10 @@ private:
     QTableWidget *m_sleeving;
     QTableWidget *m_parts;
     QTableWidget *m_extras;
+    QTableWidget *m_cost; // #7: the cost sheet
+    QLabel *m_costSummary;
+    bom::CostSheet m_costSheet; // m_cost's rows
+    QTabWidget *m_tabs;
     WireColorDelegate *m_colorDelegate;
     IdentDelegate *m_identDelegate;
     CheckBoxDelegate *m_checkDelegate;

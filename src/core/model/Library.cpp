@@ -208,7 +208,43 @@ Library mergeLibraries(const Library &user, const Library &embedded)
         if (!user.identPart(p.digit, p.partNumber))
             merged.identParts.push_back(p);
     }
+    for (const PartPrice &p : embedded.prices) {
+        if (!user.price(p.kind, p.key))
+            merged.prices.push_back(p);
+    }
     return merged;
+}
+
+const PartPrice *Library::price(PriceKind kind, const QString &key) const
+{
+    if (key.isEmpty())
+        return nullptr;
+    for (const PartPrice &p : prices)
+        if (p.kind == kind && p.key == key)
+            return &p;
+    return nullptr;
+}
+
+void Library::setPrice(const PartPrice &price)
+{
+    for (PartPrice &p : prices) {
+        if (p.kind == price.kind && p.key == price.key) {
+            p = price;
+            return;
+        }
+    }
+    prices.push_back(price);
+}
+
+void Library::clearPrice(PriceKind kind, const QString &key)
+{
+    std::erase_if(prices, [&](const PartPrice &p) { return p.kind == kind && p.key == key; });
+}
+
+QString wirePriceKey(const QString &wireTypeId, const Gauge &gauge)
+{
+    return wireTypeId + QLatin1Char('|') + QString::number(gauge.value)
+           + (gauge.system == GaugeSystem::Awg ? QStringLiteral(" AWG") : QStringLiteral(" mm2"));
 }
 
 namespace {
@@ -255,6 +291,8 @@ Library applyLibraryEdits(const Library &base, const Library &mine, const Librar
     result.bootParts = applyEdits(base.bootParts, mine.bootParts, theirs.bootParts, partNumber);
     result.identParts = applyEdits(base.identParts, mine.identParts, theirs.identParts,
                                    [](const IdentPart &p) { return std::pair(p.digit, p.partNumber); });
+    result.prices = applyEdits(base.prices, mine.prices, theirs.prices,
+                               [](const PartPrice &p) { return std::pair(p.kind, p.key); });
     return result;
 }
 

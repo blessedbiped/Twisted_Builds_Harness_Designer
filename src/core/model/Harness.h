@@ -435,10 +435,12 @@ struct Note {
     // (where it refers to) with its text listed in the printed Notes box. Numbers come from
     // flagNoteNumbers() (Queries.h).
     bool flag = false;
-    // Flag notes only (#12): connectors the note is about. The square has a line to the first
-    // one placed in the layout and moves with it; each of the others gets a square of its own
-    // with the same number, placed from its connector as the first one is.
-    std::vector<QString> connectorIds;
+    // Flag notes only (#12): what the note is about, by id: connectors, splices and free ends
+    // (as in LayoutNode::refId), layout nodes (branch points), segments and accessories (labels,
+    // ties). The square has a line to the first one placed in the layout and moves with it (not
+    // with a segment or accessory: there its line stretches); each of the others gets a square
+    // of its own with the same number, placed from it as the first one is.
+    std::vector<QString> targetIds;
     QJsonObject extra;
 
     bool operator==(const Note &) const = default;
@@ -702,6 +704,27 @@ struct IdentPart {
     bool operator==(const IdentPart &) const = default;
 };
 
+// What a unit price is for, and what `PartPrice::key` holds.
+enum class PriceKind {
+    Part,     // one of a part: its part number
+    Wire,     // a meter of wire: wirePriceKey()
+    Cable,    // a meter of cable or shield braid: its part number
+    Sleeving, // a meter of sleeving: the library entry's id
+    Item,     // one unit of a BOM "Other items" row without a part number: its description
+};
+
+// A price the user typed or imported. Kept in the parts library only: harness files never
+// carry prices, so a file can be sent to anyone.
+struct PartPrice {
+    PriceKind kind = PriceKind::Part;
+    QString key;
+    double price = 0;    // per piece, or per meter; in the user's currency (a preference, not stored)
+    int minQuantity = 1; // the supplier's price is for buying at least this many
+    QString date;        // "2026-12-26": when it was typed or imported
+
+    bool operator==(const PartPrice &) const = default;
+};
+
 struct Library {
     std::vector<WireType> wireTypes;
     std::vector<Sleeving> sleevings;
@@ -709,7 +732,13 @@ struct Library {
     std::vector<PinPart> pinParts;
     std::vector<BootPart> bootParts;
     std::vector<IdentPart> identParts;
+    std::vector<PartPrice> prices; // one per kind and key; no entry = no price known
 
+    // nullptr: none. Empty keys have none.
+    const PartPrice *price(PriceKind kind, const QString &key) const;
+    // Replaces the price of `price.kind` and `price.key` (kept in order of adding).
+    void setPrice(const PartPrice &price);
+    void clearPrice(PriceKind kind, const QString &key);
     const WireType *wireType(const QString &id) const;
     const Sleeving *sleeving(const QString &id) const;
     // By part number; empty part numbers match nothing.
@@ -722,7 +751,7 @@ struct Library {
     bool isEmpty() const
     {
         return wireTypes.empty() && sleevings.empty() && connectorParts.empty() && pinParts.empty()
-               && bootParts.empty() && identParts.empty();
+               && bootParts.empty() && identParts.empty() && prices.empty();
     }
     bool operator==(const Library &) const = default;
 };

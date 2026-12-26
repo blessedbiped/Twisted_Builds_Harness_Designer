@@ -13,7 +13,7 @@
 #include "ui/IdentStrip.h"
 #include "ui/LibraryDialog.h"
 #include "ui/PreferencesDialog.h"
-#include "ui/properties/HarnessPanel.h"
+#include "calc/WireLength.h"
 #include "ui/properties/WirePanel.h"
 
 #include <QCheckBox>
@@ -25,6 +25,7 @@
 #include <QStandardPaths>
 #include <QTabWidget>
 #include <QTableWidget>
+#include <QTemporaryDir>
 #include <QTest>
 
 using namespace tbh;
@@ -162,22 +163,57 @@ private slots:
         QCOMPARE(panel.findChild<QLineEdit *>(u"identA"_s)->text(), u"12345"_s);
     }
 
-    void settingInTheHarness()
+    // The number is a preference; a file keeps the one it was made with, so a harness with 5
+    // markers on a wire shows them all, unflagged, where the preference is still 3.
+    void setInPreferences()
     {
+        auto flagged = [](Document &doc) {
+            const auto problems = calc::findProblems(doc.model()->harness(), doc.model()->library());
+            return std::any_of(problems.begin(), problems.end(),
+                               [](const calc::Problem &p) { return p.kind == calc::Problem::Kind::TooManyIdents; });
+        };
+        QTemporaryDir dir;
+        const QString path = dir.filePath(u"five.tbh"_s);
+        QString error;
+        {
+            preferences::setMaxIdents(5);
+            Document sender;
+            Harness h = numbered();
+            h.wires[0].identA = u"12345"_s;
+            h.settings.maxIdents = 3; // made before the preference was raised
+            sender.model()->reset(h);
+            QVERIFY(sender.saveAs(path, &error));
+            QVERIFY(sender.open(path, &error)); // the preference applies to it
+            QCOMPARE(sender.model()->harness().settings.maxIdents, 5);
+            QVERIFY(!sender.isModified());
+            QVERIFY(!flagged(sender));
+            QVERIFY(sender.saveAs(path, &error));
+        }
+        QSettings().remove(u"preferences/maxIdents"_s); // another computer
+        QCOMPARE(preferences::maxIdents(), 3);
         Document doc;
-        HarnessPanel panel(&doc);
-        QSpinBox *box = maxIdentsBox(panel);
-        QVERIFY(box);
-        QCOMPARE(box->value(), 3);
-        box->setValue(10);
-        QCOMPARE(doc.model()->harness().settings.maxIdents, 10);
-        QCOMPARE(doc.undoStack()->count(), 1);
-        doc.undoStack()->undo();
-        QCOMPARE(box->value(), 3);
-        box->setValue(500);
-        QCOMPARE(box->value(), 99);
+        QVERIFY(doc.open(path, &error));
+        QCOMPARE(doc.model()->harness().settings.maxIdents, 5);
+        QCOMPARE(doc.model()->find<Wire>(u"w1"_s)->identA, u"12345"_s);
+        QVERIFY(!flagged(doc));
+        QVERIFY(!doc.isModified());
 
-        // Preferences: where new harnesses start.
+        // Changing the preference: 5 came with the file, so it only goes up (4: stays; 7: 7).
+        preferences::setMaxIdents(4);
+        doc.maxIdentsChanged(3);
+        QCOMPARE(doc.model()->harness().settings.maxIdents, 5);
+        QCOMPARE(doc.undoStack()->count(), 0);
+        preferences::setMaxIdents(7);
+        doc.maxIdentsChanged(4);
+        QCOMPARE(doc.model()->harness().settings.maxIdents, 7);
+        QCOMPARE(doc.undoStack()->count(), 1);
+        // Now the harness follows the preference, down too: 5 markers are over 4 and listed.
+        preferences::setMaxIdents(4);
+        doc.maxIdentsChanged(7);
+        QCOMPARE(doc.model()->harness().settings.maxIdents, 4);
+        QVERIFY(flagged(doc));
+        QCOMPARE(doc.model()->find<Wire>(u"w1"_s)->identA, u"12345"_s);
+
         preferences::setMaxIdents(6);
         Document fresh;
         QCOMPARE(fresh.model()->harness().settings.maxIdents, 6);

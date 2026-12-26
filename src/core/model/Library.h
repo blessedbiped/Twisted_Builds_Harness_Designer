@@ -7,6 +7,7 @@
 
 namespace tbh {
 
+// Prices are not copied by usedLibraryEntries(): they never go into a harness file.
 // The user's entries plus embedded entries whose ids (part numbers for connector parts) the
 // user library lacks. The user's
 // own (verified) data wins; files from other machines still resolve their parts.
@@ -25,6 +26,10 @@ Library usedLibraryEntries(const Harness &harness, const Library &library);
 // How many openings a boot of `kind` has: 2 (connector boots, inline), 3 (T, Y) or at
 // least 4 (multi-leg; `exact` false).
 int bootOpeningCount(BootKind kind, bool *exact = nullptr);
+// The key of a wire's price: its type (an id, or "") and gauge, e.g. "txl|18 AWG". Colors
+// cost the same.
+QString wirePriceKey(const QString &wireTypeId, const Gauge &gauge);
+
 // Why `part` cannot be saved (no part number, wrong number of openings, repeated or empty
 // opening labels, a recovered diameter above its expanded one), or empty.
 QString bootPartProblem(const BootPart &part);

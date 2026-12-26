@@ -25,6 +25,7 @@
 #include <QPushButton>
 #include <QSplitter>
 #include <QTimer>
+#include <QTreeWidget>
 #include <QVBoxLayout>
 
 namespace tbh::app {
@@ -273,21 +274,21 @@ void LayoutView::addNote()
     addNoteAt(nextPlacePosition());
 }
 
-void LayoutView::addNoteAt(const QPointF &scenePos, const QString &connectorId)
+void LayoutView::addNoteAt(const QPointF &scenePos, const QString &targetId)
 {
     const QPointF position = snapToCanvasGrid(scenePos);
-    editText(QRectF(position, QSizeF(NoteItem::kWidth, 18)), {}, [this, position, connectorId](const QString &value, Nav) {
+    editText(QRectF(position, QSizeF(NoteItem::kWidth, 18)), {}, [this, position, targetId](const QString &value, Nav) {
         const QString text = value.trimmed();
         if (text.isEmpty())
             return; // nothing typed: no note
         Note note{newId(), NoteCanvas::Layout, text, position, {}};
-        if (!connectorId.isEmpty()) {
+        if (!targetId.isEmpty()) {
             note.flag = true;
-            note.connectorIds = {connectorId};
+            note.targetIds = {targetId};
         }
         const QString id = note.id;
         m_document->undoStack()->push(
-            new AddEntityCommand<Note>(m_document->model(), std::move(note), {}, connectorId.isEmpty() ? tr("Add note") : tr("Add flag note")));
+            new AddEntityCommand<Note>(m_document->model(), std::move(note), {}, targetId.isEmpty() ? tr("Add note") : tr("Add flag note")));
         Selection s;
         s.notes.insert(id);
         m_selection->setSelection(s);
@@ -302,67 +303,147 @@ void LayoutView::setNoteFlag(const QString &noteId, bool flag)
     Note updated = *note;
     updated.flag = flag;
     if (!flag)
-        updated.connectorIds.clear(); // only flag notes point
+        updated.targetIds.clear(); // only flag notes point
     m_document->undoStack()->push(new UpdateEntityCommand<Note>(m_document->model(), updated,
                                                                 flag ? tr("Flag note") : tr("Unflag note")));
 }
 
-void LayoutView::setNoteConnectors(const QString &noteId, const std::vector<QString> &connectorIds)
+void LayoutView::setNoteTargets(const QString &noteId, const std::vector<QString> &targetIds)
 {
     const Note *note = m_document->model()->find<Note>(noteId);
-    if (!note || note->connectorIds == connectorIds)
+    if (!note || note->targetIds == targetIds)
         return;
     Note updated = *note;
-    updated.flag = updated.flag || !connectorIds.empty();
-    updated.connectorIds = connectorIds;
-    m_document->undoStack()->push(
-        new UpdateEntityCommand<Note>(m_document->model(), updated, tr("Point note at connectors")));
+    updated.flag = updated.flag || !targetIds.empty();
+    updated.targetIds = targetIds;
+    m_document->undoStack()->push(new UpdateEntityCommand<Note>(m_document->model(), updated, tr("Point note")));
 }
 
-void LayoutView::chooseNoteConnectors(const QString &noteId)
+std::vector<LayoutView::NoteTarget> LayoutView::noteTargets() const
+{
+    const Harness &h = m_document->model()->harness();
+    std::vector<NoteTarget> connectors, splices, ends, bundles, branches, accessories;
+    QHash<QString, QString> refLabels;
+    for (const LayoutRef &ref : layoutRefs(h))
+        refLabels.insert(ref.refId, ref.label.isEmpty() ? tr("(unlabeled)") : ref.label);
+    QHash<QString, QString> nodeNames;
+    for (const LayoutNode &n : h.layoutNodes) {
+        QStringList names;
+        std::vector<QString> refs = n.sharedRefIds;
+        refs.insert(refs.begin(), n.refId);
+        for (const QString &ref : refs) {
+            if (!refLabels.contains(ref))
+                continue;
+            names << refLabels[ref];
+            auto &group = findFreeEnd(h, ref)                     ? ends
+                          : m_document->model()->find<Splice>(ref) ? splices
+                                                                   : connectors;
+            group.push_back({ref, {}, refLabels[ref]});
+        }
+        nodeNames.insert(n.id, names.isEmpty() ? tr("branch point") : names.join(tr(", ")));
+    }
+    QHash<QString, QString> bundleNames;
+    QHash<QString, QStringList> neighbors;
+    for (const LayoutSegment &s : h.layoutSegments) {
+        const QString name = tr("%1 to %2").arg(nodeNames.value(s.nodeA), nodeNames.value(s.nodeB));
+        bundleNames.insert(s.id, name);
+        bundles.push_back({s.id, {}, tr("%1, %2").arg(name, formatLength(s.lengthMm, h.info.units))});
+        neighbors[s.nodeA] << nodeNames.value(s.nodeB);
+        neighbors[s.nodeB] << nodeNames.value(s.nodeA);
+    }
+    for (const LayoutNode &n : h.layoutNodes)
+        if (n.refId.isEmpty() && n.sharedRefIds.empty())
+            branches.push_back({n.id, {}, neighbors.value(n.id).isEmpty()
+                                              ? tr("Point without bundles")
+                                              : tr("Between %1").arg(neighbors.value(n.id).join(tr(", ")))});
+    for (const LayoutAccessory &a : h.accessories)
+        accessories.push_back({a.id, {}, tr("%1 on %2").arg(a.kind == AccessoryKind::Tie ? tr("Zip tie")
+                                                            : a.text.isEmpty()           ? tr("Label")
+                                                                               : tr("Label \"%1\"").arg(a.text),
+                                                            bundleNames.value(a.segmentId))});
+    std::vector<NoteTarget> all;
+    for (auto &[group, targets] : {std::pair{tr("Connectors"), &connectors}, std::pair{tr("Splices"), &splices},
+                                   std::pair{tr("Ends and eyelets"), &ends}, std::pair{tr("Bundles"), &bundles},
+                                   std::pair{tr("Branch points"), &branches},
+                                   std::pair{tr("Labels and ties"), &accessories}}) {
+        for (NoteTarget &target : *targets) {
+            target.group = group;
+            all.push_back(std::move(target));
+        }
+    }
+    return all;
+}
+
+void LayoutView::chooseNoteTargets(const QString &noteId)
 {
     const Note *note = m_document->model()->find<Note>(noteId);
     if (!note)
         return;
-    const std::vector<QString> before = note->connectorIds;
+    const std::vector<QString> before = note->targetIds;
     QDialog dialog(this);
-    dialog.setWindowTitle(tr("Point at Connectors"));
+    dialog.setWindowTitle(tr("Point At"));
     auto *layout = new QVBoxLayout(&dialog);
-    auto *hint = new QLabel(tr("The note's number is shown in a square with a line to each connector ticked here."), &dialog);
+    auto *hint = new QLabel(tr("The note's number is shown in a square with a line to everything ticked here. "
+                               "The selected row is lit up on the drawing."), &dialog);
     hint->setWordWrap(true);
     layout->addWidget(hint);
-    auto *list = new QListWidget(&dialog);
-    list->setAccessibleName(tr("Connectors in the layout"));
-    for (const Connector &c : m_document->model()->harness().connectors) {
-        const bool chosen = std::find(before.begin(), before.end(), c.id) != before.end();
-        const auto &nodes = m_document->model()->harness().layoutNodes;
-        const bool placed = std::any_of(nodes.begin(), nodes.end(), [&](const LayoutNode &n) { return n.refId == c.id; });
-        if (!placed && !chosen)
-            continue;
-        auto *item = new QListWidgetItem(c.label.isEmpty() ? tr("(unlabeled)") : c.label, list);
-        item->setData(Qt::UserRole, c.id);
-        item->setFlags(item->flags() | Qt::ItemIsUserCheckable);
-        item->setCheckState(chosen ? Qt::Checked : Qt::Unchecked);
+    auto *tree = new QTreeWidget(&dialog);
+    tree->setHeaderHidden(true);
+    tree->setAccessibleName(tr("Parts of the layout"));
+    QTreeWidgetItem *group = nullptr;
+    std::vector<QTreeWidgetItem *> rows;
+    for (const NoteTarget &target : noteTargets()) {
+        if (!group || group->text(0) != target.group) {
+            group = new QTreeWidgetItem(tree, {target.group});
+            group->setFlags(Qt::ItemIsEnabled);
+            group->setExpanded(true);
+        }
+        auto *row = new QTreeWidgetItem(group, {target.label});
+        row->setData(0, Qt::UserRole, target.id);
+        row->setCheckState(0, std::find(before.begin(), before.end(), target.id) != before.end() ? Qt::Checked : Qt::Unchecked);
+        rows.push_back(row);
     }
-    layout->addWidget(list);
+    connect(tree, &QTreeWidget::currentItemChanged, &dialog, [this](QTreeWidgetItem *row) {
+        const QString id = row ? row->data(0, Qt::UserRole).toString() : QString();
+        const HarnessModel *model = m_document->model();
+        Selection s;
+        if (model->find<LayoutSegment>(id))
+            s.layoutSegments.insert(id);
+        else if (model->find<LayoutAccessory>(id))
+            s.accessories.insert(id);
+        else
+            for (const LayoutNode &n : model->harness().layoutNodes)
+                if (!id.isEmpty() && (n.id == id || n.refId == id
+                    || std::find(n.sharedRefIds.begin(), n.sharedRefIds.end(), id) != n.sharedRefIds.end()))
+                    s.layoutNodes.insert(n.id);
+        m_selection->setSelection(s);
+    });
+    layout->addWidget(tree);
     auto *buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &dialog);
     connect(buttons, &QDialogButtonBox::accepted, &dialog, &QDialog::accept);
     connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
     layout->addWidget(buttons);
-    if (dialog.exec() != QDialog::Accepted)
+    dialog.resize(420, 440);
+    const bool accepted = dialog.exec() == QDialog::Accepted;
+    Selection back;
+    back.notes.insert(noteId);
+    m_selection->setSelection(back);
+    if (!accepted)
         return;
-    // Those it had stay in their order (the note moves with the first), new ones follow.
+    // Those it had stay in their order (the note moves with the first), and ones not in the
+    // layout just now stay too; new ones follow.
     std::vector<QString> chosen;
     for (const QString &id : before)
-        for (int i = 0; i < list->count(); ++i)
-            if (list->item(i)->data(Qt::UserRole).toString() == id && list->item(i)->checkState() == Qt::Checked)
-                chosen.push_back(id);
-    for (int i = 0; i < list->count(); ++i) {
-        const QString id = list->item(i)->data(Qt::UserRole).toString();
-        if (list->item(i)->checkState() == Qt::Checked && std::find(chosen.begin(), chosen.end(), id) == chosen.end())
+        if (std::none_of(rows.begin(), rows.end(), [&](const QTreeWidgetItem *row) {
+                return row->data(0, Qt::UserRole).toString() == id && row->checkState(0) != Qt::Checked;
+            }))
+            chosen.push_back(id);
+    for (const QTreeWidgetItem *row : rows) {
+        const QString id = row->data(0, Qt::UserRole).toString();
+        if (row->checkState(0) == Qt::Checked && std::find(chosen.begin(), chosen.end(), id) == chosen.end())
             chosen.push_back(id);
     }
-    setNoteConnectors(noteId, chosen);
+    setNoteTargets(noteId, chosen);
 }
 
 void LayoutView::editNote(const QString &noteId)
@@ -664,7 +745,7 @@ void LayoutView::recordPressPositions()
         else if (item->type() == NoteItemType)
             m_notePressPositions[static_cast<NoteItem *>(item)->id()] = item->pos();
     }
-    // Flag notes move with the connector they point at (LayoutScene::nodeMoved()).
+    // Flag notes move with what they point at (LayoutScene::nodeMoved()).
     for (const Note &note : m_document->model()->harness().notes)
         if (const LayoutNodeItem *node = m_scene->nodeNoteFollows(note); node && m_pressPositions.contains(node->id()))
             m_notePressPositions[note.id] = m_scene->noteItem(note.id)->pos();
@@ -1096,6 +1177,13 @@ void LayoutView::keyPressEvent(QKeyEvent *event)
 
 void LayoutView::contextMenuEvent(QContextMenuEvent *event)
 {
+    // #12: a flag note pointing at `targetId`, up and to the right of `at`.
+    auto addFlagNoteAction = [this](QMenu &menu, const QPointF &at, const QString &targetId) {
+        // After the menu has closed, as for Add Note below.
+        menu.addAction(tr("Add Flag Note"), this, [this, at, targetId] {
+            QTimer::singleShot(0, this, [this, at, targetId] { addNoteAt(at + QPointF(30, -60), targetId); });
+        });
+    };
     for (QGraphicsItem *item : items(event->pos())) {
         QMenu menu(this);
         if (item->type() == NoteItemType) {
@@ -1109,13 +1197,14 @@ void LayoutView::contextMenuEvent(QContextMenuEvent *event)
                                     "printed Notes box"));
                 connect(flag, &QAction::toggled, this, [this, id](bool on) { setNoteFlag(id, on); });
                 if (note->flag)
-                    menu.addAction(tr("Point at Connectors..."), this, [this, id] { chooseNoteConnectors(id); });
+                    menu.addAction(tr("Point At..."), this, [this, id] { chooseNoteTargets(id); });
             }
         } else if (item->type() == LayoutAccessoryItemType) {
             const auto *accessory = static_cast<LayoutAccessoryItem *>(item);
             const QString id = accessory->id();
             if (accessory->accessory().kind == AccessoryKind::Label)
                 menu.addAction(tr("Edit Label Text"), this, [this, id] { editAccessoryText(id); });
+            addFlagNoteAction(menu, accessory->pos(), id);
             menu.addAction(tr("Delete"), this, [this, id] {
                 m_document->undoStack()->push(removeLayoutItems(m_document->model(), {}, {}, {}, {id}).release());
             });
@@ -1128,6 +1217,7 @@ void LayoutView::contextMenuEvent(QContextMenuEvent *event)
                            [this, id, scenePos] { addAccessoryAt(id, scenePos, AccessoryKind::Label); });
             menu.addAction(tr("Add Zip Tie Here"), this,
                            [this, id, scenePos] { addAccessoryAt(id, scenePos, AccessoryKind::Tie); });
+            addFlagNoteAction(menu, scenePos, id);
             QAction *straighten = menu.addAction(tr("Straighten Segment"), this, [this, id] { straightenSegment(id); });
             straighten->setEnabled(segment->segment().bend.has_value());
         } else if (item->type() == LayoutNodeItemType) {
@@ -1140,14 +1230,7 @@ void LayoutView::contextMenuEvent(QContextMenuEvent *event)
                 menu.addAction(node->node().type == LayoutNodeType::Branch ? tr("Add Zip Tie at Branch")
                                                                           : tr("Add Zip Tie Here"),
                                this, [this, id] { addTieAtNode(id); });
-            if (node->node().type == LayoutNodeType::Connector && !node->node().refId.isEmpty()) {
-                // After the menu has closed, as for Add Note below.
-                menu.addAction(tr("Add Flag Note"), this, [this, at = node->pos(), connectorId = node->node().refId] {
-                    QTimer::singleShot(0, this, [this, at, connectorId] { addNoteAt(at + QPointF(30, -60), connectorId); });
-                });
-            }
-            if (menu.isEmpty())
-                break;
+            addFlagNoteAction(menu, node->pos(), node->node().refId.isEmpty() ? id : node->node().refId);
         } else {
             continue;
         }

@@ -63,8 +63,8 @@ public:
 
     // Called by LayoutNodeItem when it moves.
     void nodeMoved(LayoutNodeItem *item);
-    // The node a flag note moves with: that of the first connector it points at that is placed
-    // in the layout (#12). nullptr when it points at none.
+    // The node a flag note moves with: that of the first thing it points at that is placed in
+    // the layout (#12). nullptr when it points at none, or that is a segment or an accessory.
     LayoutNodeItem *nodeNoteFollows(const Note &note) const;
 
     // Recomputes labels and wire counts now; model changes normally do it on the next
@@ -82,8 +82,10 @@ private:
     void addNode(const LayoutNode &node);
     void addSegment(const LayoutSegment &segment);
     void addNote(const Note &note);
-    LayoutNodeItem *nodeOfConnector(const QString &connectorId) const;
+    // What a flag note's target id (Note::targetIds) is drawn as; nullptr when not placed.
+    QGraphicsItem *targetItem(const QString &id) const;
     void updatePointers(NoteItem *item);
+    void updateAllPointers();
     void addAccessory(const LayoutAccessory &accessory);
     void placeAccessory(LayoutAccessoryItem *item, std::optional<qreal> u = std::nullopt);
     void placeAccessoriesOn(const QString &segmentId);

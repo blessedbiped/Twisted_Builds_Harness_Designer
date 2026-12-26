@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Supplier files (#7). tests/data holds two real downloads (a DigiKey and a Mouser search for
-// Deutsch DT housings, 12 rows each), without their prices, stock, links and order numbers.
+// Deutsch DT housings, 12 rows each) and four more of contacts and wire seals, without their prices, stock, links and order numbers.
 #include "io/PartsCsv.h"
 #include "io/SupplierCsv.h"
 #include "model/Library.h"
@@ -191,6 +191,69 @@ private slots:
         const QString got = (part.wireMin ? QString::number(part.wireMin->value) : QString()) + u'/'
                             + (part.wireMax ? QString::number(part.wireMax->value) : QString());
         QTEST(got, "expected");
+    }
+
+    // Contacts and wire seals as users downloaded them (#7).
+    void contacts()
+    {
+        const auto digikey = partsOf(sampleFile("digikey-contacts.csv"));
+        QCOMPARE(digikey.size(), size_t(8));
+        for (const SupplierPart &p : digikey)
+            QCOMPARE(p.type, SupplierPartType::Terminal);
+        QCOMPARE(digikey[0].partNumber, u"1060-20-0122"_s);
+        QCOMPARE(digikey[0].wireMin, awg(22));
+        QCOMPARE(digikey[0].wireMax, awg(16));
+        QCOMPARE(digikey[1].wireMin, awg(10)); // one size
+        QCOMPARE(digikey[1].wireMax, awg(10));
+        QVERIFY(!digikey[4].wireMin); // "-"
+        const auto mouser = partsOf(sampleFile("mouser-terminals.csv"));
+        QCOMPARE(mouser.size(), size_t(9));
+        for (const SupplierPart &p : mouser)
+            QCOMPARE(p.type, SupplierPartType::Terminal);
+        QCOMPARE(mouser[0].partNumber, u"1062-16-0622"_s);
+        QCOMPARE(mouser[0].wireMin, awg(20));
+        QCOMPARE(mouser[0].wireMax, awg(16));
+        QVERIFY(mouser[0].description.contains(u"socket"_s, Qt::CaseInsensitive)); // it has no description
+    }
+
+    void seals()
+    {
+        const auto digikey = partsOf(sampleFile("digikey-seals.csv"));
+        QCOMPARE(digikey.size(), size_t(9));
+        for (const SupplierPart &p : digikey)
+            QVERIFY2(p.type != SupplierPartType::Housing, qPrintable(p.partNumber));
+        QCOMPARE(digikey[0].type, SupplierPartType::Seal); // "WIRE SEAL", though its type is "Plug"
+        QCOMPARE(digikey[3].type, SupplierPartType::Plug); // "Plug, Sealing"
+        const auto mouser = partsOf(sampleFile("mouser-seals.csv"));
+        QCOMPARE(mouser.size(), size_t(5));
+        for (const SupplierPart &p : mouser)
+            QCOMPARE(p.type, p.partNumber == u"282081-1"_s ? SupplierPartType::Plug : SupplierPartType::Seal);
+    }
+
+    // Invented prices, in the two suppliers' ways of writing them.
+    void prices()
+    {
+        const auto digikey = partsOf("DK Part #,Mfr Part #,Description,Price,@ qty,Min Qty\n1-ND,X1,PIN CONTACT,0.25,0,500\n2-ND,X2,PIN CONTACT,Quote,0,1\n");
+        QCOMPARE(*digikey[0].price, 0.25);
+        QCOMPARE(digikey[0].minQuantity, 500);
+        QVERIFY(!digikey[1].price);
+        const auto mouser = partsOf("Mouser Part Number,Mfr Part Number,Product,Pricing\n1,X1,Terminals,\"=\"\"$1.50\"\"\"\n");
+        QCOMPARE(*mouser[0].price, 1.5);
+        QCOMPARE(mouser[0].minQuantity, 1);
+
+        Library library;
+        QCOMPARE(addSupplierPart(library, digikey[0], u"2026-12-26"_s).result, SupplierResult::Added);
+        const PartPrice *price = library.price(PriceKind::Part, u"X1"_s);
+        QVERIFY(price);
+        QCOMPARE(price->price, 0.25);
+        QCOMPARE(price->minQuantity, 500);
+        QCOMPARE(price->date, u"2026-12-26"_s);
+        // The user's price stays, unless they ask for the file's.
+        addSupplierPart(library, mouser[0], u"2027-01-01"_s);
+        QCOMPARE(library.price(PriceKind::Part, u"X1"_s)->price, 0.25);
+        addSupplierPart(library, mouser[0], u"2027-01-01"_s, true);
+        QCOMPARE(library.price(PriceKind::Part, u"X1"_s)->price, 1.5);
+        QCOMPARE(library.price(PriceKind::Part, u"X1"_s)->minQuantity, 1);
     }
 
     void needsItsCavities()

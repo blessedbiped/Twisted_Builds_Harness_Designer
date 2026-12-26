@@ -130,6 +130,21 @@ QString sectionTitle(CsvSection section)
 
 } // namespace
 
+QString partCategoryName(PartCategory category)
+{
+    return categoryName(category);
+}
+
+QString csvRow(const QStringList &fields)
+{
+    return row(fields);
+}
+
+QString csvNumber(double value, int decimals)
+{
+    return number(value, decimals);
+}
+
 QString bomSectionTitle(CsvSection section)
 {
     return sectionTitle(section);

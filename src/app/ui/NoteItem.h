@@ -44,7 +44,7 @@ public:
     // place that draws it (canvas, printed layout and Notes box), so the symbol can change here.
     static void paintFlagSymbol(QPainter *painter, const QRectF &box, int number, const QColor &color,
                                 const QFont &font);
-    // Flag notes that point at connectors (#12): where each line ends (item coordinates). The
+    // Flag notes that point at things in the layout (#12): where each line ends (item coordinates). The
     // first starts at the note's own square; every other one at a square of its own.
     struct Pointer
     {
@@ -59,7 +59,7 @@ public:
     std::vector<QLineF> pointerLines() const;
     // Called when the item was moved, e.g. dragged.
     void setMovedCallback(std::function<void()> moved) { m_moved = std::move(moved); }
-    // Moves without snapping to the grid: along with its connector.
+    // Moves without snapping to the grid: along with what it points at.
     void follow(const QPointF &position);
     // Outline only: its box in scene coordinates.
     QRectF frameSceneRect() const;

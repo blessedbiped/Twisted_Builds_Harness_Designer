@@ -89,6 +89,7 @@ private:
     QCheckBox *m_pinouts = nullptr;
     QCheckBox *m_connectorViews = nullptr;
     QCheckBox *m_tooling = nullptr;
+    QCheckBox *m_costSheet = nullptr;
     QCheckBox *m_revisions = nullptr;
     QCheckBox *m_schematicOverview = nullptr;
     QLabel *m_noSheets = nullptr;

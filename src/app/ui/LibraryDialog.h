@@ -20,6 +20,7 @@ class ConnectorPartsPage;
 class PinPartsPage;
 class BootPartsPage;
 class IdentPartsPage;
+class PricesPage;
 
 // Edits the user's parts library: wire types with outer diameter per gauge, the sleeving
 // catalog, connector housings, and terminals, seals and plugs. Edited entries lose their
@@ -82,6 +83,7 @@ private:
     PinPartsPage *m_pinParts;
     BootPartsPage *m_bootParts;
     IdentPartsPage *m_identParts;
+    PricesPage *m_prices; // filled when its tab is shown
     QTabWidget *m_tabs;
 
     using OtherEntry = std::variant<WireType, Sleeving, ConnectorPart, PinPart, BootPart, IdentPart>;

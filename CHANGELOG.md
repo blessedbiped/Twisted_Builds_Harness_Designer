@@ -31,14 +31,15 @@
   several wires selected, all of those on that connector change together. For connectors stacked in
   line, whose wires always left from the left. New wires on the same side of two stacked connectors
   now get lanes of their own instead of being drawn on top of each other.
+- **Twisted cables no longer kink** ([#38](https://github.com/twisted-builds-llc/Twisted_Builds_Harness_Designer/issues/38)) where their two ends are almost level.
 
 ### Wires
 - **Ident markers** ([#29](https://github.com/twisted-builds-llc/Twisted_Builds_Harness_Designer/issues/29)): the small colored heat shrink sleeves that spell a wire's circuit
   number. A wire's properties take the digits, *From circuit ID* fills them for one wire or many
   (C012 = 0-1-2), and end B can have its own. They show as colored boxes on the cut list and the
-  pinout sheets, and the BOM counts the sleeves. *Most per wire end* in the Harness panel is 3 to
-  start with and goes up to 99; Problems lists the ends that have more, and nothing is ever cut
-  short. The parts library has an *Ident Markers* tab for your own kits: no part numbers are
+  pinout sheets, and the BOM counts the sleeves. *Edit > Preferences* sets the most markers per wire
+  end, 3 to start with and up to 99; Problems lists the ends that have more, and nothing is ever cut
+  short. A file made with a higher number opens and shows every marker on a computer set to fewer. The parts library has an *Ident Markers* tab for your own kits: no part numbers are
   seeded, and the colors are the usual ones for each digit until you change them.
 
 ### Parts library
@@ -47,12 +48,28 @@
   terminal, seal, cavity plug or boot) and how each column is used; change any of it before
   importing. Lists from other suppliers work once you choose their columns, and the choice is
   remembered. Parts already in the library only get their blank fields filled, never replaced, and
-  imported parts are marked approximate until you check them. The program still never goes online.
+  imported parts are marked approximate until you check them. Prices in the file come along; the
+  supplier's own order numbers are left out. The program still never goes online.
+- **Prices** ([#7](https://github.com/twisted-builds-llc/Twisted_Builds_Harness_Designer/issues/7)): the parts library has a *Prices* tab with a blank for every part, wire
+  gauge and sleeving size, filled by hand or by an import. Wire and sleeving are priced per foot (or
+  per meter). Prices stay in your parts library and never go into a harness file.
+
+### BOM
+- **Cost to build** ([#7](https://github.com/twisted-builds-llc/Twisted_Builds_Harness_Designer/issues/7)): the new *Cost* tab prices every line of the BOM and adds it up. Type a price
+  right there, export it as CSV, or tick *Cost sheet (prices)* in the export options to print it.
+  Lines without a price or a length are counted and named, never taken as free. For labor, add an
+  item in hours on *Other Items*. The cost sheet is off by default, in every preset, and whenever
+  part numbers or lengths are hidden.
+- **Find what needs attention** ([#33](https://github.com/twisted-builds-llc/Twisted_Builds_Harness_Designer/issues/33)): tabs with incomplete lines carry a warning mark, and *Show*
+  beside "lines need attention" goes to each in turn and says what is missing.
+- **Descriptions from the parts library** ([#37](https://github.com/twisted-builds-llc/Twisted_Builds_Harness_Designer/issues/37)) show in the BOM for connectors, terminals, seals and
+  plugs that have none of their own.
 
 ### Layout
-- **Flag notes point at connectors** ([#12](https://github.com/twisted-builds-llc/Twisted_Builds_Harness_Designer/issues/12)): right-click a flag note > *Point at Connectors...*,
-  or a connector > *Add Flag Note*, and the note's numbered square gets a line to the connector and
-  moves with it, on screen and on paper. With several connectors, each gets a square with the same
+- **Flag notes point at things** ([#12](https://github.com/twisted-builds-llc/Twisted_Builds_Harness_Designer/issues/12)): right-click a flag note > *Point At...*,
+  or an item on the layout > *Add Flag Note*, and the note's numbered square gets a line to it and
+  moves with it, on screen and on paper. It can point at connectors, splices, eyelets and other wire
+  ends, branch points, segments, labels and ties. With several, each gets a square with the same
   number.
 - **Page edges** ([#22](https://github.com/twisted-builds-llc/Twisted_Builds_Harness_Designer/issues/22)): *View > Show Page Edges* draws the printed page around the layout,
   with its frame, title block and Notes box, so the harness can be shaped to fill it. It follows the

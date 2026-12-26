@@ -8,6 +8,7 @@
 
 #include <map>
 
+class QCheckBox;
 class QComboBox;
 class QLabel;
 class QPushButton;
@@ -23,7 +24,7 @@ class SupplierImportDialog : public QDialog
     Q_OBJECT
 
 public:
-    enum Column { Import, Result, Type, PartNumber, Manufacturer, Description, Family, Contacts, Cavities, Wires, ColumnCount };
+    enum Column { Import, Result, Type, PartNumber, Manufacturer, Description, Family, Contacts, Cavities, Wires, Price, ColumnCount };
 
     // `table` has no error (io::readSupplierTable()).
     SupplierImportDialog(const io::SupplierTable &table, const Library &library, QWidget *parent = nullptr);
@@ -54,6 +55,7 @@ private:
     QTableWidget *m_columnTable;
     QTableWidget *m_preview;
     QComboBox *m_type;
+    QCheckBox *m_updatePrices;
     QLabel *m_status;
     QPushButton *m_import;
 };

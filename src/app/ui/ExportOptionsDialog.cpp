@@ -40,6 +40,7 @@ constexpr auto kPinoutsKey = "export/pinouts";
 constexpr auto kSchematicOverviewKey = "export/schematicOverview";
 constexpr auto kRevisionsKey = "export/revisions";
 constexpr auto kToolingKey = "export/tooling";
+constexpr auto kCostSheetKey = "export/costSheet";
 constexpr auto kConnectorViewsKey = "export/connectorViews";
 constexpr auto kHidePartNumbersKey = "export/hidePartNumbers";
 constexpr auto kHideHarnessPartNumberKey = "export/hideHarnessPartNumber";
@@ -55,6 +56,7 @@ const QStringList &choiceKeys()
     static const QStringList keys = {u"layout"_s, u"schematic"_s, u"cutList"_s, u"suppliedWires"_s, u"pinouts"_s, u"bom"_s,
                                      u"connectorViews"_s,
                                      u"tooling"_s,
+                                     u"costSheet"_s,
                                      u"revisions"_s,
                                      u"schematicOverview"_s,
                                      u"description"_s, u"titleDescription"_s, u"flagNotes"_s, u"balloons"_s, u"hidePartNumbers"_s,
@@ -205,7 +207,10 @@ ExportOptionsDialog::ExportOptionsDialog(const QString &title, std::optional<QPa
         m_revisions = addSheet(tr("Revision histor&y"), saved.revisions,
                                tr("The table from the Harness panel's Revision History, as the last sheet "
                                   "(only when the harness has one)"));
-        shareRow(m_layout, {m_revisions});
+        m_costSheet = addSheet(tr("Cos&t sheet (prices)"), saved.costSheet,
+                               tr("What it costs to build, from the prices in the parts library, as on the BOM's Cost tab. For "
+                                  "yourself: left out with part numbers or lengths hidden"));
+        shareRow(m_layout, {m_revisions, m_costSheet});
         m_tooling = addSheet(tr("Suggested toolin&g"), saved.tooling,
                              tr("Crimper, locator, extraction and insertion tools of the terminals used (only those "
                                 "with tools in the parts library)"));
@@ -297,7 +302,7 @@ ExportOptionsDialog::ExportOptionsDialog(const QString &title, std::optional<QPa
 
 QList<QCheckBox *> ExportOptionsDialog::choiceBoxes() const
 {
-    return {m_layout, m_schematic, m_cutList, m_suppliedWires, m_pinouts, m_bom, m_schematicOverview, m_revisions, m_tooling, m_connectorViews, m_notes, m_titleDescription, m_flagNotes, m_balloons,
+    return {m_layout, m_schematic, m_cutList, m_suppliedWires, m_pinouts, m_bom, m_schematicOverview, m_revisions, m_tooling, m_costSheet, m_connectorViews, m_notes, m_titleDescription, m_flagNotes, m_balloons,
             m_hidePartNumbers, m_hideHarnessPartNumber, m_hideManufacturers, m_hideLengths, m_notice};
 }
 
@@ -333,6 +338,7 @@ QVariantMap ExportOptionsDialog::choicesOf(const PdfExportOptions &o)
             {u"schematicOverview"_s, o.schematicOverview},
             {u"revisions"_s, o.revisions},
             {u"tooling"_s, o.tooling},
+            {u"costSheet"_s, o.costSheet},
             {u"connectorViews"_s, o.connectorViews},
             {u"description"_s, o.description},
             {u"titleDescription"_s, o.titleDescription},
@@ -365,6 +371,7 @@ void ExportOptionsDialog::applyChoices(const QVariantMap &c, PdfExportOptions &o
     o.revisions = c.value(u"revisions"_s, false).toBool();
     // A preset saved before the box prints as it did then.
     o.tooling = c.value(u"tooling"_s, false).toBool();
+    o.costSheet = c.value(u"costSheet"_s, false).toBool();
     // A preset saved before the box prints as it did then.
     o.connectorViews = c.value(u"connectorViews"_s, false).toBool();
     flag(u"description"_s, o.description);
@@ -396,6 +403,7 @@ void ExportOptionsDialog::setChoices(const PdfExportOptions &o)
     m_schematicOverview->setChecked(o.schematicOverview);
     m_revisions->setChecked(o.revisions);
     m_tooling->setChecked(o.tooling);
+    m_costSheet->setChecked(o.costSheet);
     m_connectorViews->setChecked(o.connectorViews);
     m_notes->setChecked(o.description);
     m_titleDescription->setChecked(o.titleDescription);
@@ -582,6 +590,7 @@ void ExportOptionsDialog::applyTo(PdfExportOptions &options) const
         options.pinouts = m_pinouts->isChecked();
         options.connectorViews = m_connectorViews->isChecked();
         options.tooling = m_tooling->isChecked();
+        options.costSheet = m_costSheet->isChecked();
         options.revisions = m_revisions->isChecked();
         options.schematicOverview = m_schematicOverview->isChecked();
     }
@@ -618,6 +627,7 @@ void ExportOptionsDialog::save() const
         settings.setValue(QLatin1StringView(kPinoutsKey), m_pinouts->isChecked());
         settings.setValue(QLatin1StringView(kConnectorViewsKey), m_connectorViews->isChecked());
         settings.setValue(QLatin1StringView(kToolingKey), m_tooling->isChecked());
+        settings.setValue(QLatin1StringView(kCostSheetKey), m_costSheet->isChecked());
         settings.setValue(QLatin1StringView(kRevisionsKey), m_revisions->isChecked());
         settings.setValue(QLatin1StringView(kSchematicOverviewKey), m_schematicOverview->isChecked());
     }
@@ -637,6 +647,7 @@ void ExportOptionsDialog::applyTitleBlockPreferences(PdfExportOptions &options)
     options.logo = path.isEmpty() ? QImage() : QImage(path);
     options.companyText = preferences::titleBlockText();
     options.companyName = preferences::companyName();
+    options.currency = preferences::currency();
 }
 
 void ExportOptionsDialog::applySaved(PdfExportOptions &options)
@@ -662,6 +673,7 @@ void ExportOptionsDialog::applySaved(PdfExportOptions &options)
     options.schematicOverview = settings.value(QLatin1StringView(kSchematicOverviewKey), PdfExportOptions{}.schematicOverview).toBool();
     options.revisions = settings.value(QLatin1StringView(kRevisionsKey), PdfExportOptions{}.revisions).toBool();
     options.tooling = settings.value(QLatin1StringView(kToolingKey), PdfExportOptions{}.tooling).toBool();
+    options.costSheet = settings.value(QLatin1StringView(kCostSheetKey), false).toBool();
     options.connectorViews = settings.value(QLatin1StringView(kConnectorViewsKey), PdfExportOptions{}.connectorViews).toBool();
     options.hidePartNumbers = settings.value(QLatin1StringView(kHidePartNumbersKey), false).toBool();
     options.hideManufacturers = settings.value(QLatin1StringView(kHideManufacturersKey), false).toBool();

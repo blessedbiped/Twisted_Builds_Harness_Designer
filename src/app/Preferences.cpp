@@ -3,6 +3,7 @@
 
 #include <QCoreApplication>
 #include <QSet>
+#include <QLocale>
 #include <QSettings>
 
 #include <algorithm>
@@ -14,6 +15,7 @@ constexpr auto kDefaultUnitsKey = "preferences/defaultUnits";
 constexpr auto kAutosaveKey = "preferences/autosaveMinutes";
 constexpr auto kNewWireSpacingKey = "preferences/newWireSpacing";
 constexpr auto kMaxIdentsKey = "preferences/maxIdents";
+constexpr auto kCurrencyKey = "preferences/currency";
 constexpr auto kSpliceCoveringKindKey = "preferences/newSplice/covering";
 constexpr auto kSpliceCoveringPartKey = "preferences/newSplice/coveringPart";
 constexpr auto kSpliceCoveringTextKey = "preferences/newSplice/coveringText";
@@ -166,6 +168,16 @@ int maxIdents()
 void setMaxIdents(int count)
 {
     QSettings().setValue(kMaxIdentsKey, count);
+}
+
+QString currency()
+{
+    return QSettings().value(kCurrencyKey, QLocale().currencySymbol()).toString();
+}
+
+void setCurrency(const QString &sign)
+{
+    QSettings().setValue(kCurrencyKey, sign.trimmed());
 }
 
 PanInput panInput()

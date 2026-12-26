@@ -96,11 +96,12 @@ PreferencesDialog::PreferencesDialog(QWidget *parent, const Library *library)
     m_maxIdents = new QSpinBox(this); // #29
     m_maxIdents->setRange(1, kMaxIdentsPerEnd);
     m_maxIdents->setValue(preferences::maxIdents());
-    m_maxIdents->setAccessibleName(tr("Ident markers per wire end in new harnesses"));
+    m_maxIdents->setAccessibleName(tr("Ident markers per wire end"));
     m_maxIdents->setToolTip(tr("The most ident markers (colored sleeves that spell the circuit number) one end of a "
-                               "wire may have, in harnesses you start from now on. Change it for the open harness "
-                               "in its Properties, with nothing selected."));
-    form->addRow(tr("&Ident markers per wire end (new harnesses):"), m_maxIdents);
+                               "wire may have. A harness file made with more keeps its own number, so everyone "
+                               "you send it to sees all its markers. Lowering this takes no markers off: wire "
+                               "ends over it are listed in Problems."));
+    form->addRow(tr("&Ident markers per wire end, at most:"), m_maxIdents);
 
     // The Printing tab: BOM tables, table columns and the printed title block.
     QFormLayout *general = form;
@@ -131,6 +132,14 @@ PreferencesDialog::PreferencesDialog(QWidget *parent, const Library *library)
                                           "header to reorder columns; right-click it to hide, show or "
                                           "reset them."));
     form->addRow(m_rememberColumnWidths);
+
+    m_currency = new QLineEdit(preferences::currency(), this);
+    m_currency->setMaxLength(5);
+    m_currency->setMaximumWidth(fontMetrics().averageCharWidth() * 12);
+    m_currency->setObjectName(QStringLiteral("currency"));
+    m_currency->setToolTip(tr("Written before amounts on the BOM's Cost tab and the cost sheet. Changing it does not "
+                              "convert any price."));
+    form->addRow(tr("Curre&ncy sign for prices:"), m_currency);
 
     // Printing: company logo and boilerplate in the title block of every printed sheet.
     m_logo->setText(preferences::titleBlockLogoPath());
@@ -259,6 +268,7 @@ void PreferencesDialog::accept()
     preferences::setCheckParts(m_checkParts->isChecked());
     preferences::setNewWireSpacing(m_newWireSpacing->value());
     preferences::setMaxIdents(m_maxIdents->value());
+    preferences::setCurrency(m_currency->text());
     preferences::setNewSpliceCovering(m_spliceCovering->covering());
     preferences::setSlackWarning(m_slackWarning->isChecked());
     preferences::setSlackPercent(m_slackPercent->value());

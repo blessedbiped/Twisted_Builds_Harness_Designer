@@ -39,6 +39,10 @@ public:
     void newHarness();
     bool open(const QString &path, QString *error);
     bool saveAs(const QString &path, QString *error);
+    // #29: the preference for ident markers per wire end was changed from `before`. The open
+    // harness follows it (one undo step), unless its own number is higher than the preference
+    // was: then it came with the file and only goes up.
+    void maxIdentsChanged(int before);
     // Opens an autosaved recovery file. The document takes `originalPath` (empty for a
     // never-saved harness) and stays modified until it is saved.
     bool openRecovered(const QString &recoveryPath, const QString &originalPath, QString *error);

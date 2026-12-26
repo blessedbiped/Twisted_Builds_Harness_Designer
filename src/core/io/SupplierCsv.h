@@ -6,7 +6,7 @@
 // a meaning by its header (guessColumns()), which the user can change, so files from other
 // suppliers work too. Parts already in the library only get their blank fields filled.
 //
-// Supplier part numbers, prices and stock are left out: the library holds the maker's parts.
+// Suppliers' order numbers and stock are left out: the library holds the maker's parts.
 
 #include "model/Harness.h"
 
@@ -33,8 +33,10 @@ enum class SupplierField {
     WireMax,
     WireRange,    // "16-20 AWG"
     ContactSize,
+    Price,        // "$1.66"
+    MinQuantity,  // the price is for buying at least this many
 };
-constexpr int kSupplierFieldCount = int(SupplierField::ContactSize) + 1;
+constexpr int kSupplierFieldCount = int(SupplierField::MinQuantity) + 1;
 
 struct SupplierTable
 {
@@ -73,6 +75,8 @@ struct SupplierPart
     std::optional<Gauge> wireMin; // the smaller wire
     std::optional<Gauge> wireMax;
     QString contactSize;
+    std::optional<double> price;
+    int minQuantity = 1;
 };
 
 // The parts of `table`, one per row, with their types guessed: the kind the library has the
@@ -96,7 +100,9 @@ struct SupplierOutcome
 
 // Adds `part` to `library`, or fills the blank fields of the entry with its part number and
 // type; what is there already is never changed. New parts, and parts given a technical value,
-// are marked approximate: supplier tables have mistakes, so check the datasheet.
-SupplierOutcome addSupplierPart(Library &library, const SupplierPart &part);
+// are marked approximate: supplier tables have mistakes, so check the datasheet. Its price is
+// noted as of `date` ("2026-12-26"); with `updatePrices` it replaces one that is there.
+SupplierOutcome addSupplierPart(Library &library, const SupplierPart &part, const QString &date = {},
+                                bool updatePrices = false);
 
 } // namespace tbh::io

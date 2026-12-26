@@ -52,6 +52,25 @@ const T &byId(const std::vector<T> &items, const QString &id)
     return *std::find_if(items.begin(), items.end(), [&](const T &item) { return item.id == id; });
 }
 
+// Flag notes that point at one of `from` point at `to` instead; at nothing when that is empty
+// (the note stays).
+void retargetNotes(HarnessModel *model, const QSet<QString> &from, const QString &to, QUndoCommand *parent)
+{
+    for (const Note &note : model->harness().notes) {
+        std::vector<QString> targets;
+        for (const QString &id : note.targetIds) {
+            const QString &now = from.contains(id) ? to : id;
+            if (!now.isEmpty() && std::find(targets.begin(), targets.end(), now) == targets.end())
+                targets.push_back(now);
+        }
+        if (targets == note.targetIds)
+            continue;
+        Note updated = note;
+        updated.targetIds = std::move(targets);
+        new UpdateEntityCommand<Note>(model, updated, {}, parent);
+    }
+}
+
 // Layout nodes pointing at items that are going away keep their place but lose the reference.
 void clearLayoutRefs(HarnessModel *model, const QSet<QString> &refs, QUndoCommand *parent)
 {
@@ -73,12 +92,7 @@ void clearLayoutRefs(HarnessModel *model, const QSet<QString> &refs, QUndoComman
         if (updated != n)
             new UpdateEntityCommand<LayoutNode>(model, updated, {}, parent);
     }
-    // Flag notes stop pointing at them (the note stays).
-    for (const Note &note : model->harness().notes) {
-        Note updated = note;
-        if (std::erase_if(updated.connectorIds, [&](const QString &id) { return refs.contains(id); }) > 0)
-            new UpdateEntityCommand<Note>(model, updated, {}, parent);
-    }
+    retargetNotes(model, refs, {}, parent);
 }
 
 // Cut ends paired with free ends that are going away lose the pairing.
@@ -498,6 +512,13 @@ std::unique_ptr<QUndoCommand> removeLayoutItems(HarnessModel *model, const QSet<
             new UpdateEntityCommand<Wire>(model, updated, {}, macro.get());
         }
     }
+    // Flag notes stop pointing at what goes. One at a node's connector or splice stays: that is
+    // still in the harness and can be placed again.
+    QSet<QString> gone = nodeIds + segments + accessoryIds;
+    for (const LayoutAccessory &a : h.accessories)
+        if (segments.contains(a.segmentId))
+            gone.insert(a.id);
+    retargetNotes(model, gone, {}, macro.get());
     removeAccessories(model, accessoryIds, segments, macro.get());
     // Remove from the back so recorded indices restore the original order on undo.
     for (auto it = h.layoutSegments.rbegin(); it != h.layoutSegments.rend(); ++it) {
@@ -781,6 +802,14 @@ std::unique_ptr<QUndoCommand> mergeBranchInto(HarnessModel *model, const QString
             new UpdateEntityCommand<Wire>(model, updated, {}, macro.get());
         }
     }
+    // Flag notes on the branch point go to the point it joins, with the segments and what is on
+    // them between the two.
+    QSet<QString> joined = between + QSet<QString>{branchId};
+    for (const LayoutAccessory &a : h.accessories)
+        if (between.contains(a.segmentId))
+            joined.insert(a.id);
+    const LayoutNode *into = model->find<LayoutNode>(intoId);
+    retargetNotes(model, joined, into->refId.isEmpty() ? into->id : into->refId, macro.get());
     removeAccessories(model, {}, between, macro.get());
     // Remove from the back so recorded indices restore the original order on undo.
     for (auto it = h.layoutSegments.rbegin(); it != h.layoutSegments.rend(); ++it) {
@@ -927,6 +956,7 @@ std::unique_ptr<QUndoCommand> replaceFreeEndWithSplice(HarnessModel *model, cons
         if (node != n)
             new UpdateEntityCommand<LayoutNode>(model, node, {}, macro.get());
     }
+    retargetNotes(model, {freeEndId}, splice.id, macro.get());
     unpairCuts(model, {freeEndId}, macro.get());
     new RemoveEntityCommand<FreeEnd>(model, freeEndId, {}, macro.get());
     return macro;

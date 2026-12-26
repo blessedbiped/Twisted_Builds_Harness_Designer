@@ -660,11 +660,14 @@ Note readNote(ObjectReader r, NoteCanvas canvas)
         }
     } else {
         n.flag = r.boolean("flag", false);
-        const QJsonArray connectors = r.array("connectorIds");
-        for (qsizetype i = 0; i < connectors.size(); ++i) {
-            if (!connectors[i].isString())
-                fail(Tr::tr("%1 must be a string.").arg(indexed(r.context() + QStringLiteral(".connectorIds"), i)));
-            n.connectorIds.push_back(connectors[i].toString());
+        // "connectorIds": the key of 0.1.4's test builds, when notes pointed at connectors only.
+        for (const char *key : {"pointsAt", "connectorIds"}) {
+            const QJsonArray targets = r.array(key);
+            for (qsizetype i = 0; i < targets.size(); ++i) {
+                if (!targets[i].isString())
+                    fail(Tr::tr("%1 must be a string.").arg(indexed(r.context() + u'.' + QLatin1StringView(key), i)));
+                n.targetIds.push_back(targets[i].toString());
+            }
         }
     }
     n.extra = r.extra();
@@ -1148,14 +1151,10 @@ QJsonObject writeNote(const Note &n)
         o[u"flag"] = true;
     else
         o.remove(u"flag");
-    if (n.flag && n.canvas == NoteCanvas::Layout && !n.connectorIds.empty()) {
-        QJsonArray connectors;
-        for (const QString &id : n.connectorIds)
-            connectors.append(id);
-        o[u"connectorIds"] = connectors;
-    } else {
-        o.remove(u"connectorIds");
-    }
+    if (n.flag && n.canvas == NoteCanvas::Layout && !n.targetIds.empty())
+        o[u"pointsAt"] = QJsonArray::fromStringList(QStringList(n.targetIds.begin(), n.targetIds.end()));
+    else
+        o.remove(u"pointsAt");
     return o;
 }
 
@@ -1280,6 +1279,12 @@ QJsonObject writeGauge(const Gauge &g)
 {
     return QJsonObject{{u"value"_s, g.value}, {u"system"_s, enumToString(kGaugeSystems, g.system)}};
 }
+
+constexpr std::pair<PriceKind, const char *> kPriceKinds[] = {{PriceKind::Part, "part"},
+                                                             {PriceKind::Wire, "wire"},
+                                                             {PriceKind::Cable, "cable"},
+                                                             {PriceKind::Sleeving, "sleeving"},
+                                                             {PriceKind::Item, "item"}};
 
 Library readLibrary(ObjectReader r)
 {
@@ -1459,6 +1464,23 @@ Library readLibrary(ObjectReader r)
             fail(Tr::tr("Duplicate sleeving id \"%1\".").arg(s.id));
         library.sleevings.push_back(s);
     }
+    const QJsonArray prices = r.array("prices");
+    for (qsizetype i = 0; i < prices.size(); ++i) {
+        const QString context = indexed(QStringLiteral("library.prices"), i);
+        ObjectReader pr(requireObject(prices[i], context), context);
+        PartPrice p;
+        const QString kind = pr.string("for");
+        const auto known = std::find_if(std::begin(kPriceKinds), std::end(kPriceKinds),
+                                        [&](const auto &entry) { return kind == QLatin1StringView(entry.second); });
+        p.key = pr.string("key");
+        p.price = pr.number("price", 0.0, true);
+        p.minQuantity = std::max(1, int(pr.number("minQuantity", 1)));
+        p.date = pr.string("date");
+        if (known == std::end(kPriceKinds) || p.key.isEmpty() || p.price < 0)
+            continue; // a kind from a newer version, or nothing to look it up by
+        p.kind = known->first;
+        library.setPrice(p);
+    }
     return library;
 }
 
@@ -1624,6 +1646,21 @@ QJsonObject writeLibrary(const Library &library)
             identParts.append(o);
         }
         result[u"identParts"] = identParts;
+    }
+    if (!library.prices.empty()) {
+        QJsonArray prices;
+        for (const PartPrice &p : library.prices) {
+            QJsonObject o;
+            o[u"for"] = QLatin1StringView(kPriceKinds[size_t(p.kind)].second);
+            o[u"key"] = p.key;
+            o[u"price"] = p.price;
+            if (p.minQuantity > 1)
+                o[u"minQuantity"] = p.minQuantity;
+            if (!p.date.isEmpty())
+                o[u"date"] = p.date;
+            prices.append(o);
+        }
+        result[u"prices"] = prices;
     }
     return result;
 }
@@ -1921,13 +1958,21 @@ std::optional<Harness> deserializeHarness(const ZipEntries &entries, QString *er
                 h.otherEntries[name] = data;
         }
 
-        // A flag note's connector that is gone: an older version keeps the ids but does not know
-        // to drop them with their connector.
-        QSet<QString> connectorIds;
-        for (const Connector &c : h.connectors)
-            connectorIds.insert(c.id);
+        // What a flag note points at that is gone: an older version keeps the ids but does not
+        // know to drop them with their item.
+        QSet<QString> targetIds;
+        auto addIds = [&](const auto &items) {
+            for (const auto &item : items)
+                targetIds.insert(item.id);
+        };
+        addIds(h.connectors);
+        addIds(h.splices);
+        addIds(h.freeEnds);
+        addIds(h.layoutNodes);
+        addIds(h.layoutSegments);
+        addIds(h.accessories);
         for (Note &n : h.notes)
-            std::erase_if(n.connectorIds, [&](const QString &id) { return !connectorIds.contains(id); });
+            std::erase_if(n.targetIds, [&](const QString &id) { return !targetIds.contains(id); });
         checkIntegrity(h);
         // Progress is not design data: marks of missing wires are dropped, not refused.
         dropStaleCutMarks(h);

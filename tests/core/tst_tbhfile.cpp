@@ -767,20 +767,27 @@ private slots:
                 .toArray()[0].toObject();
         };
         h.notes[0].flag = true;
-        QVERIFY(!noteJson(h).contains(u"connectorIds"_s));
+        QVERIFY(!noteJson(h).contains(u"pointsAt"_s));
         const QString id = h.connectors[0].id;
-        h.notes[0].connectorIds = {id};
-        QCOMPARE(noteJson(h)[u"connectorIds"], QJsonValue(QJsonArray{id}));
+        h.notes[0].targetIds = {id};
+        QCOMPARE(noteJson(h)[u"pointsAt"], QJsonValue(QJsonArray{id}));
         auto loaded = io::deserializeHarness(io::serializeHarness(h), nullptr);
         QVERIFY(loaded);
         QCOMPARE(loaded->notes[0], h.notes[0]);
-        h.notes[0].connectorIds = {u"gone"_s, id};
+        h.notes[0].targetIds = {u"gone"_s, id};
         QString error;
         loaded = io::deserializeHarness(io::serializeHarness(h), &error);
         QVERIFY2(loaded, qPrintable(error));
-        QCOMPARE(loaded->notes[0].connectorIds, std::vector<QString>{id});
+        QCOMPARE(loaded->notes[0].targetIds, std::vector<QString>{id});
+        // Files saved while 0.1.4 was being built called it connectorIds.
+        h.notes[0].targetIds = {id};
+        io::ZipEntries old = io::serializeHarness(h);
+        old[u"layout.json"_s].replace("pointsAt", "connectorIds");
+        loaded = io::deserializeHarness(old, nullptr);
+        QVERIFY(loaded);
+        QCOMPARE(loaded->notes[0].targetIds, std::vector<QString>{id});
         h.notes[0].flag = false; // a plain note points at nothing
-        QVERIFY(!noteJson(h).contains(u"connectorIds"_s));
+        QVERIFY(!noteJson(h).contains(u"pointsAt"_s));
     }
 
     void schematicSymbolsAreWrittenOnlyWhenSet()

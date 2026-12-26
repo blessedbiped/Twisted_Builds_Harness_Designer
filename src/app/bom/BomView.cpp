@@ -13,6 +13,7 @@
 #include "ui/FileFolders.h"
 #include "ui/Format.h"
 #include "ui/IdentStrip.h"
+#include "ui/PricesPage.h"
 #include "ui/TextSizeCombo.h"
 #include "ui/WireColors.h"
 #include "ui/properties/PanelWidgets.h"
@@ -34,6 +35,7 @@
 #include <QTabWidget>
 #include <QTableWidget>
 #include <QTimer>
+#include <QToolTip>
 #include <QVBoxLayout>
 #include <QWheelEvent>
 
@@ -165,6 +167,11 @@ BomView::BomView(Document *document, QWidget *parent)
     , m_sleeving(makeTable({tr("Type"), tr("Size"), tr("Pieces"), tr("Length"), tr("With waste")}, this))
     , m_parts(makeTable({tr("Category"), tr("Part number"), tr("Description"), tr("Qty"), tr("Used at")}, this))
     , m_extras(makeTable({tr("Part number"), tr("Description"), tr("Qty"), tr("Unit"), tr("Notes")}, this))
+    , m_cost(makeTable({tr("Item"), tr("Category"), tr("Part"), tr("Description"), tr("Quantity"), tr("Unit"),
+                        tr("Unit price"), tr("Cost"), tr("Price from"), tr("Note")},
+                       this))
+    , m_costSummary(new QLabel(this))
+    , m_tabs(new QTabWidget(this))
     , m_colorDelegate(new WireColorDelegate(this))
     , m_identDelegate(new IdentDelegate(this))
     , m_checkDelegate(new CheckBoxDelegate(this))
@@ -201,6 +208,10 @@ BomView::BomView(Document *document, QWidget *parent)
         {m_sleeving, {u"bom/sleeving"_s, {u"type"_s, u"size"_s, u"pieces"_s, u"length"_s, u"withWaste"_s}}},
         {m_parts, {u"bom/parts"_s, {u"category"_s, u"partNumber"_s, u"description"_s, u"qty"_s, u"usedAt"_s}}},
         {m_extras, {u"bom/extras"_s, {u"partNumber"_s, u"description"_s, u"qty"_s, u"unit"_s, u"notes"_s}}},
+        {m_cost,
+         {u"bom/cost"_s,
+          {u"item"_s, u"category"_s, u"part"_s, u"description"_s, u"quantity"_s, u"unit"_s, u"unitPrice"_s, u"cost"_s,
+           u"priceDate"_s, u"note"_s}}},
     };
     for (const auto &[table, setting] : arrangeable) {
         TableColumns *columns = TableColumns::install(table, setting.first, setting.second);
@@ -246,7 +257,45 @@ BomView::BomView(Document *document, QWidget *parent)
     extrasLayout->addWidget(m_extras, 1);
     extrasLayout->addLayout(extrasButtons);
 
-    auto *tabs = new QTabWidget(this);
+    // #7: what it costs to build, with a blank to type each price.
+    m_cost->setObjectName(QStringLiteral("costTable"));
+    m_cost->setAccessibleName(tr("Cost"));
+    m_cost->setEditTriggers(QAbstractItemView::DoubleClicked | QAbstractItemView::EditKeyPressed
+                            | QAbstractItemView::AnyKeyPressed);
+    m_cost->setSelectionBehavior(QAbstractItemView::SelectItems);
+    m_costSummary->setObjectName(QStringLiteral("costSummary"));
+    m_costSummary->setWordWrap(true);
+    auto *costPage = new QWidget(this);
+    auto *costHint = new QLabel(tr("Double-click a unit price to type it. Prices are kept in your parts library, for every "
+                                   "harness, and never in the harness file. For labor, add an item such as \"Assembly\" on "
+                                   "the Other Items tab, in hours, and give it your hourly rate here."),
+                                costPage);
+    costHint->setWordWrap(true);
+    auto *exportCostButton = new QPushButton(tr("Export Cost CSV..."), costPage);
+    auto *costBar = new QHBoxLayout;
+    costBar->addWidget(m_costSummary, 1);
+    costBar->addWidget(exportCostButton);
+    auto *costLayout = new QVBoxLayout(costPage);
+    costLayout->setContentsMargins(0, 0, 0, 0);
+    costLayout->addWidget(costHint);
+    costLayout->addLayout(costBar);
+    costLayout->addWidget(m_cost, 1);
+    connect(exportCostButton, &QPushButton::clicked, this, &BomView::exportCostCsv);
+    connect(m_cost, &QTableWidget::itemChanged, this, [this](QTableWidgetItem *item) {
+        if (m_filling || item->column() != CostPrice || size_t(item->row()) >= m_costSheet.lines.size())
+            return;
+        const bom::CostLine line = m_costSheet.lines[size_t(item->row())];
+        const Units units = m_document->model()->harness().info.units;
+        std::optional<double> price;
+        if (readPrice(item->text(), &price)) {
+            if (price && line.perLength)
+                price = bom::pricePerMeter(*price, units);
+            emit priceEdited(line.kind, line.key, price);
+        }
+        scheduleRefresh(); // as understood, or as it was
+    });
+
+    QTabWidget *tabs = m_tabs;
     tabs->addTab(m_wires, tr("Wire"));
     auto *cutPage = new QWidget(this);
     auto *clearCutButton = new QPushButton(tr("Clear Cut Marks"), cutPage);
@@ -293,12 +342,16 @@ BomView::BomView(Document *document, QWidget *parent)
     tabs->addTab(m_sleeving, tr("Sleeving"));
     tabs->addTab(m_parts, tr("Parts"));
     tabs->addTab(extrasPage, tr("Other Items"));
+    tabs->addTab(costPage, tr("Cost"));
 
     auto *layout = new QVBoxLayout(this);
     layout->addLayout(top);
     layout->addWidget(tabs, 1);
 
     connect(exportButton, &QPushButton::clicked, this, &BomView::exportCsv);
+    m_summary->setObjectName(QStringLiteral("bomSummary"));
+    m_summary->setTextInteractionFlags(Qt::LinksAccessibleByMouse | Qt::LinksAccessibleByKeyboard);
+    connect(m_summary, &QLabel::linkActivated, this, &BomView::showNextFlagged);
     connect(m_textSize, &QComboBox::activated, this, [this] { setTextPointSize(comboTextSize(m_textSize)); });
     connect(addButton, &QPushButton::clicked, this, &BomView::addExtra);
     connect(removeButton, &QPushButton::clicked, this, &BomView::removeExtra);
@@ -552,15 +605,87 @@ void BomView::refresh()
         m_extras->setItem(r, ExUnit, cell(e.unit));
         m_extras->setItem(r, ExNotes, cell(e.notes));
     }
+    refreshCost();
     m_filling = false;
+    m_flagged.clear();
+    m_shownFlagged = -1;
+    for (QTableWidget *table : {m_parts, m_wires, m_cables, m_sleeving, m_spliceCoverings, m_cutList})
+        for (int row = 0; row < table->rowCount(); ++row)
+            for (int column = 0; column < table->columnCount(); ++column)
+                if (table->item(row, column) && !table->item(row, column)->icon().isNull())
+                    m_flagged.push_back({table, row, column});
     applyCutMarks();
 
-    for (QTableWidget *table : {m_wires, m_supplied, m_spliceCoverings, m_cutList, m_cables, m_sleeving, m_parts})
+    for (QTableWidget *table : {m_wires, m_supplied, m_spliceCoverings, m_cutList, m_cables, m_sleeving, m_parts, m_cost})
         fitColumns(table);
 
-    const int flagged = m_bom.flaggedCount();
+    // #33: which tabs have the lines marked with a warning, and a link that goes to them.
+    int flagged = 0;
+    for (int tab = 0; tab < m_tabs->count(); ++tab) {
+        const int here = int(std::count_if(m_flagged.begin(), m_flagged.end(), [&](const FlaggedRow &f) { return tabOf(f.table) == tab; }));
+        m_tabs->setTabIcon(tab, here ? warning : QIcon());
+        m_tabs->setTabToolTip(tab, here ? tr("%n line(s) need attention", nullptr, here) : QString());
+        if (tab != tabOf(m_cutList)) // its wires are counted on the Wire tab
+            flagged += here;
+    }
     m_summary->setText(flagged ? tr("%n line(s) need attention (marked with a warning).", nullptr, flagged)
+                                     + QStringLiteral(" <a href=\"next\">%1</a>").arg(tr("Show"))
                                : tr("All lines complete."));
+}
+
+int BomView::tabOf(const QTableWidget *table) const
+{
+    for (int tab = 0; tab < m_tabs->count(); ++tab)
+        if (m_tabs->widget(tab) == table || m_tabs->widget(tab)->isAncestorOf(table))
+            return tab;
+    return -1;
+}
+
+void BomView::showNextFlagged()
+{
+    if (m_flagged.empty())
+        return;
+    m_shownFlagged = (m_shownFlagged + 1) % int(m_flagged.size());
+    const FlaggedRow &next = m_flagged[size_t(m_shownFlagged)];
+    m_tabs->setCurrentIndex(tabOf(next.table));
+    // By item: the cut list may be sorted another way.
+    if (QTableWidgetItem *item = next.table->item(next.row, next.column)) {
+        next.table->setCurrentItem(item);
+        next.table->scrollToItem(item);
+        next.table->setFocus();
+        // The reason, where the eye is; it is the row's tool tip too.
+        const QRect at = next.table->visualItemRect(item);
+        QToolTip::showText(next.table->viewport()->mapToGlobal(at.bottomLeft()), item->toolTip(), next.table->viewport());
+    }
+}
+
+void BomView::refreshCost()
+{
+    const Units units = m_document->model()->harness().info.units;
+    const QString currency = preferences::currency();
+    m_costSheet = bom::costSheet(m_bom, m_document->model()->library());
+    const std::vector<QStringList> rows = bom::costRows(m_costSheet, units, QLocale());
+    for (int column : {CostPrice, CostCost})
+        m_cost->horizontalHeaderItem(column)->setText(currency.isEmpty() ? rows.front()[column]
+                                                                         : tr("%1 (%2)").arg(rows.front()[column], currency));
+    m_cost->setRowCount(int(m_costSheet.lines.size()));
+    for (int r = 0; r < int(m_costSheet.lines.size()); ++r) {
+        const bom::CostLine &line = m_costSheet.lines[size_t(r)];
+        for (int c = 0; c < CostColumnCount; ++c) {
+            auto *item = cell(rows[size_t(r) + 1][c], c == CostItem || c == CostQuantity || c == CostPrice || c == CostCost);
+            const bool editable = c == CostPrice && !line.key.isEmpty();
+            item->setFlags(Qt::ItemIsEnabled | Qt::ItemIsSelectable | (editable ? Qt::ItemIsEditable : Qt::NoItemFlags));
+            if (editable)
+                item->setToolTip(line.perLength ? tr("Price per %1").arg(bom::priceLengthUnit(units)) : tr("Price for one"));
+            else if (c == CostPrice)
+                item->setToolTip(tr("Prices are kept by part number: give it one first."));
+            m_cost->setItem(r, c, item);
+        }
+    }
+    QString text = tr("<b>Total: %1%2</b>").arg(currency.toHtmlEscaped(), bom::moneyText(m_costSheet.total, QLocale()));
+    if (const QString missing = bom::costMissingText(m_costSheet); !missing.isEmpty())
+        text += QStringLiteral(" &nbsp; ") + missing.toHtmlEscaped();
+    m_costSummary->setText(text);
 }
 
 void BomView::applyCutMarks()
@@ -641,7 +766,7 @@ void BomView::applyPreferences()
 
 std::vector<QTableWidget *> BomView::tables() const
 {
-    return {m_wires, m_cutList, m_supplied, m_spliceCoverings, m_cables, m_sleeving, m_parts, m_extras};
+    return {m_wires, m_cutList, m_supplied, m_spliceCoverings, m_cables, m_sleeving, m_parts, m_extras, m_cost};
 }
 
 void BomView::setTextSizeSetting(TextSizeSetting setting)
@@ -698,7 +823,7 @@ void BomView::applyTextSize()
         fitColumns(table);
     }
     // The summaries, readable from as far away as the tables.
-    for (QLabel *label : {m_summary, m_cutSummary})
+    for (QLabel *label : {m_summary, m_cutSummary, m_costSummary})
         label->setFont(font);
     const QSignalBlocker blocker(m_textSize);
     setComboTextSize(m_textSize, savedTextSize());
@@ -815,6 +940,43 @@ bool BomView::writeCsv(const QString &path, bool perSection, const QString &base
     return true;
 }
 
+bool BomView::writeCostCsv(const QString &path, QString *error) const
+{
+    QSaveFile out(path);
+    const QByteArray data = QByteArrayLiteral("\xEF\xBB\xBF")
+                            + bom::costToCsv(m_costSheet, m_document->model()->harness().info.units, preferences::currency()).toUtf8();
+    if (out.open(QIODevice::WriteOnly) && out.write(data) == data.size() && out.commit())
+        return true;
+    if (error)
+        *error = tr("Could not write %1: %2").arg(QDir::toNativeSeparators(path), out.errorString());
+    return false;
+}
+
+QString BomView::exportBaseName() const
+{
+    QString base = m_document->filePath().isEmpty() ? m_document->model()->harness().info.name
+                                                    : QFileInfo(m_document->filePath()).completeBaseName();
+    base.replace(QRegularExpression(QStringLiteral("[\\\\/:*?\"<>|]")), QStringLiteral("_"));
+    return base.trimmed().isEmpty() ? QStringLiteral("harness") : base;
+}
+
+void BomView::exportCostCsv()
+{
+    QString path = QFileDialog::getSaveFileName(
+        this, tr("Export Cost Sheet"),
+        QDir(fileFolders::exportFolder(m_document->filePath())).filePath(exportBaseName() + QStringLiteral("-cost.csv")),
+        tr("CSV files (*.csv)"));
+    if (path.isEmpty())
+        return;
+    if (!path.endsWith(QStringLiteral(".csv"), Qt::CaseInsensitive))
+        path += QStringLiteral(".csv");
+    QString error;
+    if (writeCostCsv(path, &error))
+        fileFolders::rememberExport(m_document->filePath(), QFileInfo(path).absolutePath());
+    else
+        QMessageBox::warning(this, tr("Export Cost Sheet"), error);
+}
+
 void BomView::exportCsv()
 {
     QMessageBox choice(QMessageBox::Question, tr("Export BOM"), tr("Export the BOM as:"), QMessageBox::Cancel, this);
@@ -825,11 +987,7 @@ void BomView::exportCsv()
     if (choice.clickedButton() != combined && choice.clickedButton() != separate)
         return;
 
-    QString base = m_document->filePath().isEmpty() ? m_document->model()->harness().info.name
-                                                    : QFileInfo(m_document->filePath()).completeBaseName();
-    base.replace(QRegularExpression(QStringLiteral("[\\\\/:*?\"<>|]")), QStringLiteral("_"));
-    if (base.trimmed().isEmpty())
-        base = QStringLiteral("harness");
+    const QString base = exportBaseName();
     const QString startDir = fileFolders::exportFolder(m_document->filePath());
     QString error;
     bool ok = false;

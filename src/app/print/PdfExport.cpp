@@ -3,6 +3,7 @@
 
 #include "SelectionModel.h"
 #include "bom/BomCsv.h"
+#include "bom/Cost.h"
 #include "bom/BuildSheets.h"
 #include "calc/Idents.h"
 #include "calc/WireLength.h"
@@ -786,6 +787,36 @@ std::vector<TableBlock> bomBlocks(const Harness &harness, const Library &library
         blocks.push_back(std::move(block));
     }
     return blocks;
+}
+
+// #7: the cost sheet, with its total as the last row. Empty for an empty BOM.
+std::vector<TableBlock> costBlocks(const Harness &harness, const Library &library, const QString &currency)
+{
+    const bom::CostSheet sheet = bom::costSheet(bom::buildBom(harness, library), library);
+    if (sheet.lines.empty())
+        return {};
+    const std::vector<QStringList> rows = bom::costRows(sheet, harness.info.units, QLocale());
+    const auto money = [&](const QString &header) { return currency.isEmpty() ? header : Tr::tr("%1 (%2)").arg(header, currency); };
+    const QStringList &h = rows.front();
+    TableBlock block;
+    block.columns = {{h[0], 0.5, Qt::AlignRight},           {h[1], 1.1, Qt::AlignLeft, false, true},
+                     {h[2], 2.2, Qt::AlignLeft, false, true}, {h[3], 2.6, Qt::AlignLeft, false, true},
+                     {h[4], 0.9, Qt::AlignRight},           {h[5], 0.5},
+                     {money(h[6]), 1.0, Qt::AlignRight},    {money(h[7]), 1.0, Qt::AlignRight},
+                     {h[8], 1.0},                           {h[9], 2.0, Qt::AlignLeft, false, true}};
+    for (size_t r = 1; r < rows.size(); ++r) {
+        std::vector<Cell> cells;
+        for (const QString &text : rows[r])
+            cells.push_back(textCell(text));
+        block.rows.push_back(std::move(cells));
+    }
+    std::vector<Cell> total(block.columns.size());
+    total[2] = textCell(sheet.complete() ? Tr::tr("TOTAL") : Tr::tr("TOTAL (not complete)"));
+    total[7] = textCell(bom::moneyText(sheet.total, QLocale()));
+    block.rows.push_back(std::move(total));
+    if (!sheet.complete())
+        block.notes << bom::costMissingText(sheet);
+    return {block};
 }
 
 // #27: the tools for the terminals used. Empty when none has any.
@@ -1689,6 +1720,18 @@ int paintSheets(const HarnessModel &source, QPagedPaintDevice &device, PrintCont
         addTableSheets(Tr::tr("Bill of Materials"), Tr::tr("Lengths are cut lengths; \"with waste\" adds the harness waste factor."),
                            bomTables);
     }
+    std::vector<TableBlock> cost;
+    if (drawings && options.printsCostSheet() && !onlyOne) {
+        PdfExportOptions makers;
+        makers.hideManufacturers = options.hideManufacturers;
+        cost = costBlocks(shareSafeHarness(source.harness(), makers), model.library(), options.currency);
+        fitNotes(cost, painter, content.width());
+    }
+    if (!cost.empty())
+        addTableSheets(Tr::tr("Cost to Build"),
+                       Tr::tr("For one harness, lengths with waste. Prices as typed or imported on the dates shown: check them "
+                              "before you quote."),
+                       cost);
     std::vector<TableBlock> revisions;
     if (drawings && options.revisions && !onlyOne)
         revisions = revisionBlocks(harness);

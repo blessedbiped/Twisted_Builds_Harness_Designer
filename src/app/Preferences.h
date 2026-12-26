@@ -49,10 +49,16 @@ inline constexpr int kMaxNewWireSpacing = 10;
 int newWireSpacing();
 void setNewWireSpacing(int steps);
 
-// #29: the most ident markers per wire end in a new harness (Settings::maxIdents), 1 to
-// kMaxIdentsPerEnd. Default: 3.
+// #29: the most ident markers per wire end, 1 to kMaxIdentsPerEnd. Default: 3. Each harness
+// file carries the number it was made with (Settings::maxIdents), so its markers are not
+// flagged on a computer with a lower preference (Document::open(), maxIdentsChanged()).
 int maxIdents();
 void setMaxIdents(int count);
+
+// The sign written before amounts of money on the cost sheet, e.g. "$", or empty. Changing it
+// converts nothing: prices are the numbers that were typed. Default: this computer's.
+QString currency();
+void setCurrency(const QString &sign);
 
 // How wire colors show in the BOM Wire and Cut List tables: not at all (text only), a
 // swatch of the base color with its stripe beside the color text, or the swatch plus each

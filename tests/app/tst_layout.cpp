@@ -262,9 +262,9 @@ private slots:
         QVERIFY(item->pointers().empty());
 
         // The lamp is not in the layout: nothing to point at. The ECU: a line that ends on it.
-        view.setNoteConnectors(u"n"_s, {u"lamp"_s});
+        view.setNoteTargets(u"n"_s, {u"lamp"_s});
         QVERIFY(item->pointers().empty());
-        view.setNoteConnectors(u"n"_s, {u"lamp"_s, u"ecu"_s, u"sensor"_s});
+        view.setNoteTargets(u"n"_s, {u"lamp"_s, u"ecu"_s, u"sensor"_s});
         QCOMPARE(item->pointers().size(), size_t(2));
         QVERIFY(item->pointers()[0].square.isNull());
         auto onSymbol = [&](const QString &nodeId, const QPointF &tip) {
@@ -309,16 +309,16 @@ private slots:
 
         // Deleting the ECU: the note stays and points at the sensor, its own square there.
         stack->push(removeItems(model, {u"ecu"_s}, {}, {}, {}).release());
-        QCOMPARE(model->find<Note>(u"n"_s)->connectorIds, (std::vector<QString>{u"lamp"_s, u"sensor"_s}));
+        QCOMPARE(model->find<Note>(u"n"_s)->targetIds, (std::vector<QString>{u"lamp"_s, u"sensor"_s}));
         QTRY_COMPARE(item->pointers().size(), size_t(1));
         QVERIFY(io::deserializeHarness(io::serializeHarness(model->harness()), nullptr));
         stack->undo();
-        QCOMPARE(model->find<Note>(u"n"_s)->connectorIds, (std::vector<QString>{u"lamp"_s, u"ecu"_s, u"sensor"_s}));
+        QCOMPARE(model->find<Note>(u"n"_s)->targetIds, (std::vector<QString>{u"lamp"_s, u"ecu"_s, u"sensor"_s}));
         QTRY_COMPARE(item->pointers().size(), size_t(2));
 
         // A plain note points at nothing; undo brings the connectors back.
         view.setNoteFlag(u"n"_s, false);
-        QVERIFY(item->pointers().empty() && model->find<Note>(u"n"_s)->connectorIds.empty());
+        QVERIFY(item->pointers().empty() && model->find<Note>(u"n"_s)->targetIds.empty());
         stack->undo();
         QCOMPARE(item->pointers().size(), size_t(2));
 
@@ -328,7 +328,101 @@ private slots:
             canvastest::contextMenuAt(view, view.mapFromScene(scene->nodeItem(u"n1"_s)->pos() + QPointF(0, 0)), {});
         QVERIFY2(onConnector.contains(u"Add Flag Note"_s), qPrintable(onConnector.join(u", "_s)));
         const QStringList onNote = canvastest::contextMenuAt(view, view.mapFromScene(item->pos() + QPointF(8, 8)), {});
-        QVERIFY2(onNote.contains(u"Point at Connectors..."_s), qPrintable(onNote.join(u", "_s)));
+        QVERIFY2(onNote.contains(u"Point At..."_s), qPrintable(onNote.join(u", "_s)));
+    }
+
+    // A flag note on a wire end stays on the splice that takes its place.
+    void flagNoteFollowsAReplacedEnd()
+    {
+        Document document;
+        Harness h = sample();
+        Note note;
+        note.id = u"note"_s;
+        note.flag = true;
+        note.targetIds = {u"fl"_s};
+        h.notes = {note};
+        document.model()->reset(h);
+        Splice splice;
+        splice.id = u"new"_s;
+        splice.label = u"S2"_s;
+        document.undoStack()->push(replaceFreeEndWithSplice(document.model(), u"fl"_s, splice).release());
+        QCOMPARE(document.model()->harness().notes[0].targetIds, std::vector<QString>{u"new"_s});
+        document.undoStack()->undo();
+        QCOMPARE(document.model()->harness().notes[0].targetIds, std::vector<QString>{u"fl"_s});
+    }
+
+    // A flag note points at anything in the layout: splices, ends, bundles, branch points, ties.
+    void flagNotesPointAtAnything()
+    {
+        Document document;
+        SelectionModel selection(document.model());
+        LayoutView view(&document, &selection);
+        view.resize(1000, 700);
+        view.show();
+        Harness h = sample();
+        h.accessories = {LayoutAccessory{u"tie"_s, AccessoryKind::Tie, u"s1"_s, 150, {}, {}, {}, 0, {}, {}}};
+        Note n;
+        n.id = u"n"_s;
+        n.text = u"Solder here"_s;
+        n.position = QPointF(330, 140); // 30 right of the splice at (300, 200), 60 up
+        n.flag = true;
+        n.targetIds = {u"sp"_s, u"fl"_s, u"s2"_s, u"n2"_s, u"tie"_s};
+        h.notes = {n};
+        document.model()->reset(h);
+        QTest::qWait(1);
+        HarnessModel *model = document.model();
+        LayoutScene *scene = view.layoutScene();
+        NoteItem *item = scene->noteItem(u"n"_s);
+        QCOMPARE(item->pointers().size(), size_t(5));
+        auto square = [&](int i) { return item->mapToScene(item->pointers()[size_t(i)].square.topLeft()); };
+        auto tip = [&](int i) { return item->mapToScene(item->pointers()[size_t(i)].tip); };
+        // Each other square is (30, -60) from what it points at: the lead at (500, 200), the
+        // middle of s2 (300..600, 0), the fork at (300, 0), the tie halfway along s1 (0..300, 0).
+        QCOMPARE(square(1), QPointF(530, 140));
+        QCOMPARE(square(2), QPointF(480, -60));
+        QCOMPARE(square(3), QPointF(330, -60));
+        QCOMPARE(square(4), QPointF(180, -60));
+        // The bundle: straight down from the square's middle (480 + 10) to the line's top edge.
+        QVERIFY(std::abs(tip(2).x() - 490) < 1);
+        QVERIFY(std::abs(tip(2).y() + scene->segmentItem(u"s2"_s)->lineWidth() / 2) < 0.1);
+        verifyLoadable(model->harness());
+        QCOMPARE(io::deserializeHarness(io::serializeHarness(model->harness()), nullptr)->notes[0].targetIds, n.targetIds);
+        QCOMPARE(view.noteTargets().size(), size_t(2 + 1 + 1 + 4 + 1 + 1)); // the lamp is not placed
+        if (const QString out = qEnvironmentVariable("TBH_SCREENSHOT_DIR"); !out.isEmpty()) {
+            view.fitInView(scene->itemsBoundingRect(), Qt::KeepAspectRatio);
+            QTest::qWait(20);
+            view.grab().save(out + u"/flag-notes-anything.png"_s);
+        }
+
+        // The note moves with the splice it points at first: 50 right, 20 down.
+        LayoutNode moved = *model->find<LayoutNode>(u"n4"_s);
+        scene->nodeItem(u"n4"_s)->setPos(moved.position + QPointF(50, 20));
+        QCOMPARE(item->pos(), QPointF(380, 160));
+        scene->nodeItem(u"n4"_s)->setPos(moved.position);
+        QCOMPARE(item->pos(), QPointF(330, 140));
+
+        // Deleting s1 takes its tie; the splice's point goes with s3, but S1 is still in the
+        // harness, so the note keeps it. Undo brings all back.
+        QUndoStack *stack = document.undoStack();
+        stack->push(removeLayoutItems(model, {u"n4"_s}, {u"s1"_s}, {}).release());
+        QCOMPARE(model->find<Note>(u"n"_s)->targetIds, (std::vector<QString>{u"sp"_s, u"fl"_s, u"s2"_s, u"n2"_s}));
+        QTRY_COMPARE(item->pointers().size(), size_t(3));
+        verifyLoadable(model->harness());
+        stack->undo();
+        QCOMPARE(model->find<Note>(u"n"_s)->targetIds, n.targetIds);
+        // Joining the fork into the splice: what pointed at the fork points at the splice; s3
+        // between them goes.
+        view.setNoteTargets(u"n"_s, {u"n2"_s, u"s3"_s, u"fl"_s});
+        stack->push(mergeBranchInto(model, u"n2"_s, u"n4"_s).release());
+        QCOMPARE(model->find<Note>(u"n"_s)->targetIds, (std::vector<QString>{u"sp"_s, u"fl"_s}));
+        verifyLoadable(model->harness());
+        stack->undo();
+        // Every item's menu offers a flag note.
+        for (const QPointF &at : {scene->segmentItem(u"s2"_s)->pointAt(0.3), QPointF(300, 0), QPointF(500, 200)}) {
+            view.centerOn(at);
+            const QStringList texts = canvastest::contextMenuAt(view, view.mapFromScene(at), {});
+            QVERIFY2(texts.contains(u"Add Flag Note"_s), qPrintable(texts.join(u", "_s)));
+        }
     }
 
     // A left-click in blank layout clears the whole shared selection, including the

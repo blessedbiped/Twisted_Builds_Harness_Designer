@@ -542,6 +542,11 @@ Bom buildBom(const Harness &harness, const Library &library)
                 parts.add(PartCategory::Premade, key.first, {}, ref, 0);
         }
     }
+    // #37: what the parts library says a part is, where the harness does not say.
+    auto libraryDescription = [&](const Connector &c) {
+        const ConnectorPart *part = library.connectorPart(c.partNumber);
+        return part ? part->description : QString();
+    };
     for (const Connector &c : harness.connectors) {
         if (c.factory) {
             // The housing is already there; add-on wires in its cavities still need terminals.
@@ -564,7 +569,9 @@ Bom buildBom(const Harness &harness, const Library &library)
             partPlaces.push_back(pending(ItemPlace::Kind::Connector, c.id, ItemPlace::Line::Part,
                                          int(PartCategory::Premade), c.premade.partNumber));
         if (!premade || !includes.housing) {
-            parts.add(PartCategory::Connector, c.partNumber, c.description.isEmpty() ? c.manufacturer : c.description,
+            parts.add(PartCategory::Connector, c.partNumber, !c.description.isEmpty()           ? c.description
+                      : !libraryDescription(c).isEmpty() ? libraryDescription(c)
+                                                         : c.manufacturer,
                       c.label);
             partPlaces.push_back(pending(ItemPlace::Kind::Connector, c.id, ItemPlace::Line::Part,
                                          int(PartCategory::Connector), c.partNumber));
@@ -648,6 +655,17 @@ Bom buildBom(const Harness &harness, const Library &library)
         }
     }
     bom.parts = parts.take();
+    for (PartLine &line : bom.parts) { // #37
+        const std::optional<PinPartKind> kind = line.category == PartCategory::Terminal ? std::optional(PinPartKind::Terminal)
+                                                : line.category == PartCategory::Seal   ? std::optional(PinPartKind::Seal)
+                                                : line.category == PartCategory::CavityPlug
+                                                    ? std::optional(PinPartKind::Plug)
+                                                    : std::nullopt;
+        if (!kind || !line.description.isEmpty())
+            continue;
+        if (const PinPart *part = library.pinPart(*kind, line.partNumber))
+            line.description = part->description;
+    }
     for (PendingPlace &p : partPlaces) {
         for (size_t i = 0; i < bom.parts.size(); ++i)
             if (int(bom.parts[i].category) == p.category && bom.parts[i].partNumber == p.partNumber)

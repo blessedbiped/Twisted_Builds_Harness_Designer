@@ -2036,6 +2036,42 @@ private slots:
         QVERIFY(!f.scene()->cableItem(cable.id));
     }
 
+    // #38: ends that are almost level kinked the strands where the bundle stepped over.
+    void nearlyLevelCableHasNoKink()
+    {
+        for (const bool twisted : {true, false}) {
+            Fixture f;
+            Harness h = placedSample();
+            h.cables = {testing::cable(u"tp"_s, u"TP1"_s, {u"w1"_s, u"w4"_s})};
+            h.cables[0].twisted = twisted;
+            f.reset(h);
+            const WireItem *w1 = f.scene()->wireItem(u"w1"_s);
+            const SchematicPlacement at = *f.model()->placement(u"sensor"_s);
+            const qreal level = w1->anchorA().point.y() - w1->anchorB().point.y();
+            for (int step = -60; step <= 60; ++step) {
+                SchematicPlacement moved = at;
+                moved.position += QPointF(150, level + step);
+                f.document.undoStack()->push(new SetPlacementsCommand(f.model(), {{u"sensor"_s, moved}}, {}));
+                const CableItem *item = f.scene()->cableItem(u"tp"_s);
+                QVERIFY(item->bundle());
+                // No strand turns back on itself: never more than a right angle at a point.
+                for (const TwistStrand &strand : item->bundle()->strands)
+                    for (size_t i = 2; i < strand.points.size(); ++i) {
+                        const QPointF in = strand.points[i - 1] - strand.points[i - 2];
+                        const QPointF out = strand.points[i] - strand.points[i - 1];
+                        QVERIFY2(QPointF::dotProduct(in, out) >= 0,
+                                 qPrintable(u"step %1, twisted %2, point %3"_s.arg(step).arg(twisted).arg(i)));
+                    }
+            }
+            if (const QString out = qEnvironmentVariable("TBH_SCREENSHOT_DIR"); !out.isEmpty()) {
+                SchematicPlacement moved = at;
+                moved.position += QPointF(150, level + 10);
+                f.document.undoStack()->push(new SetPlacementsCommand(f.model(), {{u"sensor"_s, moved}}, {}));
+                f.view.grab().save(out + (twisted ? u"/cable-step-twisted.png"_s : u"/cable-step-flat.png"_s));
+            }
+        }
+    }
+
     // A cut on a routed wire puts both cut ends at one point in the loom, so an add-on drawn
     // from either cut end routes through the cut (hands-on test: two points, "not routed").
     void cutWireIntoTheLoom()

@@ -4,11 +4,13 @@
 #include "LibraryStore.h"
 #include "io/PartsCsv.h"
 #include "ui/LibraryPartsPages.h"
+#include "ui/PricesPage.h"
 #include "ui/SupplierImportDialog.h"
 #include "ui/TableColumns.h"
 
 #include <QComboBox>
 #include <QCoreApplication>
+#include <QDate>
 #include <QDialogButtonBox>
 #include <QDir>
 #include <QFile>
@@ -94,6 +96,7 @@ LibraryDialog::LibraryDialog(const Library &library, QWidget *parent)
     , m_pinParts(new PinPartsPage(this))
     , m_bootParts(new BootPartsPage(this))
     , m_identParts(new IdentPartsPage(this))
+    , m_prices(new PricesPage(this))
 {
     setWindowTitle(tr("Parts Library"));
     resize(1000, 600);
@@ -180,6 +183,17 @@ LibraryDialog::LibraryDialog(const Library &library, QWidget *parent)
     tabs->addTab(m_pinParts, tr("Terminals, Seals && Plugs"));
     tabs->addTab(m_bootParts, tr("Boots"));
     tabs->addTab(m_identParts, tr("Ident Markers"));
+    tabs->addTab(m_prices, tr("Prices"));
+    m_prices->load(m_library);
+    // It lists what the other tabs hold now.
+    connect(tabs, &QTabWidget::currentChanged, this, [this, tabs] {
+        if (tabs->currentWidget() != m_prices)
+            return;
+        QString error;
+        if (!storeAll(&error))
+            QMessageBox::warning(this, tr("Parts Library"), error);
+        m_prices->load(m_library);
+    });
 
     auto *buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel
                                              | QDialogButtonBox::RestoreDefaults,
@@ -212,6 +226,7 @@ LibraryDialog::LibraryDialog(const Library &library, QWidget *parent)
             != QMessageBox::Yes)
             return;
         m_library = libraryStore::defaultLibrary();
+        m_library.prices = m_prices->prices(); // the app ships none: the user's stay
         m_original = m_library; // restored entries stay marked approximate
         m_currentType = -1;
         loadTypes();
@@ -220,6 +235,7 @@ LibraryDialog::LibraryDialog(const Library &library, QWidget *parent)
         m_pinParts->load(m_library.pinParts);
         m_bootParts->load(m_library.bootParts);
         m_identParts->load(m_library.identParts);
+        m_prices->load(m_library);
     });
     connect(m_types, &QListWidget::currentRowChanged, this, [this](int row) {
         QString error;
@@ -293,7 +309,9 @@ bool LibraryDialog::importPartsCsv(const QByteArray &data, QString *summary)
     }
     int added = 0;
     int replaced = 0;
-    io::mergeImportedParts(m_library, parts, &added, &replaced);
+    m_library.prices = m_prices->prices();
+    io::mergeImportedParts(m_library, parts, &added, &replaced, QDate::currentDate().toString(Qt::ISODate));
+    m_prices->load(m_library);
     m_connectorParts->load(m_library.connectorParts);
     m_pinParts->load(m_library.pinParts);
     m_bootParts->load(m_library.bootParts);
@@ -350,6 +368,7 @@ void LibraryDialog::importPartsCsvFile()
 void LibraryDialog::takeSupplierParts(const Library &library, const std::vector<io::SupplierPart> &parts)
 {
     m_library = library;
+    m_prices->load(m_library);
     m_connectorParts->load(m_library.connectorParts);
     m_pinParts->load(m_library.pinParts);
     m_bootParts->load(m_library.bootParts);
@@ -542,6 +561,7 @@ void LibraryDialog::accept()
         QMessageBox::warning(this, tr("Parts Library"), error);
         return;
     }
+    m_library.prices = m_prices->prices();
     // Entries the user changed are theirs now: no longer approximate.
     for (WireType &t : m_library.wireTypes) {
         const WireType *old = m_original.wireType(t.id);
@@ -609,6 +629,7 @@ void LibraryDialog::accept()
 
 bool LibraryDialog::storeAll(QString *error)
 {
+    m_library.prices = m_prices->prices();
     return storeType(m_currentType, error) && storeSleevings(error)
            && m_connectorParts->store(&m_library.connectorParts, error)
            && m_pinParts->store(&m_library.pinParts, error) && m_bootParts->store(&m_library.bootParts, error)

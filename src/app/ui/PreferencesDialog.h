@@ -43,6 +43,7 @@ private:
     QCheckBox *m_checkParts;
     QSpinBox *m_newWireSpacing = nullptr;
     QSpinBox *m_maxIdents = nullptr;
+    QLineEdit *m_currency = nullptr;
     QComboBox *m_wireColorDisplay;
     QComboBox *m_bomTextSize;
     QComboBox *m_bomWindowTextSize;

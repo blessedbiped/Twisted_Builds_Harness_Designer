@@ -34,6 +34,10 @@ int itemNumber(const ItemNumbers &numbers, const ItemPlace &place);
 // RFC 4180 CSV (comma separated, CRLF line ends, fields quoted when needed). Numbers use
 // '.' as the decimal point so spreadsheets import them the same everywhere; lengths are in
 // `units` with the unit in the column header.
+// One row, quoted where needed, with its line end.
+QString csvRow(const QStringList &fields);
+// A number with '.' and at most `decimals` decimals, without trailing zeros.
+QString csvNumber(double value, int decimals);
 QString sectionToCsv(const Bom &bom, CsvSection section, Units units);
 // The same section as rows of text: the header row, then one row per line (lengths in
 // `units`, numbers as in the CSV). Used for the printed BOM sheets.
@@ -42,6 +46,8 @@ std::vector<QStringList> sectionRows(const Bom &bom, CsvSection section, Units u
 QString bomSectionTitle(CsvSection section);
 // All sections in one file, each preceded by a title row and separated by a blank row.
 QString bomToCsv(const Bom &bom, Units units);
+// "Connector", "Terminal"...
+QString partCategoryName(PartCategory category);
 // "Cable" or "Shield braid".
 QString cableKindName(CableLine::Kind kind);
 // The cut list's Cable column: the cables the wire is in, e.g. "TP1, CAN", or "CAN shield".

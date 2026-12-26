@@ -37,11 +37,15 @@ run the `screenshots`/`screenshot` test functions in `tests/app`.
   Built: #21 revision history (`HarnessInfo::revisions`, `ui/RevisionHistoryDialog`), #22 page edges
   (`layoutPageInScene()`, `LayoutView::setPageSource`), #23 folder memory (`ui/FileFolders`), #24, #25, #26
   (`tileInRows`), #27 tools (`PinPart::tools`), #28 connector pictures (`ConnectorPart::viewImage`, `ui/PartImage`,
-  uses Qt SVG), #12 BOM balloons (`print/Balloons`, `Bom::places`) and flag notes pointing at connectors
-  (`Note::connectorIds`, `LayoutScene::updatePointers`). #30 wire side per pin end (`Wire::leadA/leadB` on
+  uses Qt SVG), #12 BOM balloons (`print/Balloons`, `Bom::places`) and flag notes that point
+  (`Note::targetIds`, `LayoutScene::updatePointers`). #30 wire side per pin end (`Wire::leadA/leadB` on
   pins), #29 ident markers (`Wire::identA/identB`, `Settings::maxIdents`, `calc/Idents`, `ui/IdentStrip`, `Library::identParts`;
   none seeded), #7 supplier CSV import (`io/SupplierCsv`, `ui/SupplierImportDialog`, samples in `tests/data`). No schema bump.
-  Wanted: supplier samples of contacts/seals/plugs, ProWire ident part numbers.
+  Dale's answers (2026-12-26): flag notes point at anything on the layout (`Note::targetIds`, JSON `pointsAt`), the ident
+  maximum is a preference (`Document::open` raises it for files that have more), prices and cost to build (`Library::prices`,
+  `bom/Cost`, `ui/PricesPage`, BOM Cost tab -> `MainWindow::savePrice`, `PdfExportOptions::costSheet`; prices are library
+  only, never in a harness file). Bugs: #33 (`BomView::showNextFlagged`), #37, #38 (S-curve in `CableItem::follow`).
+  Wanted: ProWire ident part numbers. To decide with Dale: #31, #32, #34, #35, #36.
   Not verified: a real printer, CI, Windows/macOS packages with Qt SVG.
 - **v0.1.3 merged to `main` and tagged** (built on branch `v.0.1.3_work`; release notes in `CHANGELOG.md`). Released early by
   Dale's choice (2026-12-23). Plan and decisions are in `docs/V0.1.3_PLAN.md`; standing rules in `docs/REQUIREMENTS.md`

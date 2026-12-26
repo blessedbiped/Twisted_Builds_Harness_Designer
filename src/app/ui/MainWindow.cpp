@@ -38,6 +38,7 @@
 #include <QActionGroup>
 #include <QApplication>
 #include <QCloseEvent>
+#include <QDate>
 #include <QDir>
 #include <QDockWidget>
 #include <QFileDialog>
@@ -150,6 +151,7 @@ MainWindow::MainWindow(Theme *theme, QWidget *parent)
     m_tabs->addTab(m_bom, tr("BOM"));
     connect(m_bom, &BomView::printCutListRequested, this, [this] { printSheets(PrintContent::CutList); });
     connect(m_bom, &BomView::exportCutListRequested, this, [this] { exportPdf(PrintContent::CutList); });
+    connect(m_bom, &BomView::priceEdited, this, &MainWindow::savePrice);
     connect(m_bom, &BomView::wireActivated, this, [this](const QString &wireId) {
         Selection selection;
         selection.wires.insert(wireId);
@@ -828,7 +830,9 @@ void MainWindow::createMenus()
     QAction *preferences = edit->addAction(tr("&Preferences..."), QKeySequence(Qt::CTRL | Qt::Key_Comma), this,
                                            [this] {
                                                PreferencesDialog dialog(this, &m_document->model()->library());
+                                               const int maxIdents = preferences::maxIdents();
                                                if (dialog.exec() == QDialog::Accepted) {
+                                                   m_document->maxIdentsChanged(maxIdents);
                                                    m_autosave->setIntervalMinutes(preferences::autosaveMinutes());
                                                    if (dialog.librariesChanged())
                                                        reloadLibraries();
@@ -1213,16 +1217,36 @@ void MainWindow::editLibrary()
     }
     if (dialog.exec() != QDialog::Accepted)
         return;
+    if (saveLibrary(dialog.library()))
+        reloadLibraries();
+}
+
+bool MainWindow::saveLibrary(const Library &library)
+{
     QString error;
-    if (!libraryStore::saveLibraryEdits(m_libraries, dialog.library(), &error)) {
-        QMessageBox::warning(this, tr("Parts Library"), error);
-        // Not saved: keep the edits for this session on top of what was read.
-        m_libraries.writable = dialog.library();
-        m_libraries.merged = mergeLibraries(dialog.library(), m_libraries.merged);
-        m_document->model()->setUserLibrary(m_libraries.merged);
+    if (libraryStore::saveLibraryEdits(m_libraries, library, &error))
+        return true;
+    QMessageBox::warning(this, tr("Parts Library"), error);
+    // Not saved: keep the edits for this session on top of what was read.
+    m_libraries.writable = library;
+    m_libraries.merged = mergeLibraries(library, m_libraries.merged);
+    m_document->model()->setUserLibrary(m_libraries.merged);
+    return false;
+}
+
+void MainWindow::savePrice(PriceKind kind, const QString &key, std::optional<double> price)
+{
+    Library library = m_libraries.writable;
+    if (price)
+        library.setPrice({kind, key, *price, 1, QDate::currentDate().toString(Qt::ISODate)});
+    else
+        library.clearPrice(kind, key);
+    if (library == m_libraries.writable || !saveLibrary(library))
         return;
-    }
-    reloadLibraries();
+    // Not reloadLibraries(): a folder that is still missing was reported at startup, and again
+    // after every price would be a nuisance.
+    m_libraries = libraryStore::loadLibraries();
+    m_document->model()->setUserLibrary(m_libraries.merged);
 }
 
 void MainWindow::saveSelectionAsAssembly()

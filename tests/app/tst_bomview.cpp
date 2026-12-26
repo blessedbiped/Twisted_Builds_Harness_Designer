@@ -2,6 +2,8 @@
 #include "../core/SampleHarness.h"
 #include "Autosave.h"
 #include "Document.h"
+#include "LibraryStore.h"
+#include "io/HarnessJson.h"
 #include "Translations.h"
 #include "bom/BomView.h"
 #include "bom/CheckBoxDelegate.h"
@@ -24,6 +26,7 @@
 #include <QComboBox>
 #include <QHeaderView>
 #include <QMenuBar>
+#include <QSet>
 #include <QSettings>
 #include <QSignalSpy>
 #include <QStandardPaths>
@@ -33,6 +36,7 @@
 #include <QTableWidget>
 #include <QTemporaryDir>
 #include <QTest>
+#include <QUndoStack>
 
 using namespace tbh;
 using namespace tbh::app;
@@ -69,6 +73,124 @@ private slots:
         QCoreApplication::setApplicationName(u"tst_bomview"_s);
         QSettings().clear();
         QDir(Autosave::recoveryDirectory()).removeRecursively();
+    }
+
+    void costTab()
+    {
+        Document document;
+        document.model()->setUserLibrary(bomLibrary());
+        Harness h = bomSample();
+        h.info.units = Units::Inches;
+        document.model()->reset(h);
+        BomView view(&document);
+        auto *table = view.findChild<QTableWidget *>(u"costTable"_s);
+        QVERIFY(table && table->rowCount() > 0);
+        const auto rowOf = [&](const QString &part) {
+            for (int r = 0; r < table->rowCount(); ++r)
+                if (table->item(r, BomView::CostPart)->text() == part)
+                    return r;
+            return -1;
+        };
+        // What the main window does with a price.
+        connect(&view, &BomView::priceEdited, &document, [&](PriceKind kind, const QString &key, std::optional<double> price) {
+            Library library = document.model()->library();
+            if (price)
+                library.setPrice({kind, key, *price, 1, {}});
+            else
+                library.clearPrice(kind, key);
+            document.model()->setUserLibrary(library);
+        });
+        const int t1 = rowOf(u"T-1"_s);
+        QVERIFY(t1 >= 0);
+        QVERIFY(table->item(t1, BomView::CostPrice)->text().isEmpty()); // a blank to fill in
+        QVERIFY(table->item(t1, BomView::CostPrice)->flags() & Qt::ItemIsEditable);
+        QVERIFY(!(table->item(t1, BomView::CostCost)->flags() & Qt::ItemIsEditable));
+        table->item(t1, BomView::CostPrice)->setText(u"$0.25"_s);
+        QTRY_COMPARE(table->item(t1, BomView::CostCost)->text(), QLocale().toString(0.75, 'f', 2)); // 3 x 0.25
+        const auto *summary = view.findChild<QLabel *>(u"costSummary"_s);
+        QVERIFY(summary->text().contains(QLocale().toString(0.75, 'f', 2)));
+        QVERIFY(!document.undoStack()->canUndo()); // the library's, not the harness's
+        // Nonsense is put back as it was; emptying it takes the price out.
+        table->item(t1, BomView::CostPrice)->setText(u"about 3"_s);
+        QTRY_COMPARE(table->item(t1, BomView::CostPrice)->text(), QLocale().toString(0.25, 'f', 2));
+        table->item(t1, BomView::CostPrice)->setText(QString());
+        QTRY_VERIFY(table->item(t1, BomView::CostCost)->text().isEmpty());
+        QVERIFY(document.model()->library().prices.empty());
+
+        QTemporaryDir dir;
+        QString error;
+        QVERIFY2(view.writeCostCsv(dir.filePath(u"cost.csv"_s), &error), qPrintable(error));
+        QVERIFY(readFile(dir.filePath(u"cost.csv"_s)).contains("T-1"));
+        if (const QString out = qEnvironmentVariable("TBH_SCREENSHOT_DIR"); !out.isEmpty()) {
+            table->item(t1, BomView::CostPrice)->setText(u"0.25"_s);
+            view.resize(1200, 520);
+            view.show();
+            view.findChild<QTabWidget *>()->setCurrentIndex(view.findChild<QTabWidget *>()->count() - 1);
+            QTest::qWait(50);
+            view.grab().save(out + u"/bom-cost.png"_s);
+        }
+    }
+
+    // A price typed in the main window goes to the user's library file, not to the harness.
+    void pricesAreSavedToTheLibrary()
+    {
+        QSettings().clear();
+        QDir(Autosave::recoveryDirectory()).removeRecursively();
+        const QString path = libraryStore::userLibraryPath(); // test mode: not the user's own
+        QVERIFY(QStandardPaths::isTestModeEnabled());
+        QFile::remove(path);
+        Theme theme;
+        {
+            MainWindow window(&theme);
+            auto *bom = window.findChild<BomView *>();
+            emit bom->priceEdited(PriceKind::Part, u"T-1"_s, 0.25);
+            emit bom->priceEdited(PriceKind::Part, u"T-2"_s, 0.5);
+            emit bom->priceEdited(PriceKind::Part, u"T-2"_s, std::nullopt);
+            QVERIFY(!window.isWindowModified());
+        }
+        QString error;
+        const auto saved = io::deserializeLibrary(readFile(path), &error);
+        QVERIFY2(saved, qPrintable(error));
+        QVERIFY(saved->price(PriceKind::Part, u"T-1"_s));
+        QCOMPARE(saved->price(PriceKind::Part, u"T-1"_s)->price, 0.25);
+        QVERIFY(!saved->price(PriceKind::Part, u"T-2"_s));
+        QVERIFY(!saved->wireTypes.empty()); // the rest of the library is still there
+        QFile::remove(path);
+    }
+
+    // #33: "needs attention" says where, and the link goes there.
+    void attentionLeadsToTheLine()
+    {
+        Document document;
+        document.model()->setUserLibrary(bomLibrary());
+        document.model()->reset(bomSample());
+        BomView view(&document);
+        auto *tabs = view.findChild<QTabWidget *>();
+        auto *summary = view.findChild<QLabel *>(u"bomSummary"_s);
+        QVERIFY(summary->text().contains(u"href"_s));
+        QSet<int> marked;
+        for (int i = 0; i < tabs->count(); ++i)
+            if (!tabs->tabIcon(i).isNull())
+                marked.insert(i);
+        QVERIFY(!marked.isEmpty());
+        // Following it goes through the lines on every marked tab.
+        QSet<int> visited;
+        for (int i = 0; i < 40; ++i) {
+            emit summary->linkActivated(u"next"_s);
+            visited.insert(tabs->currentIndex());
+            auto *table = qobject_cast<QTableWidget *>(tabs->currentWidget());
+            if (!table)
+                table = tabs->currentWidget()->findChild<QTableWidget *>();
+            QVERIFY(table && table->currentItem());
+            QVERIFY(!table->currentItem()->icon().isNull());
+            QVERIFY(!table->currentItem()->toolTip().isEmpty()); // why
+        }
+        QCOMPARE(visited, marked);
+        // Nothing to fix: no link, no marks.
+        document.model()->reset(Harness{});
+        QTRY_VERIFY(!summary->text().contains(u"href"_s));
+        for (int i = 0; i < tabs->count(); ++i)
+            QVERIFY(tabs->tabIcon(i).isNull());
     }
 
     void tablesFollowTheModel()

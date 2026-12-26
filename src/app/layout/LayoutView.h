@@ -57,12 +57,22 @@ public:
     // Opens a text editor near the view center; typing text and pressing Enter adds a note.
     void addNote();
     // The same at scene point `scenePos` (snapped to the grid), e.g. where the user right-clicked.
-    void addNoteAt(const QPointF &scenePos, const QString &connectorId = {}); // a flag note at a connector
+    // With `targetId` (Note::targetIds) a flag note that points at it.
+    void addNoteAt(const QPointF &scenePos, const QString &targetId = {});
     // Makes the note a numbered flag note, or a plain note again (one undo step).
     void setNoteFlag(const QString &noteId, bool flag);
-    // The connectors a flag note points at (#12); makes a plain note a flag note.
-    void setNoteConnectors(const QString &noteId, const std::vector<QString> &connectorIds);
-    void chooseNoteConnectors(const QString &noteId); // asks for them
+    // What a flag note points at (#12, Note::targetIds); makes a plain note a flag note.
+    void setNoteTargets(const QString &noteId, const std::vector<QString> &targetIds);
+    void chooseNoteTargets(const QString &noteId); // asks for them
+    // Everything in the layout a flag note can point at, by group: connectors, splices, ends
+    // and eyelets, bundles, branch points, labels and ties.
+    struct NoteTarget
+    {
+        QString id;
+        QString group;
+        QString label;
+    };
+    std::vector<NoteTarget> noteTargets() const;
     // Edits a note's text in place; clearing the text deletes the note.
     void editNote(const QString &noteId);
     void straightenSegment(const QString &segmentId);

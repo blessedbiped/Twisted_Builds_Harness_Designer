@@ -113,7 +113,9 @@ Loading fails with a message if:
 - `twistTakeUpPercent` (schema 4, default 5): extra length for the twist of a built twisted
   cable's conductors, as a percentage of each conductor's run (an approximate default).
 - `maxIdents` (v0.1.4, optional, default 3, 1 to 99, #29): the most ident markers wanted on a
-  wire end. Ends with more are listed in Problems; nothing is removed.
+  wire end. Ends with more are listed in Problems; nothing is removed. It comes from the
+  Preferences of whoever made the file; opening it elsewhere uses the higher of this and that
+  computer's own preference, so markers are never flagged just because the file was sent.
 - `lengthRoundingIncrementMm`: cut lengths round up to a multiple of this; 0 = off. New drawings
   get 1.5875 (1/16 in) in inches, else 1; absent = 1. Up to v0.1.2 every drawing got 1, so v0.1.3
   takes exactly 1 in an inch drawing as 1.5875 when it opens the file. No schema change.
@@ -393,11 +395,13 @@ more wires end on it.
   only when `true`; no schema bump): a numbered flag note, drawn as its number in a square at
   `position` with its text listed in the printed Notes box. Numbers are not stored: flag notes
   are numbered 1, 2, ... in the order of this array. Older versions show it as a plain note.
-  `connectorIds` (optional, v0.1.4, flag notes only, written only when not empty; no schema
-  bump): connectors the note points at. The square has a line to the first one placed in the
-  layout and moves with it; each other one gets its own square with the same number at the same
-  distance from it (not stored). v0.1.3 shows an ordinary flag note and keeps the ids; ids of
-  connectors that are gone are dropped on load.
+  `pointsAt` (optional, v0.1.4, flag notes only, written only when not empty; no schema
+  bump): ids of what the note points at: connectors, splices, free ends, layout nodes (branch
+  points), segments and accessories. The square has a line to the first one placed in the
+  layout and moves with it (not with a segment or accessory); each other one gets its own square
+  with the same number at the same distance from it (not stored). v0.1.3 shows an ordinary flag
+  note and keeps the ids; ids of things that are gone are dropped on load. Test builds of 0.1.4
+  wrote `connectorIds` (connectors only); it is still read.
 - `bend` and `notes` (here and in `schematic.json`) were added without a `schemaVersion`
   change: files without them load as before.
 - `accessories` (schema 3): things fitted along the loom and counted in the BOM. `kind`:
@@ -479,6 +483,20 @@ can be a git checkout: the app never runs git, so pull and commit outside it, th
 File > Reload Parts Libraries. A save re-reads the file first: if it changed since it was
 read, only the entries edited here are written over what it holds now. If the folder is
 missing, nothing is written and no folder is created.
+
+**Prices (v0.1.4, #7).** The per-user and shared library files may hold `prices` (optional, no
+schema bump), what parts cost the user. **They are never written to the `library.json` inside a
+`.tbh` file.** Each entry:
+
+| Key | Meaning |
+| --- | --- |
+| `for` | `part`, `wire`, `cable`, `sleeving` or `item`; entries of any other kind are skipped |
+| `key` | `part`: part number. `wire`: wire type id, `\|`, gauge (`txl\|18 AWG`). `sleeving`: sleeving id. `item`: the description of an other item without a part number |
+| `price` | For one piece, or for one meter of wire, cable or sleeving, in the user's own currency (the sign is an app setting). Never negative |
+| `minQuantity` | The price is for buying at least this many; written only when over 1 |
+| `date` | ISO date it was typed or imported, if known |
+
+v0.1.3 ignores the key, and drops the prices if it saves the same library file.
 
 **Assemblies (v0.1.3, #13).** An assembly is an ordinary `.tbh` file in this format, kept in
 an `assemblies` folder beside a parts library (`<app data>/assemblies/` for the personal

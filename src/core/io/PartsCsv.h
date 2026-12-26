@@ -30,6 +30,8 @@
 //                   usual one for the digit) and the size on the packet; Insulation min / max
 //                   are the wires they take
 
+//   Price           what one costs, e.g. "0.21" (kept with the library's prices)
+
 #include "model/Harness.h"
 
 #include <QByteArray>
@@ -43,6 +45,7 @@ struct PartsCsv
     std::vector<PinPart> pinParts;
     std::vector<BootPart> bootParts;
     std::vector<IdentPart> identParts;
+    std::vector<PartPrice> prices; // of the parts above that have one
     // "Line 4: ..." for each row that was skipped, or why the file was not read at all.
     QStringList problems;
 };
@@ -60,6 +63,7 @@ QByteArray partsCsvTemplate();
 
 // Adds `imported` to `library`: parts with a part number already there (same kind for pin
 // parts; boots among boots) replace that entry, others are appended. Counts go to `added` and `replaced`.
-void mergeImportedParts(Library &library, const PartsCsv &imported, int *added, int *replaced);
+// Prices in the file are noted as of `date` ("2026-12-26").
+void mergeImportedParts(Library &library, const PartsCsv &imported, int *added, int *replaced, const QString &date = {});
 
 } // namespace tbh::io

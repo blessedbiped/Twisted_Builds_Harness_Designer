@@ -1581,9 +1581,26 @@ void CableItem::follow(const std::vector<const WireItem *> &conductors, const st
     const QPointF startB(xB, best->yB);
     const QPointF gatheredA(gatheredAx, startA.y());
     const QPointF gatheredB(gatheredBx, startB.y());
-    bundle.path = WireItem::roundedPath(
-        {startA, gatheredA, QPointF(run, startA.y()), QPointF(run, startB.y()), gatheredB, startB},
-        WireItem::kCornerRadius);
+    // Bends no tighter than the bundle is wide, or the strands on the inside of one fold back
+    // on themselves (#38). A step too small for two such bends (ends a grid line apart) is one
+    // gentle S instead, as long as there is room for it.
+    const qreal corner = std::max(WireItem::kCornerRadius, 1.5 * bundle.radius);
+    const qreal step = std::abs(startB.y() - startA.y());
+    const qreal room = (gatheredB.x() - gatheredA.x()) * a0.direction;
+    if (step > 0.01 && step < 2 * corner && a0.direction != b0.direction && room > 0) {
+        const qreal half = std::min(3.5 * std::sqrt(step * bundle.radius), room) / 2;
+        const qreal left = std::min(gatheredA.x(), gatheredB.x());
+        const qreal right = std::max(gatheredA.x(), gatheredB.x());
+        run = std::clamp(run, left + half, std::max(left + half, right - half));
+        bundle.path.moveTo(startA);
+        bundle.path.lineTo(run - half * a0.direction, startA.y());
+        bundle.path.cubicTo(QPointF(run, startA.y()), QPointF(run, startB.y()),
+                            QPointF(run + half * a0.direction, startB.y()));
+        bundle.path.lineTo(startB);
+    } else {
+        bundle.path = WireItem::roundedPath(
+            {startA, gatheredA, QPointF(run, startA.y()), QPointF(run, startB.y()), gatheredB, startB}, corner);
+    }
     // The bundle is wider than a wire: where it would run over a connector box, tag the ends.
     std::vector<QRectF> keepOut;
     for (const QRectF &rect : obstacles)

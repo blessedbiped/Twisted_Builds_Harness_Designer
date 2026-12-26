@@ -57,6 +57,11 @@ struct PdfExportOptions
     // connectors (#28) and the tools for the terminals (#27). Not with hidePartNumbers.
     bool connectorViews = true;
     bool tooling = true;
+    // The cost sheet (#7): the BOM with the parts library's prices, after the BOM. Off by
+    // default and in every preset; never with part numbers or lengths hidden (not for sharing).
+    bool costSheet = false;
+    QString currency; // written before its amounts
+    bool printsCostSheet() const { return costSheet && !hidePartNumbers && !hideLengths; }
     // The revision history (#21) as the last sheet, when the harness has one.
     bool revisions = true;
     // Phase 9 D, share-safe copies (all off by default): leave out part numbers (connectors,
@@ -93,7 +98,7 @@ struct PdfExportOptions
     bool connectionLists = false;
     // At least one sheet chosen for the build package (one that is sure to print: the
     // connector views, tooling and revision history do only when there are any).
-    bool anySheet() const { return layout || schematic || cutList || pinouts || bom; }
+    bool anySheet() const { return layout || schematic || cutList || pinouts || bom || printsCostSheet(); }
 };
 
 // The default notice text (translated): "CONFIDENTIAL - for review only. © {year} {company}".

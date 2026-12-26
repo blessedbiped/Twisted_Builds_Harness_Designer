@@ -3,6 +3,7 @@
 
 #include "Preferences.h"
 #include "calc/WireLength.h"
+#include "commands/HarnessCommands.h"
 #include "io/TbhFile.h"
 #include "model/Library.h"
 
@@ -48,12 +49,26 @@ bool Document::open(const QString &path, QString *error)
     // is the old default, so it becomes today's standard; any other rounding was chosen and stays.
     if (harness->info.units == Units::Inches && harness->settings.lengthRoundingIncrementMm == 1.0)
         harness->settings.lengthRoundingIncrementMm = calc::standardRoundingMm(Units::Inches);
+    // The user's preference applies to every harness; a file that was made with more ident
+    // markers keeps its own number (#29).
+    harness->settings.maxIdents = std::max(harness->settings.maxIdents, preferences::maxIdents());
     m_undoStack.clear();
     m_model.reset(std::move(*harness));
     setFilePath(path);
     setRecovered(false);
     setCutMarksChanged(false);
     return true;
+}
+
+void Document::maxIdentsChanged(int before)
+{
+    Settings settings = m_model.harness().settings;
+    const int now = preferences::maxIdents();
+    const int count = settings.maxIdents > before ? std::max(settings.maxIdents, now) : now;
+    if (now == before || count == settings.maxIdents)
+        return;
+    settings.maxIdents = count;
+    m_undoStack.push(new SetHarnessSettingsCommand(&m_model, std::move(settings)));
 }
 
 bool Document::openRecovered(const QString &recoveryPath, const QString &originalPath, QString *error)

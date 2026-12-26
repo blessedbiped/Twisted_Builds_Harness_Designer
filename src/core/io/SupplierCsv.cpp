@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "io/SupplierCsv.h"
 
+#include "bom/Cost.h"
 #include "io/CsvRecords.h"
 #include "model/Library.h"
 #include "model/PinLabels.h"
@@ -75,8 +76,18 @@ bool hasWord(const QString &text, const char *words)
 
 // `text` tells what the part is called (category and description). A position count is the best
 // sign of a housing: "DT PLUG ASM" with 3 positions is one, not a cavity plug.
-SupplierPartType guessType(const QString &text, int positions, bool wires)
+// `category` is the kind of product alone: "Plug" or "Wire Seal" there is an accessory, which
+// DigiKey gives a position count too. `contacts`: the row says pin or socket.
+SupplierPartType guessType(const QString &category, const QString &text, int positions, bool wires, bool contacts)
 {
+    if (hasWord(category, "seals?|plugs?|grommets?|boots?") && !hasWord(category, "housings?|receptacles?|connectors?")) {
+        // "Plug, Sealing" closes a cavity; "Plug" on a part described as WIRE SEAL does not.
+        if (hasWord(text, "(?:cavity|sealing|seal|blind|blanking|dummy) plugs?|plugs?, sealing"))
+            return SupplierPartType::Plug;
+        if (hasWord(text, "boots?"))
+            return SupplierPartType::Boot;
+        return hasWord(text, "seals?|grommets?") ? SupplierPartType::Seal : SupplierPartType::Plug;
+    }
     if (positions > 0)
         return SupplierPartType::Housing;
     if (hasWord(text, "(?:cavity|sealing|seal|blind|blanking|dummy) plugs?"))
@@ -89,7 +100,7 @@ SupplierPartType guessType(const QString &text, int positions, bool wires)
         return SupplierPartType::Terminal;
     if (hasWord(text, "housings?|receptacles?|connectors?"))
         return SupplierPartType::Housing;
-    return SupplierPartType::Skip;
+    return contacts ? SupplierPartType::Terminal : SupplierPartType::Skip;
 }
 
 // Fills `value` from `from` if it is blank; the field's name goes to `filled`.
@@ -196,6 +207,15 @@ std::vector<SupplierField> guessColumns(const QStringList &headers)
         {QStringLiteral("wiregauge"), F::WireRange},
         {QStringLiteral("wiregaugerange"), F::WireRange},
         {QStringLiteral("contactsize"), F::ContactSize},
+        {QStringLiteral("contactplating"), F::AddToDescription},
+        {QStringLiteral("contactfinish"), F::AddToDescription},
+        {QStringLiteral("price"), F::Price},
+        {QStringLiteral("unitprice"), F::Price},
+        {QStringLiteral("pricing"), F::Price},
+        {QStringLiteral("minqty"), F::MinQuantity},
+        {QStringLiteral("minimumqty"), F::MinQuantity},
+        {QStringLiteral("minimumquantity"), F::MinQuantity},
+        {QStringLiteral("moq"), F::MinQuantity},
     };
     std::vector<F> columns;
     for (const QString &header : headers) {
@@ -227,10 +247,11 @@ std::vector<SupplierPart> supplierParts(const SupplierTable &table, const std::v
         part.manufacturer = value(SupplierField::Manufacturer);
         part.family = value(SupplierField::Family);
         part.description = value(SupplierField::Description);
-        const QString named = values(SupplierField::Category).join(u' ') + u' ' + part.description;
-        for (const QString &extra : values(SupplierField::AddToDescription))
-            if (!part.description.contains(extra, Qt::CaseInsensitive))
-                part.description += (part.description.isEmpty() ? QString() : QStringLiteral(", ")) + extra;
+        const QString category = values(SupplierField::Category).join(u' ');
+        const QString named = category + u' ' + part.description;
+        part.price = bom::parsePrice(value(SupplierField::Price));
+        // "10,000": a count, so a comma is for thousands.
+        part.minQuantity = std::max(1, value(SupplierField::MinQuantity).remove(u',').toInt());
         part.gender = contactGender(value(SupplierField::Contacts));
         part.contactSize = value(SupplierField::ContactSize);
 
@@ -271,18 +292,25 @@ std::vector<SupplierPart> supplierParts(const SupplierTable &table, const std::v
         else if (library.bootPart(part.partNumber))
             part.type = SupplierPartType::Boot;
         else
-            part.type = guessType(named, positions, part.wireMin || part.wireMax);
+            part.type = guessType(category, named, positions, part.wireMin || part.wireMax, part.gender != Gender::None);
+
+        QStringList extras = values(SupplierField::AddToDescription);
+        // A terminal has no field for pin or socket: its description says it.
+        static const QRegularExpression saysContact(QStringLiteral("\\b(?:pins?|sockets?|sckt|soc|male|female)\\b"),
+                                                    QRegularExpression::CaseInsensitiveOption);
+        if (part.type == SupplierPartType::Terminal && !part.description.contains(saysContact))
+            extras.prepend(value(SupplierField::Contacts));
+        for (const QString &extra : std::as_const(extras))
+            if (!extra.isEmpty() && !part.description.contains(extra, Qt::CaseInsensitive))
+                part.description += (part.description.isEmpty() ? QString() : QStringLiteral(", ")) + extra;
         parts.push_back(std::move(part));
     }
     return parts;
 }
 
-SupplierOutcome addSupplierPart(Library &library, const SupplierPart &part)
+namespace {
+SupplierOutcome addPart(Library &library, const SupplierPart &part)
 {
-    if (part.type == SupplierPartType::Skip)
-        return {};
-    if (part.partNumber.trimmed().isEmpty())
-        return {SupplierResult::Problem, Tr::tr("No part number.")};
     QStringList filled;
     const auto byNumber = [&](const auto &entry) { return entry.partNumber == part.partNumber; };
     const QString maker = Tr::tr("manufacturer"), description = Tr::tr("description"), family = Tr::tr("family");
@@ -368,6 +396,28 @@ SupplierOutcome addSupplierPart(Library &library, const SupplierPart &part)
     if (filled.size() > plain)
         it->approximate = true;
     return filledOutcome(filled);
+}
+} // namespace
+
+SupplierOutcome addSupplierPart(Library &library, const SupplierPart &part, const QString &date, bool updatePrices)
+{
+    if (part.type == SupplierPartType::Skip)
+        return {};
+    if (part.partNumber.trimmed().isEmpty())
+        return {SupplierResult::Problem, Tr::tr("No part number.")};
+    SupplierOutcome outcome = addPart(library, part);
+    if (outcome.result == SupplierResult::Problem || !part.price)
+        return outcome;
+    const PartPrice price{PriceKind::Part, part.partNumber, *part.price, part.minQuantity, date};
+    const PartPrice *had = library.price(PriceKind::Part, part.partNumber);
+    if (had && (!updatePrices || *had == price))
+        return outcome;
+    library.setPrice(price);
+    if (outcome.result == SupplierResult::Unchanged)
+        return {SupplierResult::Filled, Tr::tr("price")};
+    if (outcome.result == SupplierResult::Filled)
+        outcome.message += QStringLiteral(", ") + Tr::tr("price");
+    return outcome;
 }
 
 } // namespace tbh::io
