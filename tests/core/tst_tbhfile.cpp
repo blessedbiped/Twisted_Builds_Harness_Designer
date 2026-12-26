@@ -431,7 +431,11 @@ private slots:
             });
         };
         QVERIFY(withFirst([](QJsonObject &c) { c[u"wireIds"] = QJsonArray{u"w1"_s, u"nope"_s}; }).contains(u"nope"));
-        QVERIFY(withFirst([](QJsonObject &c) { c[u"wireIds"] = QJsonArray{u"w1"_s}; }).contains(u"cb1"));
+        // One wire needs a shield (tst_coax).
+        QVERIFY(withFirst([](QJsonObject &c) {
+                    c[u"wireIds"] = QJsonArray{u"w1"_s};
+                    c[u"shieldWireId"] = QString();
+                }).contains(u"cb1"));
         QVERIFY(withFirst([](QJsonObject &c) { c[u"wireIds"] = QJsonArray{u"w1"_s, u"w1"_s}; }).contains(u"w1"));
         QVERIFY(withFirst([](QJsonObject &c) { c[u"shieldWireId"] = u"nope"_s; }).contains(u"nope"));
         QVERIFY(withFirst([](QJsonObject &c) { c[u"jacketOdMm"] = 0; }).contains(u"cb1"));
@@ -500,7 +504,7 @@ private slots:
         QString error;
         const auto loaded = io::readTbhFile(file, &error);
         QVERIFY2(loaded, qPrintable(error));
-        QCOMPARE(io::kSchemaVersion, 5);
+        QCOMPARE(io::kSchemaVersion, 6);
         QVERIFY(std::all_of(loaded->layoutSegments.begin(), loaded->layoutSegments.end(),
                             [](const LayoutSegment &s) { return s.protectionLayers.empty(); }));
         QVERIFY(!io::serializeHarness(*loaded).at(u"layout.json"_s).contains("protectionLayers"));

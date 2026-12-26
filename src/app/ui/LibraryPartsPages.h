@@ -62,6 +62,8 @@ private:
     QLineEdit *m_terminals;
     QLineEdit *m_seals;
     QLineEdit *m_plugs;
+    QLineEdit *m_impedance;  // #34
+    QLineEdit *m_coaxCables; // #34
     PictureField *m_viewImage;   // #28
     PictureField *m_layoutImage; // #35, with its size and side below it
     QDoubleSpinBox *m_layoutImageSize;
@@ -153,6 +155,28 @@ private:
     void applyFilter();
 
     std::vector<IdentPart> m_loaded;
+    QLineEdit *m_filter;
+    QTableWidget *m_table;
+};
+
+// #34: coax cables, bought by length.
+class CoaxPartsPage : public QWidget
+{
+    Q_OBJECT
+
+public:
+    enum Column { PartNumber, Manufacturer, Description, Impedance, OuterDiameter, CenterGauge, Approximate, ColumnCount };
+
+    explicit CoaxPartsPage(QWidget *parent = nullptr);
+
+    void load(const std::vector<CoaxPart> &parts);
+    bool store(std::vector<CoaxPart> *parts, QString *error);
+
+private:
+    void addRow(const CoaxPart &part, int loaded); // as IdentPartsPage::addRow
+    void applyFilter();
+
+    std::vector<CoaxPart> m_loaded;
     QLineEdit *m_filter;
     QTableWidget *m_table;
 };

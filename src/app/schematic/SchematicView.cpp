@@ -1245,10 +1245,25 @@ QPointF SchematicView::unoccupiedPosition(const QPointF &position, const QRectF 
 
 void SchematicView::addConnector()
 {
+    addConnectorWithPins(resizedPins({}, 1));
+}
+
+void SchematicView::addRfConnector()
+{
+    std::vector<Pin> pins = resizedPins({}, 2);
+    pins[0].label = tr("Center");
+    pins[0].contact = PinContact::Included;
+    pins[1].label = tr("Shield");
+    pins[1].contact = PinContact::Shell;
+    addConnectorWithPins(std::move(pins));
+}
+
+void SchematicView::addConnectorWithPins(std::vector<Pin> pins)
+{
     Connector connector;
     connector.id = newId();
     connector.label = uniqueLabel(QStringLiteral("J"), false);
-    connector.pins = resizedPins({}, 1);
+    connector.pins = std::move(pins);
     SchematicPlacement placement;
     placement.position =
         unoccupiedPosition(SchematicScene::snapped(viewCenterSnapped() - QPointF(ConnectorItem::kWidth / 2, 40)),
@@ -1845,6 +1860,18 @@ void SchematicView::contextMenuEvent(QContextMenuEvent *event)
         const PinRef pin{c.id, c.pins[size_t(target.row)].id};
         menu.addAction(tr("Connect Pin %1 To...").arg(c.pins[size_t(target.row)].label), this,
                        [this, pin] { connectPinByName(pin); });
+        QMenu *contact = menu.addMenu(tr("Pin %1 Contact").arg(c.pins[size_t(target.row)].label));
+        auto *group = new QActionGroup(contact);
+        const std::pair<PinContact, QString> contacts[] = {
+            {PinContact::Separate, tr("&Terminal of Its Own")},
+            {PinContact::Included, tr("&Included with the Connector")},
+            {PinContact::Shell, tr("&Shell, for Shields")}};
+        for (const auto &[kind, label] : contacts) {
+            QAction *action = contact->addAction(label, this, [this, pin, kind] { setPinContact(pin, kind); });
+            action->setCheckable(true);
+            action->setChecked(c.pins[size_t(target.row)].contact == kind);
+            group->addAction(action);
+        }
         menu.addSeparator();
     }
     if (item && item->type() == ConnectorItemType)
@@ -1852,10 +1879,23 @@ void SchematicView::contextMenuEvent(QContextMenuEvent *event)
     const QPointF scenePos = mapToScene(event->pos());
     if (item && item->type() == WireItemType) {
         const QString wireId = static_cast<WireItem *>(item)->id();
-        menu.addAction(tr("Cut Wire Here"), this, [this, wireId, scenePos] { askAndCutWire(wireId, scenePos); });
+        if (canCutWire(m_document->model()->harness(), wireId))
+            menu.addAction(tr("Cut Wire Here"), this, [this, wireId, scenePos] { askAndCutWire(wireId, scenePos); });
         addWireStyleActions(menu.addMenu(tr("Wire Style")), wireId);
         addPinSideActions(&menu, wireId);
         menu.addSeparator();
+    }
+    if (s.wires.size() == 1) {
+        const QString wireId = *s.wires.begin();
+        const std::vector<const Cable *> cables = cablesOfWire(m_document->model()->harness(), wireId);
+        const bool shield = std::any_of(cables.begin(), cables.end(), [&](const Cable *c) { return c->shieldWireId == wireId; });
+        const bool tube = std::any_of(cables.begin(), cables.end(), [](const Cable *c) { return c->singleConductor(); });
+        if (!shield && !tube) {
+            if (cables.empty())
+                menu.addAction(tr("Make Coax Cable"), this, [this, wireId] { makeShieldedWire(wireId, true); });
+            menu.addAction(tr("Shield This Wire"), this, [this, wireId] { makeShieldedWire(wireId, false); });
+            menu.addSeparator();
+        }
     }
     if (s.wires.size() >= 2) {
         menu.addAction(tr("Make Twisted / Shielded Cable"), this, [this] { makeCableFromSelection(); });
@@ -2095,16 +2135,12 @@ bool SchematicView::makeCableFromSelection()
     return true;
 }
 
-bool SchematicView::addShieldWire(const QString &cableId)
+std::pair<QPointF, QPointF> SchematicView::shieldEndsBeside(const QString &wireId) const
 {
-    HarnessModel *model = m_document->model();
-    const Cable *cable = model->find<Cable>(cableId);
-    if (!cable)
-        return false;
-    // Loose ends a little beyond the first conductor's ends, along its leads.
+    // Loose ends a little beyond the wire's ends, along its leads.
     QPointF atA = mapToScene(viewport()->rect().center());
     QPointF atB = atA + QPointF(200, 0);
-    if (const WireItem *wire = m_scene->wireItem(cable->wireIds.front()); wire && wire->isVisible() && !wire->isOffSheet()) {
+    if (const WireItem *wire = m_scene->wireItem(wireId); wire && wire->isVisible() && !wire->isOffSheet()) {
         auto beside = [](const Anchor &a) {
             const int direction = a.direction == 0 ? 1 : a.direction;
             return a.point + QPointF(direction * 60, -ConnectorItem::kRowHeight * 1.5);
@@ -2112,10 +2148,52 @@ bool SchematicView::addShieldWire(const QString &cableId)
         atA = beside(wire->anchorA());
         atB = beside(wire->anchorB());
     }
-    const bool snap = m_scene->snapToGrid();
+    if (m_scene->snapToGrid())
+        return {SchematicScene::snapped(atA), SchematicScene::snapped(atB)};
+    return {atA, atB};
+}
+
+bool SchematicView::makeShieldedWire(const QString &wireId, bool coax)
+{
+    const auto [atA, atB] = shieldEndsBeside(wireId);
+    QString cableId;
+    auto command = tbh::app::makeShieldedWire(m_document->model(), wireId, coax, atA, atB, m_scene->currentSheet(), &cableId);
+    if (!command)
+        return false;
+    m_document->undoStack()->push(command.release());
+    Selection s;
+    s.cables.insert(cableId);
+    m_selection->setSelection(s);
+    emit statusMessage(coax ? tr("Pick the coax in the properties. Drag a bare end of its shield to a pin, eyelet or "
+                                 "splice to connect it there.")
+                            : tr("Drag each bare end of the shield to a pin, eyelet or splice; left bare, it is cut back."));
+    return true;
+}
+
+void SchematicView::setPinContact(const PinRef &pin, PinContact contact)
+{
+    const Connector *current = m_document->model()->find<Connector>(pin.connectorId);
+    if (!current)
+        return;
+    Connector updated = *current;
+    for (Pin &p : updated.pins) {
+        if (p.id == pin.pinId)
+            p.contact = contact;
+    }
+    if (updated != *current)
+        m_document->undoStack()->push(
+            new UpdateEntityCommand<Connector>(m_document->model(), std::move(updated), tr("Change pin contact")));
+}
+
+bool SchematicView::addShieldWire(const QString &cableId)
+{
+    HarnessModel *model = m_document->model();
+    const Cable *cable = model->find<Cable>(cableId);
+    if (!cable)
+        return false;
+    const auto [atA, atB] = shieldEndsBeside(cable->wireIds.front());
     QString shieldId;
-    auto command = tbh::app::addShieldWire(model, cableId, snap ? SchematicScene::snapped(atA) : atA,
-                                           snap ? SchematicScene::snapped(atB) : atB, m_scene->currentSheet(), &shieldId);
+    auto command = tbh::app::addShieldWire(model, cableId, atA, atB, m_scene->currentSheet(), &shieldId);
     if (!command)
         return false;
     m_document->undoStack()->push(command.release());

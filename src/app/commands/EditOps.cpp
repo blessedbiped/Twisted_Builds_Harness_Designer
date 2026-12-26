@@ -190,14 +190,44 @@ std::unique_ptr<QUndoCommand> setNoteText(HarnessModel *model, const QString &no
     return std::make_unique<UpdateEntityCommand<Note>>(model, updated, Tr::tr("Edit note"));
 }
 
+namespace {
+
+// Bare ends of a wire that no other wire uses.
+QSet<QString> bareEndsOnlyOn(const HarnessModel *model, const QString &wireId)
+{
+    QSet<QString> ends;
+    if (const Wire *wire = model->find<Wire>(wireId)) {
+        for (const WireEnd *end : {&wire->endA, &wire->endB}) {
+            const auto *free = std::get_if<FreeEndRef>(end);
+            const FreeEnd *item = free ? model->find<FreeEnd>(free->freeEndId) : nullptr;
+            if (item && item->kind == FreeEndKind::Bare && wiresOnFreeEnd(model->harness(), item->id).size() == 1)
+                ends.insert(item->id);
+        }
+    }
+    return ends;
+}
+
+} // namespace
+
 std::unique_ptr<QUndoCommand> removeItems(HarnessModel *model, const QSet<QString> &connectorIds,
                                           const QSet<QString> &spliceIds,
-                                          const QSet<QString> &freeEndIds,
-                                          const QSet<QString> &wireIds,
+                                          const QSet<QString> &givenFreeEndIds,
+                                          const QSet<QString> &givenWireIds,
                                           const QSet<QString> &noteIds,
                                           const QSet<QString> &cableIds)
 {
     const Harness &h = model->harness();
+    // #34: the center of a coax or shielded wire takes its shield along, and the shield's bare
+    // ends no other wire uses. (Ungrouped at the same time: the shield is a wire of its own.)
+    QSet<QString> freeEndIds = givenFreeEndIds, wireIds = givenWireIds;
+    const std::vector<QString> asked = wiresRemovedWith(h, connectorIds, spliceIds, givenFreeEndIds, givenWireIds);
+    for (const Cable &c : h.cables) {
+        if (!c.singleConductor() || !c.shielded() || cableIds.contains(c.id)
+            || std::find(asked.begin(), asked.end(), c.wireIds.front()) == asked.end())
+            continue;
+        wireIds.insert(c.shieldWireId);
+        freeEndIds += bareEndsOnlyOn(model, c.shieldWireId);
+    }
     auto macro = std::make_unique<QUndoCommand>(Tr::tr("Delete"));
     // Children redo in order and undo in reverse: wires go first and come back last.
     // Within each list, remove from the back so the recorded indices restore the order.
@@ -860,7 +890,7 @@ std::unique_ptr<QUndoCommand> cutWire(HarnessModel *model, const QString &wireId
                                       std::pair<QString, QString> *cutEndIds)
 {
     const Wire *current = model->find<Wire>(wireId);
-    if (!current)
+    if (!current || !canCutWire(model->harness(), wireId))
         return nullptr;
     const Harness &h = model->harness();
     auto macro = std::make_unique<QUndoCommand>(Tr::tr("Cut wire"));
@@ -1010,7 +1040,9 @@ std::unique_ptr<QUndoCommand> makeCable(HarnessModel *model, const std::vector<Q
         const bool listed = std::find(wireIds.begin(), wireIds.end(), w.id) != wireIds.end();
         const bool shield = std::any_of(h.cables.begin(), h.cables.end(),
                                         [&](const Cable &c) { return c.shieldWireId == w.id; });
-        if (listed && !shield)
+        const bool coax = std::any_of(h.cables.begin(), h.cables.end(),
+                                      [&](const Cable &c) { return c.coax && c.contains(w.id); });
+        if (listed && !shield && !coax)
             cable.wireIds.push_back(w.id);
     }
     if (cable.wireIds.size() < 2)
@@ -1020,17 +1052,67 @@ std::unique_ptr<QUndoCommand> makeCable(HarnessModel *model, const std::vector<Q
     return std::make_unique<AddEntityCommand<Cable>>(model, std::move(cable), Placements{}, Tr::tr("Make cable"));
 }
 
-QString nextCableLabel(const Harness &harness)
+QString nextCableLabel(const Harness &harness, const QString &prefix)
 {
     int highest = 0;
-    static const QRegularExpression pattern(QStringLiteral("^TP(\\d+)$"));
+    const QRegularExpression pattern(u'^' + QRegularExpression::escape(prefix) + QStringLiteral("(\\d+)$"));
     for (const Cable &c : harness.cables) {
         const QRegularExpressionMatch match = pattern.match(c.label);
         if (match.hasMatch())
             highest = std::max(highest, match.captured(1).toInt());
     }
-    return QStringLiteral("TP%1").arg(highest + 1);
+    return prefix + QString::number(highest + 1);
 }
+
+namespace {
+
+// Adds a shield wire for `cable` (not changed in the model here) and returns its id. In a coax or
+// shielded wire each end lands on a shell contact of the connector the conductor ends on; any
+// other end is a new bare end at `atA` / `atB`.
+QString addShieldFor(HarnessModel *model, const Cable &cable, QPointF atA, QPointF atB, const QString &sheetId,
+                     QUndoCommand *macro)
+{
+    const Wire *first = model->find<Wire>(cable.wireIds.front());
+    Wire shield;
+    shield.id = newId();
+    shield.name = cable.label.isEmpty() ? Tr::tr("Shield") : Tr::tr("%1 shield").arg(cable.label);
+    shield.circuitId = nextCircuitId(model->harness());
+    if (first) {
+        shield.gauge = first->gauge;
+        shield.factory = first->factory;
+    }
+    auto shellAt = [&](const WireEnd &end) -> std::optional<PinRef> {
+        const auto *pin = std::get_if<PinRef>(&end);
+        const Connector *c = pin && cable.singleConductor() ? model->find<Connector>(pin->connectorId) : nullptr;
+        if (c)
+            for (const Pin &p : c->pins)
+                if (p.contact == PinContact::Shell && p.id != pin->pinId)
+                    return PinRef{c->id, p.id};
+        return std::nullopt;
+    };
+    for (const bool endB : {false, true}) {
+        WireEnd &end = endB ? shield.endB : shield.endA;
+        if (const auto shell = first ? shellAt(endB ? first->endB : first->endA) : std::nullopt) {
+            end = *shell;
+            continue;
+        }
+        FreeEnd bare;
+        bare.id = newId();
+        bare.kind = FreeEndKind::Bare;
+        SchematicPlacement placement;
+        placement.position = endB ? atB : atA;
+        placement.sheetId = sheetId;
+        end = FreeEndRef{bare.id};
+        const QString id = bare.id;
+        new AddEntityCommand<FreeEnd>(model, std::move(bare), {{id, placement}}, {}, macro);
+    }
+    SchematicPlacement sheet;
+    sheet.sheetId = sheetId;
+    new AddEntityCommand<Wire>(model, shield, {{Schematic::wireSheetKey(shield.id), sheet}}, {}, macro);
+    return shield.id;
+}
+
+} // namespace
 
 std::unique_ptr<QUndoCommand> addShieldWire(HarnessModel *model, const QString &cableId, QPointF atA,
                                             QPointF atB, const QString &sheetId, QString *shieldWireId)
@@ -1038,36 +1120,44 @@ std::unique_ptr<QUndoCommand> addShieldWire(HarnessModel *model, const QString &
     const Cable *current = model->find<Cable>(cableId);
     if (!current || current->shielded())
         return nullptr;
-    const Wire *first = model->find<Wire>(current->wireIds.front());
     auto macro = std::make_unique<QUndoCommand>(Tr::tr("Add shield wire"));
-    FreeEnd endA, endB;
-    for (auto [end, position] : {std::pair{&endA, atA}, std::pair{&endB, atB}}) {
-        end->id = newId();
-        end->kind = FreeEndKind::Bare;
-        SchematicPlacement placement;
-        placement.position = position;
-        placement.sheetId = sheetId;
-        new AddEntityCommand<FreeEnd>(model, *end, {{end->id, placement}}, {}, macro.get());
-    }
-    Wire shield;
-    shield.id = newId();
-    shield.name = current->label.isEmpty() ? Tr::tr("Shield") : Tr::tr("%1 shield").arg(current->label);
-    shield.circuitId = nextCircuitId(model->harness());
-    shield.endA = FreeEndRef{endA.id};
-    shield.endB = FreeEndRef{endB.id};
-    if (first) {
-        shield.gauge = first->gauge;
-        shield.factory = first->factory;
-    }
-    SchematicPlacement sheet;
-    sheet.sheetId = sheetId;
-    new AddEntityCommand<Wire>(model, shield, {{Schematic::wireSheetKey(shield.id), sheet}}, {}, macro.get());
     Cable updated = *current;
-    updated.shieldWireId = shield.id;
+    updated.shieldWireId = addShieldFor(model, updated, atA, atB, sheetId, macro.get());
     new UpdateEntityCommand<Cable>(model, updated, {}, macro.get());
     if (shieldWireId)
-        *shieldWireId = shield.id;
+        *shieldWireId = updated.shieldWireId;
     return macro;
+}
+
+std::unique_ptr<QUndoCommand> makeShieldedWire(HarnessModel *model, const QString &wireId, bool coax, QPointF atA,
+                                               QPointF atB, const QString &sheetId, QString *newCableId)
+{
+    const Harness &h = model->harness();
+    // Not a shield, nor in a coax or shielded wire already; a wire of a pair may have its own.
+    if (!model->find<Wire>(wireId) || std::any_of(h.cables.begin(), h.cables.end(), [&](const Cable &c) {
+            return c.shieldWireId == wireId || (c.contains(wireId) && (coax || c.singleConductor()));
+        }))
+        return nullptr;
+    Cable cable;
+    cable.id = newId();
+    cable.label = nextCableLabel(h, coax ? QStringLiteral("CX") : QStringLiteral("SH"));
+    cable.wireIds = {wireId};
+    cable.twisted = false;
+    cable.coax = coax;
+    if (coax)
+        cable.source = CableSource::Bought;
+    auto macro = std::make_unique<QUndoCommand>(coax ? Tr::tr("Make coax cable") : Tr::tr("Shield wire"));
+    cable.shieldWireId = addShieldFor(model, cable, atA, atB, sheetId, macro.get());
+    if (newCableId)
+        *newCableId = cable.id;
+    new AddEntityCommand<Cable>(model, std::move(cable), Placements{}, {}, macro.get());
+    return macro;
+}
+
+bool canCutWire(const Harness &harness, const QString &wireId)
+{
+    return std::none_of(harness.cables.begin(), harness.cables.end(),
+                        [&](const Cable &c) { return c.singleConductor() && c.contains(wireId); });
 }
 
 std::unique_ptr<QUndoCommand> removeShieldWire(HarnessModel *model, const QString &cableId)
@@ -1075,17 +1165,8 @@ std::unique_ptr<QUndoCommand> removeShieldWire(HarnessModel *model, const QStrin
     const Cable *current = model->find<Cable>(cableId);
     if (!current || !current->shielded())
         return nullptr;
-    const Harness &h = model->harness();
     // Its bare ends go too, unless other wires use them.
-    QSet<QString> ends;
-    if (const Wire *shield = model->find<Wire>(current->shieldWireId)) {
-        for (const WireEnd *end : {&shield->endA, &shield->endB}) {
-            const auto *free = std::get_if<FreeEndRef>(end);
-            const FreeEnd *item = free ? model->find<FreeEnd>(free->freeEndId) : nullptr;
-            if (item && item->kind == FreeEndKind::Bare && wiresOnFreeEnd(h, item->id).size() == 1)
-                ends.insert(item->id);
-        }
-    }
+    const QSet<QString> ends = bareEndsOnlyOn(model, current->shieldWireId);
     auto command = removeItems(model, {}, {}, ends, {current->shieldWireId});
     command->setText(Tr::tr("Remove shield wire"));
     return command;
@@ -1437,6 +1518,9 @@ Library missingParts(const Library &assembly, const Library &library)
     for (const IdentPart &p : assembly.identParts)
         if (!library.identPart(p.digit, p.partNumber))
             missing.identParts.push_back(p);
+    for (const CoaxPart &p : assembly.coaxParts)
+        if (!library.coaxPart(p.partNumber))
+            missing.coaxParts.push_back(p);
     return missing;
 }
 

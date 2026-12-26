@@ -20,6 +20,7 @@ class ConnectorPartsPage;
 class PinPartsPage;
 class BootPartsPage;
 class IdentPartsPage;
+class CoaxPartsPage;
 class PricesPage;
 
 // Edits the user's parts library: wire types with outer diameter per gauge, the sleeving
@@ -83,10 +84,11 @@ private:
     PinPartsPage *m_pinParts;
     BootPartsPage *m_bootParts;
     IdentPartsPage *m_identParts;
+    CoaxPartsPage *m_coaxParts;
     PricesPage *m_prices; // filled when its tab is shown
     QTabWidget *m_tabs;
 
-    using OtherEntry = std::variant<WireType, Sleeving, ConnectorPart, PinPart, BootPart, IdentPart>;
+    using OtherEntry = std::variant<WireType, Sleeving, ConnectorPart, PinPart, BootPart, IdentPart, CoaxPart>;
     void addOtherRow(const OtherEntry &entry, const QString &library);
     // Takes the edits on every tab into m_library; false (with the reason) if one is invalid.
     bool storeAll(QString *error);

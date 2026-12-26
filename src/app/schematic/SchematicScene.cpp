@@ -556,6 +556,16 @@ void SchematicScene::layoutCable(const QString &cableId, const std::vector<const
     CableItem *item = m_cables.value(cableId);
     if (!item)
         return;
+    if (item->cable().singleConductor()) {
+        const QString wireId = item->cable().wireIds.front();
+        WireItem *shield = m_wires.value(item->cable().shieldWireId);
+        item->followOne(m_wires.value(wireId), shield);
+        if (WireItem *wire = m_wires.value(wireId)) // drawn whole, unless in a bundle too
+            wire->setLeadsOnly(isBundled(wireId) ? CableItem::kLeadLength : 0);
+        if (shield)
+            shield->setLeadsOnly(item->shieldLinks().empty() ? 0 : CableItem::kShieldLead);
+        return;
+    }
     std::vector<const WireItem *> conductors;
     for (const QString &id : item->cable().wireIds)
         conductors.push_back(m_wires.value(id));
@@ -643,13 +653,19 @@ void SchematicScene::updateCables()
 
 void SchematicScene::applyShieldWires()
 {
-    QSet<QString> shields;
+    QSet<QString> shields, tubes;
     for (const Cable &c : m_model->harness().cables) {
         if (c.shielded())
             shields.insert(c.shieldWireId);
+        if (c.shielded() && c.singleConductor())
+            tubes.insert(c.shieldWireId);
     }
-    for (auto it = m_wires.cbegin(); it != m_wires.cend(); ++it)
+    for (auto it = m_wires.cbegin(); it != m_wires.cend(); ++it) {
         it.value()->setShield(shields.contains(it.key()));
+        // No longer the shield of a coax or shielded wire: drawn whole again.
+        if (it.value()->leadsOnly() == CableItem::kShieldLead && !tubes.contains(it.key()))
+            it.value()->setLeadsOnly(0);
+    }
 }
 
 void SchematicScene::applyPlacement(PlacedItem *item)

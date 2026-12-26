@@ -125,6 +125,10 @@ void PricesPage::load(const Library &library)
         lengths.insert(s.id);
         addRow(PriceKind::Sleeving, s.id, tr("Sleeving"), (s.family + u' ' + s.sizeLabel).trimmed(), {});
     }
+    for (const CoaxPart &p : library.coaxParts) {
+        lengths.insert(p.partNumber);
+        addRow(PriceKind::Cable, p.partNumber, tr("Coax"), p.partNumber, p.description);
+    }
     // Priced on the BOM, but not a library entry.
     for (const PartPrice &p : library.prices) {
         if (p.kind == PriceKind::Part ? listed.contains(p.key) : lengths.contains(p.key))

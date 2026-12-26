@@ -718,7 +718,9 @@ void MainWindow::createDocks()
                     selection.connectors.insert(id);
                     showEditor(m_layout);
                 } else if (kind == calc::Problem::Kind::CableSplit
-                           || kind == calc::Problem::Kind::CableWithoutDiameter) {
+                           || kind == calc::Problem::Kind::CableWithoutDiameter
+                           || kind == calc::Problem::Kind::ShieldNotConnected
+                           || kind == calc::Problem::Kind::CoaxMismatch) {
                     selection.cables.insert(id);
                     showEditor(m_schematic);
                 } else {
@@ -899,6 +901,10 @@ void MainWindow::createMenus()
     selectTool->setChecked(true);
     QAction *addConnector = toolAction(view, nullptr, tr("Add Connector"), QKeySequence(Qt::Key_C),
                                        tr("Add a connector (C)"), [view] { view->addConnector(); });
+    QAction *addRfConnector = toolAction(view, nullptr, tr("Add RF Connector"), QKeySequence(),
+                                         tr("Add a connector for coax, such as an SMA or BNC: a center contact and a "
+                                            "shell the shield lands on"),
+                                         [view] { view->addRfConnector(); });
     QAction *addSplice = toolAction(view, nullptr, tr("Add Splice"), QKeySequence(Qt::Key_S),
                                     tr("Add a splice (S)"), [view] { view->addSplice(); });
     QAction *addFlyingLead = toolAction(view, nullptr, tr("Add Flying Lead"), QKeySequence(Qt::Key_F),
@@ -931,7 +937,7 @@ void MainWindow::createMenus()
                                      tr("Draw a dashed outline around the selected items, e.g. the connectors "
                                         "of one assembly; dragging its edge moves everything inside (O)"),
                                      [view] { view->addOutline(); });
-    place->addActions({addConnector, addSplice, addFlyingLead, addEyelet, addGround, addSchematicNote, addOutline,
+    place->addActions({addConnector, addRfConnector, addSplice, addFlyingLead, addEyelet, addGround, addSchematicNote, addOutline,
                        selectTool, wireTool});
     QAction *insertAssemblyAction = place->addAction(tr("&Insert Assembly..."), this, &MainWindow::insertAssembly);
     insertAssemblyAction->setStatusTip(tr("Insert a copy of a saved assembly, or of another harness file, on this sheet"));

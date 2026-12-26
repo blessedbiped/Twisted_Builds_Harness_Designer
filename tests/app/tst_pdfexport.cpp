@@ -1948,9 +1948,9 @@ private slots:
         h.wires.push_back(w);
 
         PdfExportOptions options;
-        QVERIFY(shareSafeHarness(h, options) == h); // nothing asked, nothing changed
+        QVERIFY(shareSafeHarness(h, Library{}, options) == h); // nothing asked, nothing changed
         options.hidePartNumbers = true;
-        const Harness safe = shareSafeHarness(h, options);
+        const Harness safe = shareSafeHarness(h, Library{}, options);
         const Connector &sc = safe.connectors[0];
         QCOMPARE((QStringList{sc.partNumber, sc.backshellPartNumber, sc.strainReliefPartNumber, sc.bootPartNumber,
                               sc.pins[0].terminalPartNumber, sc.pins[0].sealPartNumber, sc.pins[0].plugPartNumber,

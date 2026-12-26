@@ -163,7 +163,7 @@ std::unique_ptr<QUndoCommand> setWireEnd(HarnessModel *model, const QString &wir
 // wire keeps end A and now ends on a new cut end at `cutA`; a copy with a new id and the next
 // circuit id runs from a second cut end at `cutB` to the old end B. Both cut ends are placed
 // on `sheetId`. Routes and length overrides are dropped (each piece is shorter). Returns null
-// if there is no such wire. `newWireId`, if given, receives the id of the second piece, and
+// if there is no such wire or canCutWire() is false. `newWireId`, if given, receives the id of the second piece, and
 // `cutEndIds` the ids of the cut ends at `cutA` and `cutB`. The cut ends are not placed in
 // the layout (see SchematicView::cutWireAt()). A cut cable conductor keeps both pieces in its
 // cables; a cut shield keeps the first piece as the shield.
@@ -188,16 +188,25 @@ std::unique_ptr<QUndoCommand> convertUnits(HarnessModel *model, Units units);
 // Deleting a cable (removeItems' `cableIds`) only ungroups: its wires stay.
 
 // Groups wires into a new cable (twisted, built) labeled `label`, conductors in model order.
-// Wires that are a cable's shield are left out. Null if fewer than two conductors remain;
+// Wires that are a cable's shield, or in a coax, are left out. Null if fewer than two conductors remain;
 // the new id goes to `newCableId`.
 std::unique_ptr<QUndoCommand> makeCable(HarnessModel *model, const std::vector<QString> &wireIds,
                                         const QString &label, QString *newCableId = nullptr);
 // "TP" + one more than the highest "TP<n>" cable label, e.g. TP1 for none.
-QString nextCableLabel(const Harness &harness);
+QString nextCableLabel(const Harness &harness, const QString &prefix = QStringLiteral("TP"));
+// #34: a coax ("CX1", bought) or a shielded wire ("SH1", built) of one wire, with its shield. A
+// shield end lands on a shell contact (PinContact::Shell) of the connector its wire ends on;
+// elsewhere it is a new bare end at `atA` / `atB`. Null if there is no such wire, or it is a
+// shield or already in a coax or shielded wire. Deleting the wire deletes its shield.
+std::unique_ptr<QUndoCommand> makeShieldedWire(HarnessModel *model, const QString &wireId, bool coax, QPointF atA,
+                                               QPointF atB, const QString &sheetId, QString *newCableId = nullptr);
+// Not the wire or shield of a coax or shielded wire: the two pieces would be one cable no more.
+bool canCutWire(const Harness &harness, const QString &wireId);
 // Gives a cable without a shield a shield wire running between two new bare ends at `atA`
 // and `atB` on schematic sheet `sheetId`, named after the cable, with the next circuit id and
 // the first conductor's gauge. Each end is then attached like any wire end (to a pin,
-// splice, eyelet...). Null if there is no such cable or it has a shield.
+// splice, eyelet...). A cable of one wire lands its shield on shells, as makeShieldedWire().
+// Null if there is no such cable or it has a shield.
 std::unique_ptr<QUndoCommand> addShieldWire(HarnessModel *model, const QString &cableId, QPointF atA,
                                             QPointF atB, const QString &sheetId,
                                             QString *shieldWireId = nullptr);

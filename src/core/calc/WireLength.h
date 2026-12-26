@@ -212,7 +212,10 @@ struct Problem
         DuplicateLabel, // itemId: the connector or splice
         // #29: a wire end with more ident markers than the harness allows
         // (Settings::maxIdents). A warning.
-        TooManyIdents // itemId: the wire
+        TooManyIdents, // itemId: the wire
+        // #34 (calc/Coax.h): a shield that lands nowhere, a coax that does not suit its connector.
+        ShieldNotConnected, // itemId: the cable
+        CoaxMismatch        // itemId: the cable
     };
     Kind kind;
     QString itemId; // wire, segment, connector, free end or cable id

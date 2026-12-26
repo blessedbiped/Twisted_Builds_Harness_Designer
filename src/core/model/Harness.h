@@ -153,6 +153,11 @@ struct HarnessInfo {
     bool operator==(const HarnessInfo &) const = default;
 };
 
+// #34: how a pin takes its wire. Separate: with a terminal of its own, counted in the BOM.
+// Included: the contact comes with the connector (the center of an RF connector). Shell: the
+// connector's body, where shields land; any number of them.
+enum class PinContact { Separate, Included, Shell };
+
 struct Pin {
     QString id;
     QString label; // free-form: "1", "A1", "+", "GND", ...
@@ -163,6 +168,7 @@ struct Pin {
     QString plugPartNumber;     // that plug's part number
     QString notes;
     QJsonObject extra;
+    PinContact contact = PinContact::Separate;
 
     bool operator==(const Pin &) const = default;
 };
@@ -257,7 +263,8 @@ struct Wire {
 struct Cable {
     QString id;
     QString label; // e.g. "TP1", "CAN"
-    std::vector<QString> wireIds; // conductors: 2 or more, each once
+    // Conductors, each once: 2 or more, or 1 in a coax or a shielded wire (#34).
+    std::vector<QString> wireIds;
     bool twisted = true;
     std::optional<double> layLengthMm; // length of one full twist; printed only
     // The shield (braid or foil) as a wire of its own, so each of its ends can go to a pin,
@@ -268,10 +275,16 @@ struct Cable {
     QString partNumber;               // bought: the cable
     std::optional<double> jacketOdMm; // bought: the jacket's outer diameter
     QString shieldPartNumber;         // built: the braid or foil
+    // #34: a coax: one conductor (the center) and the shield, bought by its part number
+    // (Library::coaxParts), never twisted.
+    bool coax = false;
+    std::optional<double> impedanceOhm; // coax: typed here; nullopt = the library coax's
     QString notes;
     QJsonObject extra;
 
     bool shielded() const { return !shieldWireId.isEmpty(); }
+    // Drawn as one wire in a tube rather than a bundle.
+    bool singleConductor() const { return wireIds.size() == 1; }
     // A conductor or the shield.
     bool contains(const QString &wireId) const;
     bool operator==(const Cable &) const = default;
@@ -658,6 +671,10 @@ struct ConnectorPart {
     QByteArray layoutImage;
     double layoutImageSize = 60.0;
     PictureSide layoutImageWires = PictureSide::Bottom;
+    // #34, RF connectors: the impedance, and the part numbers of the coax it is made for
+    // (empty = not specified).
+    std::optional<double> impedanceOhm;
+    QStringList coaxCables;
     bool approximate = false; // see WireType::approximate
     QJsonObject extra;
 
@@ -713,6 +730,19 @@ struct IdentPart {
     bool operator==(const IdentPart &) const = default;
 };
 
+// #34: a coax cable, bought by length.
+struct CoaxPart {
+    QString partNumber; // or its type, e.g. "RG-58C/U"
+    QString manufacturer;
+    QString description;
+    std::optional<double> impedanceOhm;
+    std::optional<double> outerDiameterMm; // over the jacket
+    std::optional<Gauge> centerGauge;
+    bool approximate = false; // see WireType::approximate
+    QJsonObject extra;
+    bool operator==(const CoaxPart &) const = default;
+};
+
 // What a unit price is for, and what `PartPrice::key` holds.
 enum class PriceKind {
     Part,     // one of a part: its part number
@@ -741,6 +771,7 @@ struct Library {
     std::vector<PinPart> pinParts;
     std::vector<BootPart> bootParts;
     std::vector<IdentPart> identParts;
+    std::vector<CoaxPart> coaxParts;
     std::vector<PartPrice> prices; // one per kind and key; no entry = no price known
 
     // nullptr: none. Empty keys have none.
@@ -755,12 +786,13 @@ struct Library {
     const PinPart *pinPart(PinPartKind kind, const QString &partNumber) const;
     const BootPart *bootPart(const QString &partNumber) const;
     const IdentPart *identPart(int digit, const QString &partNumber) const;
+    const CoaxPart *coaxPart(const QString &partNumber) const; // any case
     // Distinct sleeving families in catalog order.
     QStringList sleevingFamilies() const;
     bool isEmpty() const
     {
         return wireTypes.empty() && sleevings.empty() && connectorParts.empty() && pinParts.empty()
-               && bootParts.empty() && identParts.empty() && prices.empty();
+               && bootParts.empty() && identParts.empty() && coaxParts.empty() && prices.empty();
     }
     bool operator==(const Library &) const = default;
 };

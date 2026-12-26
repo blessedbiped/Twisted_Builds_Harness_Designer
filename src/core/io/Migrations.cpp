@@ -146,10 +146,18 @@ bool migrateV4ToV5(ZipEntries &, QString *)
     return true;
 }
 
+// v6 allows cables of one conductor (coax, shielded wire) and adds coax cables. Nothing to
+// convert; the bump keeps older versions, which refuse such a cable as damaged and would count
+// coax as wire, from opening the file.
+bool migrateV5ToV6(ZipEntries &, QString *)
+{
+    return true;
+}
+
 // kMigrations[i] upgrades schema version i+1 to i+2. Append one step (and bump
 // kSchemaVersion) for every backward-incompatible schema change.
 constexpr std::array<MigrationStep, kSchemaVersion - 1> kMigrations{migrateV1ToV2, migrateV2ToV3, migrateV3ToV4,
-                                                                     migrateV4ToV5};
+                                                                     migrateV4ToV5, migrateV5ToV6};
 
 } // namespace
 

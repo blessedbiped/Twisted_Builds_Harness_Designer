@@ -4,6 +4,7 @@
 #include <QWidget>
 
 class QCheckBox;
+class QCompleter;
 class QComboBox;
 class QLabel;
 class QLineEdit;
@@ -38,8 +39,12 @@ private:
     QCheckBox *m_twisted;
     QLineEdit *m_layLength;
     QLabel *m_layUnits;
+    QLabel *m_layLabel = nullptr;
     QComboBox *m_source;
+    QCheckBox *m_coax; // #34: shown for a cable of one wire
     QLineEdit *m_partNumber;
+    QCompleter *m_coaxParts;
+    QLineEdit *m_impedance;
     QLineEdit *m_jacket;
     QLabel *m_jacketUnits;
     QLabel *m_wires;

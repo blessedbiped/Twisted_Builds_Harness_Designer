@@ -319,6 +319,8 @@ public:
     // A cable's shield: drawn dotted.
     void setShield(bool shield);
     bool isShield() const { return m_shield; }
+    // The wire as drawn, end A to end B (scene coordinates).
+    const QPainterPath &path() const { return m_path; }
     // Draws (and hit-tests) only `length` of the wire straight out of each end; 0 = all of
     // it. A cable draws the rest of its conductors as a bundle.
     void setLeadsOnly(qreal length);
@@ -426,6 +428,14 @@ public:
     // Scene rects of the bundle's labels (none without a bundle).
     std::vector<QRectF> labelRects() const;
     const std::optional<Bundle> &bundle() const { return m_bundle; }
+    // #34, a cable of one conductor (coax, shielded wire): the shield as a tube around the
+    // conductor's own drawn route, and links from the shield's ends to it. The shield's wire then
+    // draws only a lead of kShieldLead out of each end. `shield` may be null or not shown.
+    void followOne(const WireItem *conductor, const WireItem *shield);
+    static constexpr qreal kShieldLead = 10;
+    static constexpr qreal kTubeRadius = 6;
+    const QPainterPath &tube() const { return m_tube; }
+    const std::vector<QPainterPath> &shieldLinks() const { return m_shieldLinks; }
     const std::vector<QPointF> &tags() const { return m_tags; }
     // Highlight mode: while `active`, conductors whose wire is not in `wireIds` are drawn
     // dimmed, so a highlighted circuit stands out from the other wires twisted with it.
@@ -446,6 +456,10 @@ private:
     Cable m_cable;
     std::optional<Bundle> m_bundle;
     std::vector<QPointF> m_tags; // scene points on conductors' leads
+    QPainterPath m_tube;         // its centerline
+    QPointF m_tubeLabel;
+    std::vector<QPainterPath> m_shieldLinks;
+    QString m_shieldColor;
     QPainterPath m_shape;
     QRectF m_bounds;
     bool m_highlightActive = false;

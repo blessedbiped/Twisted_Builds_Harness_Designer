@@ -608,6 +608,8 @@ void ConnectorItem::paint(QPainter *painter, const QStyleOptionGraphicsItem *opt
                                pin.label, printing);
                 const QString circuit = pin.isCavityPlug && pin.circuitText.isEmpty()
                                             ? QApplication::translate("tbh::app::ConnectorItem", "(plug)")
+                                        : pin.contact == PinContact::Shell && pin.circuitText.isEmpty()
+                                            ? QApplication::translate("tbh::app::ConnectorItem", "(shell)")
                                             : pin.circuitText;
                 const bool warned = m_partWarnings.contains(pin.id);
                 const qreal circuitWidth = kWidth - kLabelColumn - 12 - (warned ? 22 : 0);
@@ -1330,6 +1332,8 @@ QString CableItem::text() const
     if (!m_cable.label.isEmpty())
         return m_cable.label;
     // No label: say what it is.
+    if (m_cable.coax)
+        return QCoreApplication::translate("tbh::app::CableItem", "COAX");
     if (m_cable.twisted && m_cable.shielded())
         return QCoreApplication::translate("tbh::app::CableItem", "TW/SH");
     if (m_cable.twisted)
@@ -1349,6 +1353,8 @@ void CableItem::follow(const std::vector<const WireItem *> &conductors, const st
     }
     m_bundle.reset();
     m_tags.clear();
+    m_tube = QPainterPath();
+    m_shieldLinks.clear();
     // A bundle when every conductor leaves its two ends facing the same two ways: end A is
     // the end nearest the first conductor's end A. The ends need not be on one item: a CAN
     // pair spliced into a bus has each wire on its own splice, wherever those were placed.
@@ -1783,6 +1789,73 @@ std::vector<QRectF> CableItem::labelRects() const
     return rects;
 }
 
+void CableItem::followOne(const WireItem *conductor, const WireItem *shield)
+{
+    prepareGeometryChange();
+    m_bundle.reset();
+    m_tags.clear();
+    m_tube = QPainterPath();
+    m_shieldLinks.clear();
+    const auto drawn = [](const WireItem *w) { return w && w->isVisible() && !w->isOffSheet(); };
+    if (!drawn(conductor)) {
+        if (conductor && conductor->isVisible()) { // to another sheet: named on its lead
+            const Anchor &a = conductor->anchorA();
+            m_tags.push_back(a.point + QPointF((a.direction == 0 ? 1 : a.direction) * kTagOffset, 0));
+        }
+        updateShape();
+        return;
+    }
+    // The tube: the route less a bit at each end, where the center comes out.
+    constexpr qreal kStep = 3;
+    const QPainterPath &route = conductor->path();
+    const qreal length = route.length();
+    const qreal inset = std::min(30.0, length / 4);
+    const int steps = std::max(1, int((length - 2 * inset) / kStep));
+    qreal longest = -1;
+    std::optional<QPointF> levelFrom;
+    QPointF previous;
+    for (int i = 0; i <= steps; ++i) {
+        const QPointF p = route.pointAtPercent(route.percentAtLength(inset + (length - 2 * inset) * i / steps));
+        if (i == 0) {
+            m_tube.moveTo(p);
+            m_tubeLabel = p;
+        } else {
+            m_tube.lineTo(p);
+            // Label over the middle of the longest level stretch.
+            if (std::abs(p.y() - previous.y()) > 0.01)
+                levelFrom.reset();
+            else if (!levelFrom)
+                levelFrom = previous;
+            if (levelFrom && std::abs(p.x() - levelFrom->x()) > longest) {
+                longest = std::abs(p.x() - levelFrom->x());
+                m_tubeLabel = (p + *levelFrom) / 2;
+            }
+        }
+        previous = p;
+    }
+    if (drawn(shield)) {
+        m_shieldColor = shield->wire().baseColor;
+        // Which shield end goes with which end of the tube: the shorter way round.
+        const QPointF start = m_tube.elementAt(0), end = m_tube.elementAt(m_tube.elementCount() - 1);
+        const QPointF a = shield->anchorA().point, b = shield->anchorB().point;
+        const auto far = [](const QPointF &p, const QPointF &q) { return QLineF(p, q).length(); };
+        const bool straight = far(a, start) + far(b, end) <= far(a, end) + far(b, start);
+        for (const bool atEnd : {false, true}) {
+            const Anchor &anchor = atEnd == straight ? shield->anchorB() : shield->anchorA();
+            const QPointF from = anchor.point + QPointF(anchor.direction * kShieldLead, 0);
+            // Onto the tube's side a little in from its end.
+            const QPointF at = m_tube.pointAtPercent(
+                m_tube.percentAtLength(atEnd ? std::max(0.0, m_tube.length() - 8) : std::min(8.0, m_tube.length())));
+            const qreal side = from.y() < at.y() ? -kTubeRadius : kTubeRadius;
+            QPainterPath link(from);
+            link.lineTo(at.x(), from.y());
+            link.lineTo(at.x(), at.y() + side);
+            m_shieldLinks.push_back(link);
+        }
+    }
+    updateShape();
+}
+
 QRectF CableItem::tagRect(const QPointF &at) const
 {
     const qreal width = QFontMetricsF(cableFont()).horizontalAdvance(text()) + 8;
@@ -1801,6 +1874,19 @@ void CableItem::updateShape()
     }
     for (const QPointF &tag : m_tags)
         m_shape.addRect(tagRect(tag));
+    if (!m_tube.isEmpty()) {
+        // The tube's wall and the links; inside it the wire is under the mouse.
+        QPainterPathStroker outer, inner, link;
+        outer.setWidth(2 * (kTubeRadius + 3));
+        outer.setCapStyle(Qt::FlatCap);
+        inner.setWidth(2 * (kTubeRadius - 3));
+        inner.setCapStyle(Qt::FlatCap);
+        link.setWidth(8);
+        m_shape = outer.createStroke(m_tube).simplified().subtracted(inner.createStroke(m_tube).simplified());
+        for (const QPainterPath &path : m_shieldLinks)
+            m_shape.addPath(link.createStroke(path));
+        m_shape.addRect(tagRect(m_tubeLabel));
+    }
     m_shape.setFillRule(Qt::WindingFill);
     m_bounds = m_shape.boundingRect().adjusted(-4, -4, 4, 4);
     if (m_bundle) {
@@ -1889,6 +1975,32 @@ void CableItem::paint(QPainter *painter, const QStyleOptionGraphicsItem *, QWidg
         painter->setPen(ink);
         for (const QRectF &r : labelRects())
             painter->drawText(r, Qt::AlignHCenter | Qt::AlignBottom, text());
+    }
+    if (!m_tube.isEmpty()) {
+        QPainterPathStroker stroker;
+        stroker.setWidth(2 * kTubeRadius);
+        stroker.setCapStyle(Qt::FlatCap);
+        stroker.setJoinStyle(Qt::RoundJoin);
+        const QPainterPath wall = stroker.createStroke(m_tube).simplified();
+        painter->setBrush(Qt::NoBrush);
+        if (isSelected()) {
+            painter->setPen(QPen(ink, 4));
+            painter->drawPath(wall);
+        }
+        // A coax's jacket is drawn whole, a shield put over a wire dashed.
+        painter->setPen(QPen(ink, 1.4, m_cable.coax ? Qt::SolidLine : Qt::DashLine));
+        painter->drawPath(wall);
+        QColor color = wireColor(m_shieldColor);
+        if (!color.isValid())
+            color = mix(pal.color(QPalette::Text), pal.color(QPalette::Base), 0.4);
+        painter->setPen(QPen(isSelected() ? ink : color, WireItem::kPenWidth, Qt::CustomDashLine, Qt::FlatCap, Qt::MiterJoin));
+        QPen dotted = painter->pen();
+        dotted.setDashPattern({1, 1});
+        painter->setPen(dotted);
+        for (const QPainterPath &link : m_shieldLinks)
+            painter->drawPath(link);
+        painter->setPen(ink);
+        painter->drawText(tagRect(m_tubeLabel), Qt::AlignCenter, text());
     }
     for (const QPointF &tag : m_tags) {
         const QRectF r = tagRect(tag);

@@ -39,6 +39,7 @@ struct CutLine
     bool overridden = false;
     QStringList cables; // labels of the cables it is in
     bool shield = false; // it is a cable's shield
+    bool coax = false;   // #34: the center of a coax; wireTypeName is the coax (calc::coaxName())
     // Notes of the pins it ends on (pin table Notes), each as "<end>: <note>", end A first
     // (Phase 11, #12): printed and exported in the cut list's Note column.
     QStringList pinNotes;
@@ -82,7 +83,7 @@ QString cutLineNote(const CutLine &line, const QString &notRouted, const QString
 // like wires.
 struct CableLine
 {
-    enum class Kind { Cable, ShieldBraid };
+    enum class Kind { Cable, Coax, ShieldBraid };
     Kind kind = Kind::Cable;
     QString partNumber; // empty = "(no part number)"
     QStringList references; // cable labels

@@ -49,6 +49,8 @@ struct EnumName
 
 constexpr EnumName<AccessoryKind> kAccessoryKinds[] = {{AccessoryKind::Label, "label"},
                                                        {AccessoryKind::Tie, "tie"}};
+constexpr EnumName<PinContact> kPinContacts[] = {{PinContact::Separate, "separate"}, {PinContact::Included, "included"},
+                                                 {PinContact::Shell, "shell"}};
 constexpr EnumName<PictureSide> kPictureSides[] = {{PictureSide::Bottom, "bottom"}, {PictureSide::Left, "left"},
                                                    {PictureSide::Top, "top"}, {PictureSide::Right, "right"}};
 constexpr EnumName<BootKind> kBootKinds[] = {{BootKind::Straight, "straight"}, {BootKind::Angle45, "45"},
@@ -302,6 +304,7 @@ Pin readPin(ObjectReader r)
     pin.sealPartNumber = r.string("sealPartNumber");
     pin.isCavityPlug = r.boolean("isCavityPlug", false);
     pin.plugPartNumber = r.string("plugPartNumber");
+    pin.contact = r.enumValue("contact", kPinContacts, PinContact::Separate);
     pin.notes = r.string("notes");
     pin.extra = r.extra();
     return pin;
@@ -489,6 +492,8 @@ Cable readCable(ObjectReader r)
     c.partNumber = r.string("partNumber");
     c.jacketOdMm = r.optionalNumber("jacketOdMm");
     c.shieldPartNumber = r.string("shieldPartNumber");
+    c.coax = r.boolean("coax", false);
+    c.impedanceOhm = r.optionalNumber("impedanceOhm");
     c.notes = r.string("notes");
     c.extra = r.extra();
     return c;
@@ -825,8 +830,10 @@ void checkIntegrity(const Harness &h)
     QSet<QString> shields; // a shield wire belongs to one cable only, and is no conductor
     QSet<QString> conductors;
     for (const Cable &c : h.cables) {
-        if (c.wireIds.size() < 2)
+        if (c.wireIds.empty() || (c.wireIds.size() < 2 && !c.coax && !c.shielded()))
             fail(Tr::tr("Cable \"%1\" has fewer than two wires.").arg(c.id));
+        if (c.coax && (c.wireIds.size() != 1 || c.source != CableSource::Bought || c.twisted))
+            fail(Tr::tr("Coax \"%1\" must be a bought cable with one wire, not twisted.").arg(c.id));
         QSet<QString> seen;
         for (const QString &id : c.wireIds) {
             if (!wires.contains(id))
@@ -843,8 +850,9 @@ void checkIntegrity(const Harness &h)
                 fail(Tr::tr("Wire \"%1\" is the shield of more than one cable.").arg(c.shieldWireId));
             shields.insert(c.shieldWireId);
         }
-        if ((c.layLengthMm && *c.layLengthMm <= 0) || (c.jacketOdMm && *c.jacketOdMm <= 0))
-            fail(Tr::tr("Cable \"%1\" has a length or diameter that is not positive.").arg(c.id));
+        if ((c.layLengthMm && *c.layLengthMm <= 0) || (c.jacketOdMm && *c.jacketOdMm <= 0)
+            || (c.impedanceOhm && *c.impedanceOhm <= 0))
+            fail(Tr::tr("Cable \"%1\" has a length, diameter or impedance that is not positive.").arg(c.id));
     }
     for (const QString &id : std::as_const(shields)) {
         if (conductors.contains(id))
@@ -870,6 +878,10 @@ QJsonObject writePin(const Pin &p)
     o[u"sealPartNumber"] = p.sealPartNumber;
     o[u"isCavityPlug"] = p.isCavityPlug;
     o[u"plugPartNumber"] = p.plugPartNumber;
+    if (p.contact == PinContact::Separate)
+        o.remove(u"contact");
+    else
+        o[u"contact"] = enumToString(kPinContacts, p.contact);
     o[u"notes"] = p.notes;
     return o;
 }
@@ -1017,6 +1029,12 @@ QJsonObject writeCable(const Cable &c)
     o[u"source"] = enumToString(kCableSources, c.source);
     o[u"partNumber"] = c.partNumber;
     o[u"shieldPartNumber"] = c.shieldPartNumber;
+    o.remove(u"coax");
+    if (c.coax)
+        o[u"coax"] = true;
+    o.remove(u"impedanceOhm");
+    if (c.impedanceOhm)
+        o[u"impedanceOhm"] = *c.impedanceOhm;
     o[u"notes"] = c.notes;
     return o;
 }
@@ -1350,6 +1368,8 @@ Library readLibrary(ObjectReader r)
         p.terminals = strings(pr, "terminals");
         p.seals = strings(pr, "seals");
         p.plugs = strings(pr, "plugs");
+        p.impedanceOhm = pr.optionalNumber("impedanceOhm");
+        p.coaxCables = strings(pr, "coaxCables");
         const QJsonArray accessories = pr.array("accessories");
         for (qsizetype a = 0; a < accessories.size(); ++a) {
             const QString accessoryContext = indexed(context + QStringLiteral(".accessories"), a);
@@ -1449,6 +1469,23 @@ Library readLibrary(ObjectReader r)
             fail(Tr::tr("Duplicate ident marker part number \"%1\" for digit %2.").arg(p.partNumber).arg(p.digit));
         library.identParts.push_back(p);
     }
+    const QJsonArray coaxParts = r.array("coaxParts");
+    for (qsizetype i = 0; i < coaxParts.size(); ++i) {
+        const QString context = indexed(QStringLiteral("library.coaxParts"), i);
+        ObjectReader cr(requireObject(coaxParts[i], context), context);
+        CoaxPart p;
+        p.partNumber = cr.id("partNumber").trimmed();
+        p.manufacturer = cr.string("manufacturer");
+        p.description = cr.string("description");
+        p.impedanceOhm = cr.optionalNumber("impedanceOhm");
+        p.outerDiameterMm = cr.optionalNumber("outerDiameterMm");
+        p.centerGauge = optionalGauge(cr, "centerGauge");
+        p.approximate = cr.boolean("approximate", false);
+        p.extra = cr.extra();
+        if (library.coaxPart(p.partNumber))
+            fail(Tr::tr("Duplicate coax part number \"%1\".").arg(p.partNumber));
+        library.coaxParts.push_back(p);
+    }
     const QJsonArray sleevings = r.array("sleevings");
     for (qsizetype i = 0; i < sleevings.size(); ++i) {
         const QString context = indexed(QStringLiteral("library.sleevings"), i);
@@ -1546,6 +1583,12 @@ QJsonObject writeLibrary(const Library &library)
         o[u"terminals"] = QJsonArray::fromStringList(p.terminals);
         o[u"seals"] = QJsonArray::fromStringList(p.seals);
         o[u"plugs"] = QJsonArray::fromStringList(p.plugs);
+        o.remove(u"impedanceOhm");
+        if (p.impedanceOhm)
+            o[u"impedanceOhm"] = *p.impedanceOhm;
+        o.remove(u"coaxCables");
+        if (!p.coaxCables.isEmpty())
+            o[u"coaxCables"] = QJsonArray::fromStringList(p.coaxCables);
         o.remove(u"accessories");
         if (!p.accessories.empty()) {
             QJsonArray accessories;
@@ -1660,6 +1703,24 @@ QJsonObject writeLibrary(const Library &library)
             identParts.append(o);
         }
         result[u"identParts"] = identParts;
+    }
+    if (!library.coaxParts.empty()) {
+        QJsonArray coaxParts;
+        for (const CoaxPart &p : library.coaxParts) {
+            QJsonObject o = p.extra;
+            o[u"partNumber"] = p.partNumber;
+            o[u"manufacturer"] = p.manufacturer;
+            o[u"description"] = p.description;
+            if (p.impedanceOhm)
+                o[u"impedanceOhm"] = *p.impedanceOhm;
+            if (p.outerDiameterMm)
+                o[u"outerDiameterMm"] = *p.outerDiameterMm;
+            if (p.centerGauge)
+                o[u"centerGauge"] = writeGauge(*p.centerGauge);
+            o[u"approximate"] = p.approximate;
+            coaxParts.append(o);
+        }
+        result[u"coaxParts"] = coaxParts;
     }
     if (!library.prices.empty()) {
         QJsonArray prices;

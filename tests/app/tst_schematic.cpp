@@ -2036,6 +2036,130 @@ private slots:
         QVERIFY(!f.scene()->cableItem(cable.id));
     }
 
+    // #34: a coax between two RF connectors, and a shield put over one wire.
+    void coaxAndShieldedWire()
+    {
+        Fixture f;
+        Harness h = placedSample();
+        // An antenna plug and jack: center and shell.
+        h.connectors.push_back(testing::connector(u"ant"_s, 2));
+        h.connectors.push_back(testing::connector(u"radio"_s, 2));
+        for (size_t i = h.connectors.size() - 2; i < h.connectors.size(); ++i) {
+            h.connectors[i].pins[0].contact = PinContact::Included;
+            h.connectors[i].pins[1].contact = PinContact::Shell;
+        }
+        h.schematic.placements[u"ant"_s] = SchematicPlacement{QPointF(0, 440), false, 0, {}, {}};
+        h.schematic.placements[u"radio"_s] = SchematicPlacement{QPointF(600, 500), false, 0, {}, {}};
+        Wire center = testing::wire(u"rf"_s, PinRef{u"ant"_s, u"ant1"_s}, PinRef{u"radio"_s, u"radio1"_s});
+        center.baseColor = u"WHT"_s;
+        h.wires.push_back(center);
+        f.reset(h);
+        const Harness before = f.model()->harness();
+        QUndoStack *stack = f.document.undoStack();
+        auto loadable = [&] {
+            QString error;
+            QVERIFY2(io::deserializeHarness(io::serializeHarness(f.model()->harness()), &error), qPrintable(error));
+        };
+
+        QVERIFY(!f.view.makeShieldedWire(u"nope"_s, true));
+        QVERIFY(f.view.makeShieldedWire(u"rf"_s, true));
+        QCOMPARE(stack->count(), 1); // one undo step
+        const Cable coax = f.model()->harness().cables.at(0);
+        QCOMPARE(coax.label, u"CX1"_s);
+        QVERIFY(coax.coax && !coax.twisted);
+        QCOMPARE(coax.source, CableSource::Bought);
+        // The shield lands on both shells: no bare ends.
+        const Wire shield = *f.model()->find<Wire>(coax.shieldWireId);
+        QCOMPARE(shield.name, u"CX1 shield"_s);
+        QVERIFY(shield.endA == WireEnd(PinRef{u"ant"_s, u"ant2"_s}));
+        QVERIFY(shield.endB == WireEnd(PinRef{u"radio"_s, u"radio2"_s}));
+        QCOMPARE(f.model()->harness().freeEnds.size(), before.freeEnds.size());
+        loadable();
+        QVERIFY(!f.view.makeShieldedWire(u"rf"_s, false));    // already in one
+        QVERIFY(!f.view.makeShieldedWire(shield.id, true));   // the shield itself
+        QVERIFY(!canCutWire(f.model()->harness(), u"rf"_s));
+        QVERIFY(!canCutWire(f.model()->harness(), shield.id));
+        QVERIFY(canCutWire(f.model()->harness(), u"w1"_s));
+
+        // Drawn as a tube on the center's own route, with a link to each shield end; the center
+        // stays drawn whole and the shield only as leads.
+        const CableItem *item = f.scene()->cableItem(coax.id);
+        const WireItem *rf = f.scene()->wireItem(u"rf"_s);
+        const WireItem *sh = f.scene()->wireItem(shield.id);
+        QVERIFY(!item->bundle() && !item->tube().isEmpty());
+        QCOMPARE(item->shieldLinks().size(), size_t(2));
+        QCOMPARE(rf->leadsOnly(), 0.0);
+        QCOMPARE(sh->leadsOnly(), CableItem::kShieldLead);
+        // The first link starts at the end of the antenna's shield lead.
+        QCOMPARE(item->shieldLinks()[0].pointAtPercent(0),
+                 sh->anchorA().point + QPointF(sh->anchorA().direction * CableItem::kShieldLead, 0));
+        // Inside the tube the center wire is under the mouse, on its wall the cable.
+        const QPointF inside = rf->path().pointAtPercent(0.5);
+        QVERIFY(rf->contains(inside));
+        QVERIFY(!item->contains(inside));
+
+        // A connector moved: the tube follows.
+        const QPointF end = item->tube().currentPosition();
+        SchematicPlacement moved = *f.model()->placement(u"radio"_s);
+        moved.position += QPointF(100, 60);
+        stack->push(new SetPlacementsCommand(f.model(), {{u"radio"_s, moved}}, {}));
+        QCOMPARE(item->tube().currentPosition(), end + QPointF(100, 60));
+        stack->undo();
+
+        // A shield over a wire between ordinary pins gets a bare end at each end.
+        QVERIFY(f.view.makeShieldedWire(u"w5"_s, false));
+        const Cable shielded = f.model()->harness().cables.at(1);
+        QCOMPARE(shielded.label, u"SH1"_s);
+        QVERIFY(!shielded.coax);
+        QCOMPARE(shielded.source, CableSource::Built);
+        QCOMPARE(f.model()->harness().freeEnds.size(), before.freeEnds.size() + 2);
+        loadable();
+        if (const QString out = qEnvironmentVariable("TBH_SCREENSHOT_DIR"); !out.isEmpty()) {
+            f.selection.setSelection({});
+            f.view.fitInView(f.scene()->itemsBoundingRect().adjusted(-20, -20, 20, 20), Qt::KeepAspectRatio);
+            QTest::qWait(30);
+            f.view.grab().save(out + u"/coax.png"_s);
+        }
+
+        // Deleting the wire takes its shield and the shield's bare ends along.
+        Selection w5;
+        w5.wires = {u"w5"_s};
+        f.selection.setSelection(w5);
+        f.view.deleteSelection();
+        QVERIFY(!f.model()->find<Wire>(shielded.shieldWireId));
+        QVERIFY(!f.model()->find<Cable>(shielded.id));
+        QCOMPARE(f.model()->harness().freeEnds.size(), before.freeEnds.size());
+        loadable();
+        // Ungrouped, center and shield are two wires, drawn whole.
+        Selection cable;
+        cable.cables = {coax.id};
+        f.selection.setSelection(cable);
+        f.view.deleteSelection();
+        QCOMPARE(sh->leadsOnly(), 0.0);
+        QVERIFY(!sh->isShield());
+        loadable();
+        while (stack->canUndo())
+            stack->undo();
+        QVERIFY(f.model()->harness() == before);
+    }
+
+    void rfConnectorAndPinContacts()
+    {
+        Fixture f;
+        f.reset(Harness{});
+        f.view.addRfConnector();
+        const Connector c = f.model()->harness().connectors.at(0);
+        QCOMPARE(c.pins.size(), size_t(2));
+        QCOMPARE(c.pins[0].contact, PinContact::Included);
+        QCOMPARE(c.pins[1].contact, PinContact::Shell);
+        f.view.setPinContact(PinRef{c.id, c.pins[0].id}, PinContact::Separate);
+        QCOMPARE(f.model()->harness().connectors[0].pins[0].contact, PinContact::Separate);
+        f.document.undoStack()->undo();
+        QCOMPARE(f.model()->harness().connectors[0].pins[0].contact, PinContact::Included);
+        f.document.undoStack()->undo();
+        QVERIFY(f.model()->harness().connectors.empty());
+    }
+
     // #38: ends that are almost level kinked the strands where the bundle stepped over.
     void nearlyLevelCableHasNoKink()
     {

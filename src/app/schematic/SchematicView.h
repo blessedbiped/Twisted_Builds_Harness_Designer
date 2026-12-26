@@ -44,6 +44,8 @@ public:
 
     void addConnector();
     void addSplice();
+    // #34: a connector with a center contact and a shell, e.g. an SMA or BNC.
+    void addRfConnector();
     // Adds a free end (flying lead, eyelet...) at the view center, ready to be wired.
     // `symbol` and `label` preset it, e.g. an eyelet drawn as a ground ("GND").
     void addFreeEnd(FreeEndKind kind, SchematicSymbol symbol = SchematicSymbol::None, const QString &label = {});
@@ -133,6 +135,10 @@ public:
     // Groups the selected wires into a new twisted cable and selects it. False if fewer than
     // two wires (that are not shields) are selected.
     bool makeCableFromSelection();
+    // #34: one wire with its shield; `coax` a bought coax cable, else a shielded wire.
+    bool makeShieldedWire(const QString &wireId, bool coax);
+    // How a pin takes its wire (Pin::contact); one undo step.
+    void setPinContact(const PinRef &pin, PinContact contact);
     // Gives a cable a shield wire with a loose (bare) end beside each end of its first
     // conductor, ready to be dragged onto a splice, eyelet or pin, and selects the wire.
     bool addShieldWire(const QString &cableId);
@@ -154,6 +160,8 @@ protected:
     void clearSharedSelection() override;
 
 private:
+    void addConnectorWithPins(std::vector<Pin> pins);
+    std::pair<QPointF, QPointF> shieldEndsBeside(const QString &wireId) const;
     // Puts both cut ends at one new point in the loom (or in place of a bend or fork), on
     // the undo stack's open macro.
     void placeCutInLoom(const QString &cutA, const QString &cutB, const calc::RoutePoint &at);

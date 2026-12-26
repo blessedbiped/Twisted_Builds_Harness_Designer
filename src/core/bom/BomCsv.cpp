@@ -152,7 +152,9 @@ QString bomSectionTitle(CsvSection section)
 
 QString cableKindName(CableLine::Kind kind)
 {
-    return kind == CableLine::Kind::Cable ? Tr::tr("Cable") : Tr::tr("Shield braid");
+    return kind == CableLine::Kind::Cable  ? Tr::tr("Cable")
+           : kind == CableLine::Kind::Coax ? Tr::tr("Coax")
+                                           : Tr::tr("Shield braid");
 }
 
 QString cutLineCableText(const CutLine &line)

@@ -133,6 +133,8 @@ ConnectorPartsPage::ConnectorPartsPage(QWidget *parent)
     , m_terminals(new QLineEdit(m_form))
     , m_seals(new QLineEdit(m_form))
     , m_plugs(new QLineEdit(m_form))
+    , m_impedance(new QLineEdit(m_form))
+    , m_coaxCables(new QLineEdit(m_form))
     , m_viewImage(new PictureField(tr("Picture of the housing"),
                                    tr("A PNG, JPEG or SVG picture of the housing, e.g. its mating face with the cavity "
                                       "numbers. It prints on the Connector Views sheet of the build package and is kept "
@@ -171,6 +173,13 @@ ConnectorPartsPage::ConnectorPartsPage(QWidget *parent)
                                  "cavities take the same contacts."));
     for (QLineEdit *edit : {m_terminals, m_seals, m_plugs})
         edit->setToolTip(tr("Part numbers made for this housing, separated by commas."));
+    m_impedance->setAccessibleName(tr("Impedance in ohms"));
+    m_impedance->setPlaceholderText(tr("RF connectors, in Ω, e.g. 50"));
+    m_impedance->setToolTip(tr("For RF connectors. A coax of another impedance on it is listed under Problems."));
+    m_coaxCables->setAccessibleName(tr("Coax cables it is made for"));
+    m_coaxCables->setPlaceholderText(tr("RF connectors, e.g. RG-58C/U, RG-174/U"));
+    m_coaxCables->setToolTip(tr("Part numbers of the coax this connector is made for, separated by commas. Another coax "
+                                "on it is listed under Problems. Leave empty to check none."));
     m_accessories->setAccessibleName(tr("Housing accessories"));
     m_accessories->setPlaceholderText(tr("e.g. Wedgelock: W2S; TPA: 1234-567 x2"));
     m_accessories->setToolTip(tr("Parts every connector of this housing needs besides its cavity parts, such as "
@@ -208,6 +217,8 @@ ConnectorPartsPage::ConnectorPartsPage(QWidget *parent)
     form->addRow(tr("Seals:"), m_seals);
     form->addRow(tr("Cavity plugs:"), m_plugs);
     form->addRow(tr("Accessories:"), m_accessories);
+    form->addRow(tr("Impedance:"), m_impedance);
+    form->addRow(tr("Coax cables:"), m_coaxCables);
     form->addRow(tr("Picture:"), m_viewImage);
     auto *layoutPicture = new QWidget(m_form);
     auto *layoutPictureBox = new QVBoxLayout(layoutPicture);
@@ -361,6 +372,8 @@ void ConnectorPartsPage::show(int index)
     m_terminals->setText(joinList(part.terminals));
     m_seals->setText(joinList(part.seals));
     m_plugs->setText(joinList(part.plugs));
+    m_impedance->setText(number(part.impedanceOhm));
+    m_coaxCables->setText(joinList(part.coaxCables));
     m_accessories->setText(housingAccessoriesText(part.accessories));
     m_viewImage->setPicture(part.viewImage);
     m_layoutImage->setPicture(part.layoutImage);
@@ -394,6 +407,14 @@ bool ConnectorPartsPage::storeCurrent(QString *error)
         *error = tr("%1: accessories: %2").arg(partNumber, patternError);
         return false;
     }
+    bool impedanceOk = false;
+    const std::optional<double> impedance = parseOptionalNumber(m_impedance->text(), &impedanceOk);
+    if (!impedanceOk) {
+        *error = tr("Connector %1: the impedance must be a positive number of ohms.").arg(partNumber);
+        return false;
+    }
+    part.impedanceOhm = impedance;
+    part.coaxCables = splitList(m_coaxCables->text());
     part.partNumber = partNumber;
     part.manufacturer = m_manufacturer->text().trimmed();
     part.family = m_family->text().trimmed();
@@ -1115,6 +1136,148 @@ bool IdentPartsPage::store(std::vector<IdentPart> *parts, QString *error)
         result.emplace_back(loaded, std::move(p));
     }
     // In the library's order, whatever the rows are sorted by; added parts after, as listed.
+    std::stable_sort(result.begin(), result.end(), [](const auto &a, const auto &b) {
+        return (a.first < 0 ? INT_MAX : a.first) < (b.first < 0 ? INT_MAX : b.first);
+    });
+    parts->clear();
+    for (auto &[loaded, p] : result)
+        parts->push_back(std::move(p));
+    return true;
+}
+
+// ---- CoaxPartsPage ----------------------------------------------------------------
+
+CoaxPartsPage::CoaxPartsPage(QWidget *parent)
+    : QWidget(parent)
+    , m_filter(new QLineEdit(this))
+    , m_table(new QTableWidget(0, ColumnCount, this))
+{
+    auto *notice = new QLabel(tr("Coax cables, picked for a coax on the schematic by part number. Sizes of the RG types "
+                                 "listed here are nominal: check the datasheet of the cable you buy."),
+                              this);
+    notice->setWordWrap(true);
+    m_filter->setPlaceholderText(tr("Filter by part number, maker, description..."));
+    m_filter->setClearButtonEnabled(true);
+    m_filter->setAccessibleName(tr("Filter coax cables"));
+    m_table->setObjectName(u"coaxParts"_s);
+    m_table->setAccessibleName(tr("Coax cables"));
+    m_table->setHorizontalHeaderLabels({tr("Part number"), tr("Manufacturer"), tr("Description"), tr("Impedance (Ω)"),
+                                        tr("Outer Ø (mm)"), tr("Center"), QString()});
+    m_table->horizontalHeaderItem(CenterGauge)->setToolTip(tr("Center conductor, e.g. \"20 AWG\" or \"0.5 mm²\"."));
+    m_table->horizontalHeader()->setSectionResizeMode(Description, QHeaderView::Stretch);
+    m_table->verticalHeader()->hide();
+    m_table->setSelectionBehavior(QAbstractItemView::SelectRows);
+    TableColumns *columns = TableColumns::install(
+        m_table, u"library/coaxParts"_s,
+        {u"partNumber"_s, u"manufacturer"_s, u"description"_s, u"impedance"_s, u"outerDiameter"_s, u"center"_s, u"approximate"_s});
+    columns->setMenuName(Approximate, tr("Approximate"));
+    sortOnHeaderClick(m_table);
+    auto *add = new QPushButton(tr("Add"), this);
+    auto *remove = new QPushButton(tr("Remove"), this);
+    auto *buttons = new QHBoxLayout;
+    buttons->addWidget(add);
+    buttons->addWidget(remove);
+    buttons->addStretch();
+    auto *layout = new QVBoxLayout(this);
+    layout->addWidget(notice);
+    layout->addWidget(m_filter);
+    layout->addWidget(m_table, 1);
+    layout->addLayout(buttons);
+    connect(m_filter, &QLineEdit::textChanged, this, &CoaxPartsPage::applyFilter);
+    connect(add, &QPushButton::clicked, this, [this] {
+        m_filter->clear();
+        CoaxPart part;
+        part.partNumber = tr("NEW-COAX");
+        addRow(part, -1);
+        m_table->setCurrentCell(m_table->rowCount() - 1, PartNumber);
+        m_table->scrollToBottom();
+        m_table->editItem(m_table->item(m_table->rowCount() - 1, PartNumber));
+    });
+    connect(remove, &QPushButton::clicked, this, [this] {
+        QList<int> rows;
+        for (const QModelIndex &index : m_table->selectionModel()->selectedRows())
+            rows << index.row();
+        std::sort(rows.begin(), rows.end(), std::greater<>());
+        for (int row : rows)
+            m_table->removeRow(row);
+    });
+}
+
+void CoaxPartsPage::load(const std::vector<CoaxPart> &parts)
+{
+    m_loaded = parts;
+    m_table->setRowCount(0);
+    for (size_t i = 0; i < m_loaded.size(); ++i)
+        addRow(m_loaded[i], int(i));
+    applyFilter();
+    m_table->resizeColumnsToContents();
+    m_table->resizeRowsToContents();
+    TableColumns::find(m_table)->applyWidths();
+}
+
+void CoaxPartsPage::addRow(const CoaxPart &p, int loaded)
+{
+    const int row = m_table->rowCount();
+    m_table->insertRow(row);
+    auto *partNumber = new QTableWidgetItem(p.partNumber);
+    partNumber->setData(Qt::UserRole, loaded);
+    m_table->setItem(row, PartNumber, partNumber);
+    m_table->setItem(row, Manufacturer, new QTableWidgetItem(p.manufacturer));
+    m_table->setItem(row, Description, new QTableWidgetItem(p.description));
+    m_table->setItem(row, Impedance, new QTableWidgetItem(number(p.impedanceOhm)));
+    m_table->setItem(row, OuterDiameter, new QTableWidgetItem(number(p.outerDiameterMm)));
+    m_table->setItem(row, CenterGauge, new QTableWidgetItem(p.centerGauge ? gaugeText(*p.centerGauge) : QString()));
+    auto *approx = new QTableWidgetItem(p.approximate ? tr("approx.") : QString());
+    approx->setFlags(Qt::ItemIsEnabled);
+    m_table->setItem(row, Approximate, approx);
+}
+
+void CoaxPartsPage::applyFilter()
+{
+    for (int row = 0; row < m_table->rowCount(); ++row)
+        m_table->setRowHidden(row, !matchesFilter(m_filter->text(), {m_table->item(row, PartNumber)->text(),
+                                                                     m_table->item(row, Manufacturer)->text(),
+                                                                     m_table->item(row, Description)->text()}));
+}
+
+bool CoaxPartsPage::store(std::vector<CoaxPart> *parts, QString *error)
+{
+    std::vector<std::pair<int, CoaxPart>> result; // (loaded index, part)
+    QSet<QString> seen;
+    for (int row = 0; row < m_table->rowCount(); ++row) {
+        auto text = [&](int column) { return m_table->item(row, column)->text().trimmed(); };
+        const int loaded = m_table->item(row, PartNumber)->data(Qt::UserRole).toInt();
+        CoaxPart p;
+        if (loaded >= 0 && loaded < int(m_loaded.size())) {
+            p.extra = m_loaded[size_t(loaded)].extra;
+            p.approximate = m_loaded[size_t(loaded)].approximate;
+        }
+        p.partNumber = text(PartNumber);
+        p.manufacturer = text(Manufacturer);
+        p.description = text(Description);
+        if (p.partNumber.isEmpty()) {
+            *error = tr("A coax cable needs a part number.");
+            return false;
+        }
+        bool okImpedance = false, okDiameter = false;
+        p.impedanceOhm = parseOptionalNumber(text(Impedance), &okImpedance);
+        p.outerDiameterMm = parseOptionalNumber(text(OuterDiameter), &okDiameter);
+        if (!okImpedance || !okDiameter) {
+            *error = tr("Coax %1: the impedance and diameter must be positive numbers.").arg(p.partNumber);
+            return false;
+        }
+        if (!text(CenterGauge).isEmpty() && !(p.centerGauge = parseGauge(text(CenterGauge)))) {
+            *error = tr("Coax %1: \"%2\" is not a wire size such as 20 AWG or 0.5 mm².").arg(p.partNumber, text(CenterGauge));
+            return false;
+        }
+        const QString key = p.partNumber.toCaseFolded();
+        if (seen.contains(key)) {
+            *error = tr("Coax %1 is listed twice.").arg(p.partNumber);
+            return false;
+        }
+        seen.insert(key);
+        result.emplace_back(loaded, std::move(p));
+    }
     std::stable_sort(result.begin(), result.end(), [](const auto &a, const auto &b) {
         return (a.first < 0 ? INT_MAX : a.first) < (b.first < 0 ? INT_MAX : b.first);
     });

@@ -112,7 +112,7 @@ QString defaultNoticeText();
 QString noticeText(const QString &text, const QString &company, int year);
 // The harness as printed with `options`: in their units, and with their share-safe choices: part numbers (the harness's own
 // too, with hideHarnessPartNumber) and manufacturer names cleared where they are asked to be hidden.
-Harness shareSafeHarness(Harness harness, const PdfExportOptions &options);
+Harness shareSafeHarness(Harness harness, const Library &library, const PdfExportOptions &options);
 
 // The layout sheet's page as it lies over the drawing (#22), in scene coordinates: the sheet
 // is always filled by the whole drawing, so the page grows and moves with it.

@@ -148,3 +148,12 @@ without a metric rating of their own; the copies inside saved drawings are not c
 lists separate size 20 contacts for 16 – 18 AWG wire; which one a shop uses is for them to
 choose, so none was added here.
 
+### Coax cables (v0.1.4)
+
+`coaxParts` lists common RG types by name, no maker: impedance, outer diameter over the jacket and
+center conductor size. Nominal values of the type, all marked approximate. Makers' cables of one RG
+type differ (published lists read 2026-12-26, e.g. rfcafe.com/references/electrical/coax-chart.htm,
+give RG-174 as 0.100 to 0.110 in and RG-316 as 0.098 to 0.102 in; RG-59 comes with 20 to 23 AWG
+centers, so none is given). **Check the datasheet of the cable you buy, and that your connector is
+made for it, before ordering.** Existing personal libraries get these entries once (seed key
+`coax:<part number>`).

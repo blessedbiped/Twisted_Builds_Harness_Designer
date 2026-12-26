@@ -31,6 +31,17 @@
   several wires selected, all of those on that connector change together. For connectors stacked in
   line, whose wires always left from the left. New wires on the same side of two stacked connectors
   now get lanes of their own instead of being drawn on top of each other.
+- **Coax and shielded single wires** ([#34](https://github.com/twisted-builds-llc/Twisted_Builds_Harness_Designer/issues/34)): right-click a wire > *Make Coax Cable* or
+  *Shield This Wire*. The jacket is drawn around the wire, and the shield has two ends of its own:
+  they land on the connector's shell by themselves where it has one, and otherwise go to any pin,
+  splice or eyelet, or stay bare. *Place > Add RF Connector* adds an SMA, BNC or similar with a center
+  contact and a shell; right-click any pin > *Pin ... Contact* to say it is the shell, or that its
+  contact comes with the connector and is not ordered on its own. The parts library has a *Coax* tab
+  (common RG types with approximate sizes: check your cable's datasheet) and housings take an
+  impedance and the coax they are made for. The BOM buys coax by the length cut, the cut list has one
+  line for it, and Problems lists a shield that goes nowhere, 75 Ω cable on a 50 Ω connector, or a
+  connector made for another coax. **Harness files saved by 0.1.4 do not open in 0.1.3**, which would
+  otherwise order the wrong parts for them.
 - **Twisted cables no longer kink** ([#38](https://github.com/twisted-builds-llc/Twisted_Builds_Harness_Designer/issues/38)) where their two ends are almost level.
 
 ### Wires
@@ -41,6 +52,15 @@
   end, 3 to start with and up to 99; Problems lists the ends that have more, and nothing is ever cut
   short. A file made with a higher number opens and shows every marker on a computer set to fewer. The parts library has an *Ident Markers* tab for your own kits: no part numbers are
   seeded, and the colors are the usual ones for each digit until you change them.
+
+### Units
+- **Convert a harness to other units** ([#32](https://github.com/twisted-builds-llc/Twisted_Builds_Harness_Designer/issues/32)): *Edit > Convert Units* shows every length in
+  inches, millimeters or centimeters, and a file that opens in other units than your preference
+  offers it. The rounding of cut lengths changes to a matching step (1/8 in to 3 mm). Text you typed
+  in notes stays as it is.
+- **Cut list in the units you need** ([#32](https://github.com/twisted-builds-llc/Twisted_Builds_Harness_Designer/issues/32)): *Lengths in* on the Cut List tab, and in the
+  export and print dialogs, gives a millimeter cut list for a wire cutting machine from a harness
+  designed in inches. The harness itself does not change.
 
 ### Parts library
 - **Import from DigiKey and Mouser** ([#7](https://github.com/twisted-builds-llc/Twisted_Builds_Harness_Designer/issues/7)): download a search result as CSV on their website, then pick the file
@@ -66,6 +86,9 @@
   plugs that have none of their own.
 
 ### Layout
+- **Your own connector pictures in the layout** ([#35](https://github.com/twisted-builds-llc/Twisted_Builds_Harness_Designer/issues/35)): give a housing in the parts library a
+  *Layout picture* (PNG, JPEG or SVG), its size, and the side its wires leave from. The layout and
+  its print show it in place of the plug symbol, turned so the wires come out toward the harness.
 - **Flag notes point at things** ([#12](https://github.com/twisted-builds-llc/Twisted_Builds_Harness_Designer/issues/12)): right-click a flag note > *Point At...*,
   or an item on the layout > *Add Flag Note*, and the note's numbered square gets a line to it and
   moves with it, on screen and on paper. It can point at connectors, splices, eyelets and other wire

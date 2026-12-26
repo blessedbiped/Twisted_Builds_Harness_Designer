@@ -4,6 +4,7 @@
 #include "calc/Bundle.h"
 #include "calc/Idents.h"
 #include "calc/Protection.h"
+#include "calc/Coax.h"
 #include "calc/WireLength.h"
 #include "model/Queries.h"
 
@@ -165,7 +166,13 @@ Bom buildBom(const Harness &harness, const Library &library)
     QSet<QString> notWire;
     QHash<QString, QStringList> cableLabels;
     QSet<QString> shields;
+    QHash<QString, const Cable *> coaxOf; // its center and its shield
     for (const Cable &c : harness.cables) {
+        if (c.coax) {
+            coaxOf.insert(c.wireIds.front(), &c);
+            if (c.shielded())
+                coaxOf.insert(c.shieldWireId, &c);
+        }
         for (const QString &id : c.wireIds) {
             cableLabels[id].append(c.label);
             if (c.source == CableSource::Bought)
@@ -204,6 +211,12 @@ Bom buildBom(const Harness &harness, const Library &library)
         cut.segmentWithoutLength = length.status == calc::RouteStatus::SegmentWithoutLength;
         cut.cables = cableLabels.value(w.id);
         cut.shield = shields.contains(w.id);
+        if (const Cable *coax = coaxOf.value(w.id)) {
+            if (cut.shield)
+                continue; // cut with its center, as one cable
+            cut.coax = true;
+            cut.wireTypeName = calc::coaxName(library, *coax);
+        }
         setIdents(cut, library, w);
         for (const WireEnd *end : {&w.endA, &w.endB})
             if (const auto *pin = std::get_if<PinRef>(end))
@@ -281,7 +294,7 @@ Bom buildBom(const Harness &harness, const Library &library)
         CableLine::Kind kind;
         QString partNumber;
         if (c.source == CableSource::Bought) {
-            kind = CableLine::Kind::Cable;
+            kind = c.coax ? CableLine::Kind::Coax : CableLine::Kind::Cable;
             partNumber = c.partNumber.trimmed();
         } else if (c.shielded()) {
             kind = CableLine::Kind::ShieldBraid;
@@ -303,7 +316,14 @@ Bom buildBom(const Harness &harness, const Library &library)
         ++line.pieces;
         if (!c.label.isEmpty())
             line.references.append(c.label);
-        if (const auto run = calc::cableRunLengthMm(graph, harness, c))
+        // One conductor in a bought cable is cut to that conductor's length, ends and all.
+        const Wire *only = c.singleConductor() && c.source == CableSource::Bought ? wireById.value(c.wireIds.front()) : nullptr;
+        if (only) {
+            if (const calc::WireLength length = calc::wireLength(harness, graph, *only); length.isKnown())
+                line.lengthMm += length.cutMm;
+            else
+                ++line.piecesWithoutLength;
+        } else if (const auto run = calc::cableRunLengthMm(graph, harness, c))
             line.lengthMm += calc::roundUpToIncrement(*run, settings.lengthRoundingIncrementMm);
         else
             ++line.piecesWithoutLength;
@@ -542,6 +562,10 @@ Bom buildBom(const Harness &harness, const Library &library)
                 parts.add(PartCategory::Premade, key.first, {}, ref, 0);
         }
     }
+    // #34: an RF connector's center contact and body come with it, unless a part is named.
+    auto needsTerminal = [](const Pin &p) {
+        return p.contact == PinContact::Separate || !p.terminalPartNumber.trimmed().isEmpty();
+    };
     // #37: what the parts library says a part is, where the harness does not say.
     auto libraryDescription = [&](const Connector &c) {
         const ConnectorPart *part = library.connectorPart(c.partNumber);
@@ -555,7 +579,8 @@ Bom buildBom(const Harness &harness, const Library &library)
                     || suppliedCrimped(c.id + QLatin1Char('/') + p.id))
                     continue;
                 const QString reference = QStringLiteral("%1 : %2").arg(c.label, p.label);
-                parts.add(PartCategory::Terminal, p.terminalPartNumber, {}, reference);
+                if (needsTerminal(p))
+                    parts.add(PartCategory::Terminal, p.terminalPartNumber, {}, reference);
                 if (!p.sealPartNumber.trimmed().isEmpty())
                     parts.add(PartCategory::Seal, p.sealPartNumber, {}, reference);
             }
@@ -608,7 +633,7 @@ Bom buildBom(const Harness &harness, const Library &library)
             // A crimped end comes with its contact; its seal comes with the pigtail only when
             // the pigtail includes its seals (an untagged housing: as before, with the contact).
             const bool crimped = suppliedCrimped(key);
-            if (!crimped)
+            if (!crimped && needsTerminal(p))
                 parts.add(PartCategory::Terminal, p.terminalPartNumber, {}, reference);
             if (!p.sealPartNumber.trimmed().isEmpty() && !(crimped && (!premade || includes.seals)))
                 parts.add(PartCategory::Seal, p.sealPartNumber, {}, reference);

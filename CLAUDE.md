@@ -40,12 +40,15 @@ run the `screenshots`/`screenshot` test functions in `tests/app`.
   uses Qt SVG), #12 BOM balloons (`print/Balloons`, `Bom::places`) and flag notes that point
   (`Note::targetIds`, `LayoutScene::updatePointers`). #30 wire side per pin end (`Wire::leadA/leadB` on
   pins), #29 ident markers (`Wire::identA/identB`, `Settings::maxIdents`, `calc/Idents`, `ui/IdentStrip`, `Library::identParts`;
-  none seeded), #7 supplier CSV import (`io/SupplierCsv`, `ui/SupplierImportDialog`, samples in `tests/data`). No schema bump.
+  none seeded), #7 supplier CSV import (`io/SupplierCsv`, `ui/SupplierImportDialog`, samples in `tests/data`),
+  #32 units (Edit > Convert Units, Cut List `Lengths in`), #35 layout pictures (`ConnectorPart::layoutImage*`, `ui/PictureField`,
+  `LayoutNodeItem::setPicture`), #34 coax and shielded wires (**schema 6**: `Cable::coax` with one conductor, `Cable::singleConductor()`,
+  `Pin::contact`, `CoaxPart`, `calc/Coax`, `makeShieldedWire`/`canCutWire` in `EditOps`, `CableItem::followOne` tube, plan section 6).
   Dale's answers (2026-12-26): flag notes point at anything on the layout (`Note::targetIds`, JSON `pointsAt`), the ident
   maximum is a preference (`Document::open` raises it for files that have more), prices and cost to build (`Library::prices`,
   `bom/Cost`, `ui/PricesPage`, BOM Cost tab -> `MainWindow::savePrice`, `PdfExportOptions::costSheet`; prices are library
   only, never in a harness file). Bugs: #33 (`BomView::showNextFlagged`), #37, #38 (S-curve in `CableItem::follow`).
-  Wanted: ProWire ident part numbers. To decide with Dale: #31, #32, #34, #35, #36.
+  Wanted: ProWire ident part numbers. #36 declined by Dale. To decide with Dale: #31.
   Not verified: a real printer, CI, Windows/macOS packages with Qt SVG.
 - **v0.1.3 merged to `main` and tagged** (built on branch `v.0.1.3_work`; release notes in `CHANGELOG.md`). Released early by
   Dale's choice (2026-12-23). Plan and decisions are in `docs/V0.1.3_PLAN.md`; standing rules in `docs/REQUIREMENTS.md`

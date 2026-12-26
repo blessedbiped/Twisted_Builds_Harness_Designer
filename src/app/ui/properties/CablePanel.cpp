@@ -2,6 +2,7 @@
 #include "ui/properties/CablePanel.h"
 
 #include "Document.h"
+#include "calc/Coax.h"
 #include "commands/EditOps.h"
 #include "commands/EntityCommands.h"
 #include "model/Queries.h"
@@ -11,12 +12,15 @@
 
 #include <QCheckBox>
 #include <QComboBox>
+#include <QCompleter>
 #include <QFormLayout>
 #include <QGroupBox>
 #include <QHBoxLayout>
 #include <QLabel>
 #include <QLineEdit>
+#include <QLocale>
 #include <QPushButton>
+#include <QStringListModel>
 #include <QUndoStack>
 #include <QVBoxLayout>
 
@@ -43,7 +47,10 @@ CablePanel::CablePanel(Document *document, QWidget *parent)
     , m_layLength(new QLineEdit(this))
     , m_layUnits(new QLabel(this))
     , m_source(new QComboBox(this))
+    , m_coax(new QCheckBox(tr("Coa&x"), this))
     , m_partNumber(new QLineEdit(this))
+    , m_coaxParts(new QCompleter(this))
+    , m_impedance(new QLineEdit(this))
     , m_jacket(new QLineEdit(this))
     , m_jacketUnits(new QLabel(this))
     , m_wires(new QLabel(this))
@@ -61,6 +68,12 @@ CablePanel::CablePanel(Document *document, QWidget *parent)
     m_jacket->setPlaceholderText(tr("not set"));
     m_jacket->setAccessibleName(tr("Jacket diameter"));
     m_jacket->setToolTip(tr("Outer diameter of the cable. Bundle sizes use it where all its wires run."));
+    m_coax->setToolTip(tr("Bought by length as one cable: the wire is its center, the shield its braid."));
+    m_coaxParts->setModel(new QStringListModel(m_coaxParts));
+    m_coaxParts->setCaseSensitivity(Qt::CaseInsensitive);
+    m_coaxParts->setFilterMode(Qt::MatchContains);
+    m_impedance->setAccessibleName(tr("Impedance"));
+    m_impedance->setToolTip(tr("Checked against the connectors at its ends. Empty = as the Parts Library says."));
     m_partNumber->setToolTip(tr("Part number of the cable, counted in the BOM by length."));
     m_shieldPartNumber->setToolTip(tr("Braid or foil you shield the wires with, counted in the BOM by length."));
     m_wires->setWordWrap(true);
@@ -83,9 +96,12 @@ CablePanel::CablePanel(Document *document, QWidget *parent)
     auto *form = new QFormLayout;
     form->addRow(tr("&Label:"), m_label);
     form->addRow(QString(), m_twisted);
-    form->addRow(buddyLabel(tr("One twist ever&y:"), m_layLength), withUnits(m_layLength, m_layUnits));
+    m_layLabel = buddyLabel(tr("One twist ever&y:"), m_layLength);
+    form->addRow(m_layLabel, withUnits(m_layLength, m_layUnits));
     form->addRow(tr("&Source:"), m_source);
+    form->addRow(QString(), m_coax);
     form->addRow(tr("Cable part nu&mber:"), m_partNumber);
+    form->addRow(buddyLabel(tr("&Impedance:"), m_impedance), withUnits(m_impedance, new QLabel(tr("Ω"), this)));
     form->addRow(buddyLabel(tr("&Jacket diameter:"), m_jacket), withUnits(m_jacket, m_jacketUnits));
     form->addRow(tr("Wires:"), m_wires);
 
@@ -105,9 +121,11 @@ CablePanel::CablePanel(Document *document, QWidget *parent)
     layout->addLayout(notesForm);
     layout->addStretch(1);
 
-    for (QLineEdit *edit : {m_label, m_layLength, m_partNumber, m_jacket, m_shieldPartNumber})
+    for (QLineEdit *edit : {m_label, m_layLength, m_partNumber, m_impedance, m_jacket, m_shieldPartNumber})
         connect(edit, &QLineEdit::editingFinished, this, &CablePanel::commit);
     connect(m_twisted, &QCheckBox::toggled, this, &CablePanel::commit);
+    connect(m_coax, &QCheckBox::toggled, this, &CablePanel::commit);
+    connect(m_coaxParts, qOverload<const QString &>(&QCompleter::activated), this, &CablePanel::commit, Qt::QueuedConnection);
     connect(m_source, &QComboBox::activated, this, &CablePanel::commit);
     m_notes->onCommit = [this] { commit(); };
     connect(m_addShield, &QPushButton::clicked, this, [this] { emit addShieldRequested(m_id); });
@@ -125,6 +143,7 @@ CablePanel::CablePanel(Document *document, QWidget *parent)
         });
     }
     connect(model, &HarnessModel::infoChanged, this, &CablePanel::refresh); // units
+    connect(model, &HarnessModel::libraryChanged, this, &CablePanel::refresh);
 }
 
 void CablePanel::setCable(const QString &id)
@@ -141,7 +160,26 @@ void CablePanel::refresh()
         return;
     const Units units = h.info.units;
     const QSignalBlocker b1(m_label), b2(m_twisted), b3(m_layLength), b4(m_source), b5(m_partNumber), b6(m_jacket),
-        b7(m_shieldPartNumber);
+        b7(m_shieldPartNumber), b8(m_coax), b9(m_impedance);
+    const Library &library = m_document->model()->library();
+    const bool one = c->singleConductor();
+    m_coax->setVisible(one);
+    m_coax->setChecked(c->coax);
+    m_twisted->setVisible(!one);
+    m_layLength->setVisible(!one);
+    m_layUnits->setVisible(!one);
+    if (QWidget *label = m_layLabel)
+        label->setVisible(!one);
+    m_impedance->setEnabled(c->coax);
+    m_impedance->setText(c->impedanceOhm ? QLocale().toString(*c->impedanceOhm) : QString());
+    const auto known = calc::cableImpedanceOhm(library, *c);
+    m_impedance->setPlaceholderText(known ? QLocale().toString(*known) : tr("not set"));
+    // The library's coaxes, offered as the part number is typed.
+    QStringList coaxes;
+    for (const CoaxPart &p : library.coaxParts)
+        coaxes << p.partNumber;
+    static_cast<QStringListModel *>(m_coaxParts->model())->setStringList(coaxes);
+    m_partNumber->setCompleter(c->coax ? m_coaxParts : nullptr);
     m_label->setText(c->label);
     m_twisted->setChecked(c->twisted);
     m_layLength->setText(c->layLengthMm ? formatLength(*c->layLengthMm, units, false) : QString());
@@ -149,11 +187,14 @@ void CablePanel::refresh()
     m_layUnits->setText(unitsSymbol(units));
     m_jacketUnits->setText(unitsSymbol(units));
     m_source->setCurrentIndex(m_source->findData(int(c->source)));
+    m_source->setEnabled(!c->coax);
     const bool bought = c->source == CableSource::Bought;
     m_partNumber->setText(c->partNumber);
     m_partNumber->setEnabled(bought);
     m_jacket->setText(c->jacketOdMm ? formatLength(*c->jacketOdMm, units, false) : QString());
     m_jacket->setEnabled(bought);
+    const auto jacket = calc::cableJacketMm(library, *c);
+    m_jacket->setPlaceholderText(jacket ? formatLength(*jacket, units, false) : tr("not set"));
     QStringList wires;
     for (const QString &id : c->wireIds) {
         if (const Wire *w = m_document->model()->find<Wire>(id))
@@ -190,6 +231,21 @@ void CablePanel::commit()
     updated.twisted = m_twisted->isChecked();
     updated.layLengthMm = readLength(m_layLength, current->layLengthMm);
     updated.source = CableSource(m_source->currentData().toInt());
+    updated.coax = m_coax->isChecked() && updated.singleConductor();
+    if (updated.coax) {
+        updated.source = CableSource::Bought;
+        updated.twisted = false;
+    }
+    if (const QString typed = m_impedance->text().trimmed(); typed.isEmpty()) {
+        updated.impedanceOhm.reset();
+    } else {
+        bool ok = false;
+        double value = QLocale().toDouble(typed, &ok);
+        if (!ok)
+            value = typed.toDouble(&ok);
+        if (ok && value > 0)
+            updated.impedanceOhm = value;
+    }
     updated.partNumber = m_partNumber->text().trimmed();
     updated.jacketOdMm = readLength(m_jacket, current->jacketOdMm);
     updated.shieldPartNumber = m_shieldPartNumber->text().trimmed();

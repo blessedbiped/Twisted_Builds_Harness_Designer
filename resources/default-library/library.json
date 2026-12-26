@@ -441,6 +441,112 @@
       "partNumber": "RBT-DTP4"
     }
   ],
+  "coaxParts": [
+    {
+      "approximate": true,
+      "centerGauge": {
+        "system": "awg",
+        "value": 20
+      },
+      "description": "50 ohm coax, generic type",
+      "impedanceOhm": 50,
+      "manufacturer": "",
+      "outerDiameterMm": 4.95,
+      "partNumber": "RG-58C/U"
+    },
+    {
+      "approximate": true,
+      "centerGauge": {
+        "system": "awg",
+        "value": 26
+      },
+      "description": "50 ohm coax, generic type",
+      "impedanceOhm": 50,
+      "manufacturer": "",
+      "outerDiameterMm": 2.79,
+      "partNumber": "RG-174/U"
+    },
+    {
+      "approximate": true,
+      "centerGauge": {
+        "system": "awg",
+        "value": 26
+      },
+      "description": "50 ohm coax, generic type",
+      "impedanceOhm": 50,
+      "manufacturer": "",
+      "outerDiameterMm": 2.49,
+      "partNumber": "RG-316/U"
+    },
+    {
+      "approximate": true,
+      "centerGauge": {
+        "system": "awg",
+        "value": 30
+      },
+      "description": "50 ohm coax, generic type",
+      "impedanceOhm": 50,
+      "manufacturer": "",
+      "outerDiameterMm": 1.8,
+      "partNumber": "RG-178B/U"
+    },
+    {
+      "approximate": true,
+      "centerGauge": {
+        "system": "awg",
+        "value": 30
+      },
+      "description": "75 ohm coax, generic type",
+      "impedanceOhm": 75,
+      "manufacturer": "",
+      "outerDiameterMm": 2.54,
+      "partNumber": "RG-179B/U"
+    },
+    {
+      "approximate": true,
+      "description": "75 ohm coax, generic type",
+      "impedanceOhm": 75,
+      "manufacturer": "",
+      "outerDiameterMm": 6.15,
+      "partNumber": "RG-59/U"
+    },
+    {
+      "approximate": true,
+      "centerGauge": {
+        "system": "awg",
+        "value": 18
+      },
+      "description": "75 ohm coax, generic type",
+      "impedanceOhm": 75,
+      "manufacturer": "",
+      "outerDiameterMm": 6.86,
+      "partNumber": "RG-6/U"
+    },
+    {
+      "approximate": true,
+      "centerGauge": {
+        "system": "awg",
+        "value": 16
+      },
+      "description": "50 ohm coax, generic type",
+      "impedanceOhm": 50,
+      "manufacturer": "",
+      "outerDiameterMm": 6.15,
+      "partNumber": "RG-8X"
+    },
+    {
+      "approximate": true,
+      "centerGauge": {
+        "system": "awg",
+        "value": 13
+      },
+      "description": "50 ohm coax, generic type",
+      "impedanceOhm": 50,
+      "manufacturer": "",
+      "outerDiameterMm": 10.29,
+      "partNumber": "RG-213/U"
+    }
+  ],
   "connectorParts": [
     {
       "approximate": true,

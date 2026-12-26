@@ -369,6 +369,10 @@ void mergeImportedParts(Library &library, const PartsCsv &imported, int *added, 
             const ConnectorPart &old = *library.connectorPart(part.partNumber);
             if (merged.viewImage.isEmpty())
                 merged.viewImage = old.viewImage;
+            if (!merged.impedanceOhm) // nor these
+                merged.impedanceOhm = old.impedanceOhm;
+            if (merged.coaxCables.isEmpty())
+                merged.coaxCables = old.coaxCables;
             if (merged.layoutImage.isEmpty()) {
                 merged.layoutImage = old.layoutImage;
                 merged.layoutImageSize = old.layoutImageSize;

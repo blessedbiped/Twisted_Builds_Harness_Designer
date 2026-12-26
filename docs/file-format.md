@@ -60,7 +60,7 @@ Loading fails with a message if:
   "appVersion": "0.1.0",
   "createdAt": "2026-01-02T03:04:05.678Z",
   "modifiedAt": "2026-01-02T04:00:00.000Z",
-  "schemaVersion": 4
+  "schemaVersion": 6
 }
 ```
 
@@ -183,6 +183,10 @@ Loading fails with a message if:
   schematic lists the pins bottom to top (last pin at the top). The array order is unchanged.
   Both keys are additive (no schema bump); older versions keep them unread.
 - Pin order in the array is the display order. Pin `label` is free text.
+- Pin `contact` (schema 6, `separate` | `included` | `shell`, default `separate`, written only
+  otherwise): the pin takes a terminal of its own, its contact comes with the connector (no
+  terminal is asked for or counted, unless one is typed), or it is the shell, where a coax's or
+  cable's shield lands (likewise).
 - `isCavityPlug`: the cavity is fitted with a blind plug; `plugPartNumber` is that plug
   (schema 3). The BOM counts plugs from `plugPartNumber` and, if set, a seal from
   `sealPartNumber`.
@@ -269,19 +273,23 @@ its own ends.
 ]
 ```
 
-- `wireIds`: the conductors, at least two, each once. A wire may be a conductor of several
+- `wireIds`: the conductors, each once: at least two, or one in a coax or with a `shieldWireId`
+  (schema 6). A wire may be a conductor of several
   cables (for example two twisted pairs, each a cable, plus an overall shielded cable holding
   all four wires).
 - `twisted`: default `true`. `layLengthMm` (optional): length of one full twist, printed only.
 - `shieldWireId`: the shield (braid or foil) as a wire of its own, so each of its ends can go
   to a pin, splice, eyelet or bare end. `""` = not shielded. A shield wire belongs to one
   cable only and is never a conductor of any cable.
+- `coax` (schema 6, optional, written only when `true`): a coax, the one wire its center. Always
+  `bought` and not `twisted`. `impedanceOhm` (optional): its impedance; else the library's
+  `coaxParts` entry for `partNumber` gives it, and the outer diameter when `jacketOdMm` is missing.
 - `source`: `built` (loose wires twisted / shielded by the builder) | `bought` (a ready-made
   cable). `partNumber` and `jacketOdMm` (optional, outer diameter) describe a bought cable;
   `shieldPartNumber` the braid or foil of a built one.
-- Loading refuses a cable with fewer than two wires, a missing or repeated wire, or a shield
+- Loading refuses a cable with too few wires, a coax that is not as above, a missing or repeated wire, or a shield
   that breaks the rules above. Deleting a wire removes it from its cables; a cable left with
-  fewer than two conductors is deleted.
+  fewer than two conductors is deleted, unless it is a coax or has a shield.
 
 ## `splices.json`
 
@@ -588,6 +596,13 @@ with new ids; embedded parts the user's libraries lack are added to the drawing'
   bytes of a PNG, JPEG or SVG file in base64. The app stores at most 512 KB, bitmaps at most 1200
   pixels on the longer side. A picture that cannot be read is left out of the drawing, not an
   error. Omitted when there is none. Older versions keep it.
+- `layoutImage` (optional, v0.1.4, connector parts, #35; no schema bump): the picture the layout
+  shows for the housing, stored as `viewImage`. With it, `layoutImageSize`: its longer side in
+  scene units (10 = one grid square), and `layoutImageWires` (`bottom` | `left` | `top` | `right`):
+  the side of the picture the wires leave from. All omitted when there is no picture.
+- `impedanceOhm`, `coaxCables` (optional, schema 6, connector parts, #34): an RF connector's
+  impedance, and the part numbers of the coax it is made for. Both only checked against, never
+  counted. Omitted when not given.
 - `tools` (optional, v0.1.4, pin parts, #27; no schema bump): the shop's tools for the part, e.g.
   `{ "crimper": "AF8", "locator": "TH474", "extraction": "0411-204-1605", "insertion": "..." }`, all
   free text, each written only when given. Omitted when there are none. Older versions keep it.
@@ -672,6 +687,23 @@ with new ids; embedded parts the user's libraries lack are added to the drawing'
   is the first one listed for its digit whose range takes the wire.
 - Markers used by the harness are embedded on save.
 
+### Coax cables (`coaxParts`; v0.1.4, #34)
+
+```json
+{
+  "coaxParts": [
+    {
+      "approximate": true, "centerGauge": { "system": "awg", "value": 20 }, "description": "Example",
+      "impedanceOhm": 50, "manufacturer": "", "outerDiameterMm": 4.95, "partNumber": "EXAMPLE-COAX"
+    }
+  ]
+}
+```
+
+- Optional; written only when the library has some. Identified by `partNumber`, in any case.
+- `impedanceOhm`, `outerDiameterMm` (over the jacket) and `centerGauge` are optional.
+- The coaxes the harness uses are embedded on save.
+
 ## `bom.json`
 
 Only the rows the user adds by hand are stored; wire, sleeving and part lines are generated
@@ -735,6 +767,9 @@ supports are refused, never silently downgraded.
 - **5** (v0.1.2): `protectionLayers` on layout segments. Nothing to migrate; the bump keeps
   older versions, which would keep the layers unread, from printing a BOM without their
   sleeving and from dropping the library entries they use on save.
+- **6** (v0.1.4): cables of one wire (`coax`, shielded wires) and pin `contact`. Nothing to migrate;
+  the bump keeps older versions from calling a coax file damaged, and from asking for terminals on
+  shells.
 
 ## Parts CSV import (Parts Library > Import Parts CSV...)
 

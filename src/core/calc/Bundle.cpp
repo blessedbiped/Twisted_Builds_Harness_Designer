@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "calc/Bundle.h"
 
+#include "calc/Coax.h"
+
 #include <QHash>
 #include <QSet>
 
@@ -50,13 +52,16 @@ BundleDiameter bundleDiameter(const Harness &harness, const Library &library, co
         const bool allHere = std::all_of(c.wireIds.begin(), c.wireIds.end(), [&](const QString &id) {
             return here.contains(id) && !inside.contains(id);
         });
-        if (!c.jacketOdMm || !allHere)
+        const std::optional<double> jacketMm = cableJacketMm(library, c);
+        if (c.coax && c.shielded()) // braid inside the coax: no wire of its own, size known or not
+            inside.insert(c.shieldWireId);
+        if (!jacketMm || !allHere)
             continue;
         for (const QString &id : c.wireIds)
             inside.insert(id);
         if (c.shielded())
             inside.insert(c.shieldWireId);
-        sumOfSquares += *c.jacketOdMm * *c.jacketOdMm;
+        sumOfSquares += *jacketMm * *jacketMm;
         result.wireCount += int(c.wireIds.size());
     }
     for (const QString &id : wireIds) {

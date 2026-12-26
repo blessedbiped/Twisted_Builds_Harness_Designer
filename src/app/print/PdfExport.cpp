@@ -6,6 +6,7 @@
 #include "bom/Cost.h"
 #include "bom/BuildSheets.h"
 #include "calc/Idents.h"
+#include "calc/Coax.h"
 #include "calc/WireLength.h"
 #include "layout/LayoutScene.h"
 #include "model/Queries.h"
@@ -621,7 +622,7 @@ std::vector<TableBlock> spliceCoveringBlocks(const Harness &harness, const Libra
 
 // One row per cable: what it is, its wires by circuit id, the twist and the run its wires
 // share (where the jacket or braid goes). Empty without cables.
-std::vector<TableBlock> cableBlocks(const Harness &harness)
+std::vector<TableBlock> cableBlocks(const Harness &harness, const Library &library)
 {
     if (harness.cables.empty())
         return {};
@@ -639,16 +640,30 @@ std::vector<TableBlock> cableBlocks(const Harness &harness)
     };
     for (const Cable &c : harness.cables) {
         QStringList kind;
+        if (c.coax)
+            kind << Tr::tr("coax");
+        if (const auto ohm = calc::cableImpedanceOhm(library, c))
+            kind << Tr::tr("%1 \u03a9").arg(*ohm);
         if (c.twisted)
             kind << Tr::tr("twisted");
-        if (c.shielded())
+        if (c.shielded() && !c.coax)
             kind << Tr::tr("shielded");
         kind << (c.source == CableSource::Bought ? Tr::tr("bought") : Tr::tr("built"));
         QStringList wires;
         for (const QString &id : c.wireIds)
             wires << circuitOf(id);
         const QString partNumber = c.source == CableSource::Bought ? c.partNumber : c.shieldPartNumber;
-        const auto run = calc::cableRunLengthMm(graph, harness, c);
+        std::optional<double> run = calc::cableRunLengthMm(graph, harness, c);
+        // One conductor in a bought cable (a coax) is cut to that conductor's length.
+        if (c.singleConductor() && c.source == CableSource::Bought) {
+            run.reset();
+            for (const Wire &w : harness.wires) {
+                if (w.id != c.wireIds.front())
+                    continue;
+                if (const calc::WireLength length = calc::wireLength(harness, graph, w); length.isKnown())
+                    run = length.cutMm;
+            }
+        }
         block.rows.push_back({textCell(c.label), textCell(kind.join(QStringLiteral(", "))), textCell(partNumber),
                               textCell(wires.join(QStringLiteral(", "))),
                               textCell(c.shielded() ? circuitOf(c.shieldWireId) : QStringLiteral("—")),
@@ -1325,7 +1340,7 @@ std::optional<LayoutPage> layoutPageInScene(const HarnessModel &source, const Pd
 {
     HarnessModel model;
     model.setUserLibrary(source.userLibrary());
-    model.reset(shareSafeHarness(source.harness(), options));
+    model.reset(shareSafeHarness(source.harness(), source.library(), options));
     SelectionModel selection(&model);
     PrintLayoutScene layout(&model, &selection);
     applyLayoutOptions(layout, options);
@@ -1463,7 +1478,7 @@ QString noticeText(const QString &text, const QString &company, int year)
     return result.simplified();
 }
 
-Harness shareSafeHarness(Harness h, const PdfExportOptions &options)
+Harness shareSafeHarness(Harness h, const Library &library, const PdfExportOptions &options)
 {
     if (options.units)
         calc::convertUnits(h, *options.units);
@@ -1482,6 +1497,10 @@ Harness shareSafeHarness(Harness h, const PdfExportOptions &options)
             }
         }
         for (Cable &c : h.cables) {
+            if (c.coax) { // without its number the library no longer says
+                c.impedanceOhm = calc::cableImpedanceOhm(library, c);
+                c.jacketOdMm = calc::cableJacketMm(library, c);
+            }
             c.partNumber.clear();
             c.shieldPartNumber.clear();
         }
@@ -1555,7 +1574,7 @@ int paintSheets(const HarnessModel &source, QPagedPaintDevice &device, PrintCont
     // Fresh scenes on a copy of the model: nothing selected or dimmed, light colors.
     HarnessModel model;
     model.setUserLibrary(source.userLibrary());
-    model.reset(shareSafeHarness(source.harness(), options));
+    model.reset(shareSafeHarness(source.harness(), source.library(), options));
     const Harness &harness = model.harness();
     SelectionModel selection(&model);
     PrintLayoutScene layout(&model, &selection);
@@ -1606,7 +1625,7 @@ int paintSheets(const HarnessModel &source, QPagedPaintDevice &device, PrintCont
         PdfExportOptions makers;
         makers.hideManufacturers = options.hideManufacturers;
         makers.units = options.units;
-        balloonBom = bom::buildBom(shareSafeHarness(source.harness(), makers), model.library());
+        balloonBom = bom::buildBom(shareSafeHarness(source.harness(), source.library(), makers), model.library());
     }
     const SceneOverlay layoutBalloons = [&](QPainter &p, const QTransform &toPage, const QRectF &area) {
         if (!balloonBom)
@@ -1674,7 +1693,7 @@ int paintSheets(const HarnessModel &source, QPagedPaintDevice &device, PrintCont
         cutList.push_back(std::move(block));
     for (TableBlock &block : spliceCoveringBlocks(harness, model.library()))
         cutList.push_back(std::move(block));
-    for (TableBlock &block : cableBlocks(harness))
+    for (TableBlock &block : cableBlocks(harness, model.library()))
         cutList.push_back(std::move(block));
     dropColumns(cutList, options);
     std::vector<TableBlock> pinouts = pinoutBlocks(harness, model.library());
@@ -1716,7 +1735,7 @@ int paintSheets(const HarnessModel &source, QPagedPaintDevice &device, PrintCont
         PdfExportOptions makers;
         makers.hideManufacturers = options.hideManufacturers;
         makers.units = options.units;
-        bomTables = bomBlocks(shareSafeHarness(source.harness(), makers), model.library(), options.balloons);
+        bomTables = bomBlocks(shareSafeHarness(source.harness(), source.library(), makers), model.library(), options.balloons);
         dropColumns(bomTables, options);
         fitNotes(bomTables, painter, content.width());
     }
@@ -1729,7 +1748,7 @@ int paintSheets(const HarnessModel &source, QPagedPaintDevice &device, PrintCont
         PdfExportOptions makers;
         makers.hideManufacturers = options.hideManufacturers;
         makers.units = options.units;
-        cost = costBlocks(shareSafeHarness(source.harness(), makers), model.library(), options.currency);
+        cost = costBlocks(shareSafeHarness(source.harness(), source.library(), makers), model.library(), options.currency);
         fitNotes(cost, painter, content.width());
     }
     if (!cost.empty())

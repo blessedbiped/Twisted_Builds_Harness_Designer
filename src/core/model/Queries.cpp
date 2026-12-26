@@ -54,7 +54,13 @@ void pruneCables(Harness &harness)
         if (!c.shieldWireId.isEmpty() && !wires.contains(c.shieldWireId))
             c.shieldWireId.clear();
     }
-    std::erase_if(harness.cables, [](const Cable &c) { return c.wireIds.size() < 2; });
+    std::erase_if(harness.cables, [](const Cable &c) {
+        return c.wireIds.empty() || (c.wireIds.size() < 2 && !c.coax && !c.shielded());
+    });
+    for (Cable &c : harness.cables) {
+        if (c.singleConductor())
+            c.twisted = false; // nothing left to twist with
+    }
 }
 
 std::vector<QString> wiresOnConnector(const Harness &harness, const QString &connectorId)

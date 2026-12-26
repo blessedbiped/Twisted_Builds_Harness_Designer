@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "calc/WireLength.h"
 
+#include "calc/Coax.h"
+
 #include "calc/Idents.h"
 #include "calc/Protection.h"
 
@@ -600,9 +602,25 @@ std::vector<Problem> findProblems(const Harness &harness, const Library &library
         problems.push_back({kind, itemId, message, {}, {}});
     };
     const LayoutGraph graph(harness);
+    // The braid of a coax or shielded wire runs with its conductor; an end trimmed back (a bare
+    // end) needs no place in the layout.
+    QSet<QString> trimmedShields;
+    for (const Cable &c : harness.cables) {
+        if (!c.singleConductor() || !c.shielded())
+            continue;
+        const auto shield = std::find_if(harness.wires.begin(), harness.wires.end(),
+                                         [&](const Wire &w) { return w.id == c.shieldWireId; });
+        if (shield == harness.wires.end())
+            continue;
+        for (const WireEnd *end : {&shield->endA, &shield->endB})
+            if (const auto *free = std::get_if<FreeEndRef>(end))
+                for (const FreeEnd &f : harness.freeEnds)
+                    if (f.id == free->freeEndId && f.kind == FreeEndKind::Bare)
+                        trimmedShields.insert(shield->id);
+    }
     for (const Wire &w : harness.wires) {
         const Route route = graph.route(w);
-        if (route.status == RouteStatus::Ok)
+        if (route.status == RouteStatus::Ok || trimmedShields.contains(w.id))
             continue;
         const QString reason = routeStatusReason(harness, w, route.status);
         add(Problem::Kind::UnroutedWire, w.id,
@@ -691,13 +709,14 @@ std::vector<Problem> findProblems(const Harness &harness, const Library &library
                                        "so the twist would split.")
                                     .arg(name));
         }
-        if (c.source == CableSource::Bought && !c.jacketOdMm) {
+        if (c.source == CableSource::Bought && !cableJacketMm(library, c)) {
             add(Problem::Kind::CableWithoutDiameter, c.id,
                                 Tr::tr("Bought cable %1 has no jacket diameter; bundle sizes count its "
                                        "wires one by one.")
                                     .arg(name));
         }
     }
+    addCoaxProblems(harness, library, problems);
     const auto usage = wiresBySegment(harness, graph);
     const double margin = harness.settings.sleevingDiameterMarginPercent;
     for (const LayoutSegment &s : harness.layoutSegments) {

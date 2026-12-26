@@ -476,6 +476,11 @@ void LayoutScene::refreshCaptions()
                 twistGroup.insert(id, int(c));
         }
     }
+    QSet<QString> coaxShields; // a coax is one round thing in the bundle, its center's stripe
+    for (const Cable &c : h.cables) {
+        if (c.coax && c.shielded())
+            coaxShields.insert(c.shieldWireId);
+    }
     QHash<QString, const calc::Problem *> lengthProblems; // supplied wire id -> its problem
     std::vector<calc::Problem> suppliedProblems;
     if (m_showLengthChecks)
@@ -484,7 +489,8 @@ void LayoutScene::refreshCaptions()
         lengthProblems.insert(p.itemId, &p);
     for (LayoutSegmentItem *item : std::as_const(m_segments)) {
         const LayoutSegment &s = item->segment();
-        const auto wires = usage.value(s.id); // in model order: stripes line up across segments
+        auto wires = usage.value(s.id); // in model order: stripes line up across segments
+        std::erase_if(wires, [&](const QString &id) { return coaxShields.contains(id); });
         QString lengthText = s.lengthMm > 0 ? formatLength(s.lengthMm, h.info.units) : tr("no length");
         if (!m_showLengths)
             lengthText.clear();

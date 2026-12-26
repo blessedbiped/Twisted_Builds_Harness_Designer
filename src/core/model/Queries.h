@@ -89,7 +89,8 @@ CircuitTextFill renameCircuitText(Harness &harness, const std::vector<QString> &
 // Cables a wire is in, as a conductor or as the shield, in model order.
 std::vector<const Cable *> cablesOfWire(const Harness &harness, const QString &wireId);
 // Keeps cables valid after wires went away: missing conductors are dropped, a missing shield
-// is cleared, and cables left with fewer than two conductors are removed.
+// is cleared, and cables left with no conductor, or with one that has no shield, are removed
+// (a coax stays a coax without one).
 void pruneCables(Harness &harness);
 
 // Human-readable end description, e.g. "ECU-A : A1", "S1", "Ring terminal".

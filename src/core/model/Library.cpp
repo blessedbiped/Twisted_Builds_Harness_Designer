@@ -113,6 +113,16 @@ const IdentPart *Library::identPart(int digit, const QString &partNumber) const
     return nullptr;
 }
 
+const CoaxPart *Library::coaxPart(const QString &partNumber) const
+{
+    const QString number = partNumber.trimmed();
+    for (const CoaxPart &p : coaxParts) {
+        if (!number.isEmpty() && p.partNumber.compare(number, Qt::CaseInsensitive) == 0)
+            return &p;
+    }
+    return nullptr;
+}
+
 QString identPartProblem(const IdentPart &part)
 {
     if (part.partNumber.trimmed().isEmpty())
@@ -208,6 +218,10 @@ Library mergeLibraries(const Library &user, const Library &embedded)
         if (!user.identPart(p.digit, p.partNumber))
             merged.identParts.push_back(p);
     }
+    for (const CoaxPart &p : embedded.coaxParts) {
+        if (!user.coaxPart(p.partNumber))
+            merged.coaxParts.push_back(p);
+    }
     for (const PartPrice &p : embedded.prices) {
         if (!user.price(p.kind, p.key))
             merged.prices.push_back(p);
@@ -291,6 +305,7 @@ Library applyLibraryEdits(const Library &base, const Library &mine, const Librar
     result.bootParts = applyEdits(base.bootParts, mine.bootParts, theirs.bootParts, partNumber);
     result.identParts = applyEdits(base.identParts, mine.identParts, theirs.identParts,
                                    [](const IdentPart &p) { return std::pair(p.digit, p.partNumber); });
+    result.coaxParts = applyEdits(base.coaxParts, mine.coaxParts, theirs.coaxParts, partNumber);
     result.prices = applyEdits(base.prices, mine.prices, theirs.prices,
                                [](const PartPrice &p) { return std::pair(p.kind, p.key); });
     return result;
@@ -530,6 +545,14 @@ Library usedLibraryEntries(const Harness &harness, const Library &library)
     for (const IdentPart &p : library.identParts) {
         if (idents.contains(&p))
             used.identParts.push_back(p);
+    }
+    QSet<const CoaxPart *> coax;
+    for (const Cable &c : harness.cables)
+        if (c.coax)
+            coax.insert(library.coaxPart(c.partNumber));
+    for (const CoaxPart &p : library.coaxParts) {
+        if (coax.contains(&p))
+            used.coaxParts.push_back(p);
     }
     for (const WireType &t : library.wireTypes) {
         if (wireTypes.contains(t.id))
