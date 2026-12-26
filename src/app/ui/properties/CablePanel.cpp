@@ -165,6 +165,7 @@ void CablePanel::refresh()
     const bool one = c->singleConductor();
     m_coax->setVisible(one);
     m_coax->setChecked(c->coax);
+    m_coax->setEnabled(!c->coax || c->shielded());
     m_twisted->setVisible(!one);
     m_layLength->setVisible(!one);
     m_layUnits->setVisible(!one);
@@ -231,7 +232,8 @@ void CablePanel::commit()
     updated.twisted = m_twisted->isChecked();
     updated.layLengthMm = readLength(m_layLength, current->layLengthMm);
     updated.source = CableSource(m_source->currentData().toInt());
-    updated.coax = m_coax->isChecked() && updated.singleConductor();
+    // One wire without a shield is a cable only as a coax (a file with less does not load).
+    updated.coax = updated.singleConductor() && (m_coax->isChecked() || !updated.shielded());
     if (updated.coax) {
         updated.source = CableSource::Bought;
         updated.twisted = false;

@@ -4,6 +4,7 @@
 #include "PrintRecorder.h"
 
 #include "Document.h"
+#include "io/HarnessJson.h"
 #include "print/PdfExport.h"
 #include "ui/LibraryDialog.h"
 #include "ui/properties/CablePanel.h"
@@ -131,6 +132,18 @@ private slots:
         while (doc.undoStack()->canUndo())
             doc.undoStack()->undo();
         QVERIFY(doc.model()->harness() == shieldedSample());
+        // A coax that lost its shield stays a coax: one bare wire is no cable, and would not load.
+        Harness bare = shieldedSample();
+        bare.cables[0].coax = true;
+        bare.cables[0].source = CableSource::Bought;
+        bare.cables[0].shieldWireId.clear();
+        doc.model()->reset(bare);
+        panel.setCable(u"cx"_s);
+        QVERIFY(coax->isChecked() && !coax->isEnabled());
+        type(part, u"RG-58"_s);
+        QVERIFY(current().coax);
+        QString error;
+        QVERIFY2(io::deserializeHarness(io::serializeHarness(doc.model()->harness()), &error), qPrintable(error));
         // A cable of two wires is no coax: the box is not offered.
         Harness two = shieldedSample();
         two.cables[0].wireIds = {u"w1"_s, u"w2"_s};
