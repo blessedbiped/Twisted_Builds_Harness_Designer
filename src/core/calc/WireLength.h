@@ -77,6 +77,13 @@ private:
 double roundUpToIncrement(double value, double increment);
 // What cut lengths of a new drawing in `units` round up to: 1/16 in for inches, else 1 mm.
 double standardRoundingMm(Units units);
+// #32: the cut length rounding of a harness converted from one unit to another. The standard
+// goes to the standard (1/16 in to 1 mm); one the user chose to the nearest multiple of the
+// new standard, at least one (1/8 in to 3 mm). None (0) stays none.
+double convertedRoundingMm(double roundingMm, Units from, Units to);
+// Every length of the harness in `units`: they are kept in millimeters, so only what they are
+// shown in changes, and the step cut lengths are rounded up to.
+void convertUnits(Harness &harness, Units units);
 
 // Every step of 8.1, kept so the UI can explain the number:
 //   base   = sum of route segment lengths

@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "ui/ExportOptionsDialog.h"
 
+#include "ui/UnitsCombo.h"
+
 #include "Preferences.h"
 
 #include <QCheckBox>
@@ -562,8 +564,23 @@ QPageSize::PageSizeId ExportOptionsDialog::pageSize() const
     return m_pageSize ? QPageSize::PageSizeId(m_pageSize->currentData().toInt()) : QPageSize::Letter;
 }
 
+void ExportOptionsDialog::offerUnits(Units harness, std::optional<Units> chosen)
+{
+    m_units = new QComboBox(this);
+    fillUnitsCombo(m_units);
+    setComboUnits(m_units, chosen.value_or(harness));
+    m_units->setAccessibleName(tr("Lengths in"));
+    m_units->setToolTip(tr("Every length on the sheets, whatever the harness is in: the harness itself does not change. Cut "
+                           "lengths are rounded up to whole millimeters, or to 1/16 inch."));
+    auto *form = new QFormLayout;
+    form->addRow(tr("Lengths i&n:"), m_units);
+    qobject_cast<QVBoxLayout *>(layout())->insertLayout(m_pageSize ? 1 : 0, form);
+}
+
 void ExportOptionsDialog::applyTo(PdfExportOptions &options) const
 {
+    if (m_units)
+        options.units = comboUnits(m_units);
     if (m_notes) {
         options.description = m_notes->isChecked();
         options.titleDescription = m_titleDescription->isChecked();

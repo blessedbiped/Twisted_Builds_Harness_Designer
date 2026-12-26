@@ -12,6 +12,7 @@
 #include "bom/BomView.h"
 #include "LibraryStore.h"
 #include "SelectionModel.h"
+#include "commands/EditOps.h"
 #include "layout/LayoutScene.h"
 #include "schematic/SchematicScene.h"
 #include "ui/ExportOptionsDialog.h"
@@ -44,6 +45,7 @@
 #include <QFileDialog>
 #include <QFileInfo>
 #include <QFileOpenEvent>
+#include <QHBoxLayout>
 #include <QInputDialog>
 #include <QRegularExpression>
 #include <QKeyEvent>
@@ -54,6 +56,7 @@
 #include <QMenuBar>
 #include <QMessageBox>
 #include <QPrintDialog>
+#include <QPushButton>
 #include <QPrinter>
 #include <QPlainTextEdit>
 #include <QPointer>
@@ -158,7 +161,13 @@ MainWindow::MainWindow(Theme *theme, QWidget *parent)
         m_selection->setSelection(selection);
         showEditor(m_schematic);
     });
-    setCentralWidget(m_tabs);
+    auto *central = new QWidget(this);
+    auto *centralLayout = new QVBoxLayout(central);
+    centralLayout->setContentsMargins(0, 0, 0, 0);
+    centralLayout->setSpacing(0);
+    centralLayout->addWidget(createUnitsBar());
+    centralLayout->addWidget(m_tabs, 1);
+    setCentralWidget(central);
     m_splitter = new QSplitter(Qt::Horizontal, this);
     m_splitter->setChildrenCollapsible(false);
     m_splitter->hide();
@@ -826,6 +835,22 @@ void MainWindow::createMenus()
         m_find->selectAll();
     });
     edit->addSeparator();
+    QMenu *units = edit->addMenu(tr("Convert &Units"));
+    units->menuAction()->setStatusTip(tr("Show and enter every length of this harness in other units"));
+    auto *unitGroup = new QActionGroup(units);
+    const std::pair<Units, QString> unitChoices[] = {{Units::Inches, tr("&Inches")},
+                                                     {Units::Millimeters, tr("&Millimeters")},
+                                                     {Units::Centimeters, tr("&Centimeters")}};
+    for (const auto &[unit, text] : unitChoices) {
+        QAction *action = units->addAction(text, this, [this, unit] { convertUnits(unit); });
+        action->setCheckable(true);
+        action->setData(int(unit));
+        unitGroup->addAction(action);
+    }
+    connect(units, &QMenu::aboutToShow, this, [this, unitGroup] {
+        for (QAction *action : unitGroup->actions())
+            action->setChecked(action->data().toInt() == int(m_document->model()->harness().info.units));
+    });
     edit->addAction(tr("Parts &Library..."), this, &MainWindow::editLibrary);
     QAction *preferences = edit->addAction(tr("&Preferences..."), QKeySequence(Qt::CTRL | Qt::Key_Comma), this,
                                            [this] {
@@ -1430,7 +1455,70 @@ bool MainWindow::openFile(const QString &path)
     }
     addRecentFile(path);
     statusBar()->showMessage(tr("Opened %1").arg(QDir::toNativeSeparators(path)), 5000);
+    offerUnits();
     return true;
+}
+
+namespace {
+
+QString unitsName(Units units)
+{
+    switch (units) {
+    case Units::Inches:
+        return MainWindow::tr("inches");
+    case Units::Centimeters:
+        return MainWindow::tr("centimeters");
+    case Units::Millimeters:
+        break;
+    }
+    return MainWindow::tr("millimeters");
+}
+
+} // namespace
+
+QWidget *MainWindow::createUnitsBar()
+{
+    m_unitsBar = new QFrame(this);
+    m_unitsBar->setObjectName(QStringLiteral("unitsBar"));
+    m_unitsBar->setFrameShape(QFrame::StyledPanel);
+    m_unitsText = new QLabel(m_unitsBar);
+    m_unitsConvert = new QPushButton(m_unitsBar);
+    m_unitsConvert->setObjectName(QStringLiteral("unitsConvert"));
+    auto *keep = new QPushButton(tr("Keep"), m_unitsBar);
+    auto *row = new QHBoxLayout(m_unitsBar);
+    row->setContentsMargins(8, 3, 8, 3);
+    row->addWidget(m_unitsText, 1);
+    row->addWidget(m_unitsConvert);
+    row->addWidget(keep);
+    m_unitsBar->hide();
+    connect(m_unitsConvert, &QPushButton::clicked, this, [this] { convertUnits(preferences::defaultUnits()); });
+    connect(keep, &QPushButton::clicked, m_unitsBar, &QWidget::hide);
+    // Another harness, or the units changed some other way: nothing to ask any more.
+    connect(m_document->model(), &HarnessModel::harnessReset, m_unitsBar, &QWidget::hide);
+    connect(m_document->model(), &HarnessModel::infoChanged, this, [this] {
+        if (m_document->model()->harness().info.units == preferences::defaultUnits())
+            m_unitsBar->hide();
+    });
+    return m_unitsBar;
+}
+
+void MainWindow::offerUnits()
+{
+    const Units theirs = m_document->model()->harness().info.units;
+    const Units mine = preferences::defaultUnits();
+    if (theirs == mine)
+        return;
+    m_unitsText->setText(tr("This harness is in %1; your preference is %2.").arg(unitsName(theirs), unitsName(mine)));
+    m_unitsConvert->setText(tr("Convert to %1").arg(unitsName(mine)));
+    m_unitsBar->show();
+}
+
+void MainWindow::convertUnits(Units units)
+{
+    if (auto command = tbh::app::convertUnits(m_document->model(), units)) {
+        m_document->undoStack()->push(command.release());
+        statusBar()->showMessage(tr("Every length is now in %1. No size changed; Undo goes back.").arg(unitsName(units)), 8000);
+    }
 }
 
 void MainWindow::newFile()
@@ -1512,10 +1600,13 @@ void MainWindow::printSheets(PrintContent content, PdfExportOptions::Only only)
     printer.setPageOrientation(QPageLayout::Landscape);
     PdfExportOptions options;
     ExportOptionsDialog::applyTitleBlockPreferences(options);
+    if (content == PrintContent::CutList)
+        options.units = m_bom->cutListUnits();
     if (content == PrintContent::BuildPackage) {
         const bool one = only != PdfExportOptions::Only::Package;
         ExportOptionsDialog sections(one ? tr("Print Current Sheet") : tr("Print Build Package"), std::nullopt, true,
                                      this);
+        sections.offerUnits(harness.info.units);
         if (one)
             sections.setCurrentSheet(currentSheetName(only));
         if (sections.exec() != QDialog::Accepted)
@@ -1549,6 +1640,7 @@ void MainWindow::exportPdf(PrintContent content, PdfExportOptions::Only only)
     const bool one = !cutList && only != PdfExportOptions::Only::Package;
     const QString title = cutList ? tr("Export Cut List") : one ? tr("Export Current Sheet") : tr("Export Build Package");
     ExportOptionsDialog choices(title, storedPageSize(harness), !cutList, this);
+    choices.offerUnits(harness.info.units, cutList ? std::optional(m_bom->cutListUnits()) : std::nullopt);
     if (one)
         choices.setCurrentSheet(currentSheetName(only));
     if (choices.exec() != QDialog::Accepted)

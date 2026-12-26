@@ -272,6 +272,24 @@ double standardRoundingMm(Units units)
     return units == Units::Inches ? 25.4 / 16 : 1.0;
 }
 
+double convertedRoundingMm(double roundingMm, Units from, Units to)
+{
+    // Millimeters and centimeters are the same steps.
+    if (roundingMm <= 0 || (from == Units::Inches) == (to == Units::Inches))
+        return roundingMm;
+    const double step = standardRoundingMm(to);
+    if (std::abs(roundingMm - standardRoundingMm(from)) < 1e-9)
+        return step;
+    return std::max(1.0, std::round(roundingMm / step)) * step;
+}
+
+void convertUnits(Harness &harness, Units units)
+{
+    harness.settings.lengthRoundingIncrementMm =
+        convertedRoundingMm(harness.settings.lengthRoundingIncrementMm, harness.info.units, units);
+    harness.info.units = units;
+}
+
 WireLength wireLength(const Harness &harness, const LayoutGraph &graph, const Wire &wire)
 {
     WireLength result;

@@ -1385,7 +1385,8 @@ private slots:
     }
 
     // New inch drawings round cut lengths up to 1/16 in, shown as such; switching the units
-    // takes the standard along in the same undo step, but not a rounding the user typed.
+    // takes the standard along in the same undo step, and a rounding the user typed to the
+    // nearest whole millimeter (1/8 in = 3.175 mm: 3 mm).
     void roundingFollowsTheUnits()
     {
         QSettings().clear(); // inches by default
@@ -1421,7 +1422,27 @@ private slots:
         QCOMPARE(stored(), 3.175); // 25.4 / 8
         QCOMPARE(field->text(), u"1/8"_s);
         choose(Units::Millimeters);
-        QCOMPARE(stored(), 3.175);
+        QCOMPARE(stored(), 3.0);
+        QCOMPARE(field->text(), u"3"_s);
+    }
+
+    // #32: Convert Units is one undo step and changes no size.
+    void convertUnitsIsOneStep()
+    {
+        QSettings().clear();
+        Document doc;
+        doc.newHarness();
+        HarnessModel *model = doc.model();
+        QVERIFY(!convertUnits(model, Units::Inches)); // it is in inches
+        const auto allowances = model->harness().settings.stripAllowanceMm;
+        doc.undoStack()->push(convertUnits(model, Units::Millimeters).release());
+        QCOMPARE(doc.undoStack()->count(), 1);
+        QCOMPARE(model->harness().info.units, Units::Millimeters);
+        QCOMPARE(model->harness().settings.lengthRoundingIncrementMm, 1.0);
+        QCOMPARE(model->harness().settings.stripAllowanceMm, allowances);
+        doc.undoStack()->undo();
+        QCOMPARE(model->harness().info.units, Units::Inches);
+        QCOMPARE(model->harness().settings.lengthRoundingIncrementMm, 1.5875);
     }
 
     // Saved drawings carry the old 1 mm default: opened in inches it becomes 1/16 in = 1.5875 mm.

@@ -33,9 +33,10 @@ public:
                       CostDate, CostNote, CostColumnCount };
     bool writeCostCsv(const QString &path, QString *error) const;
     void exportCsv();
-    // Writes the export without dialogs. `perSection`: `path` is a directory and files are
+    // Writes the export without dialogs, in `units` (the harness's own if empty). `perSection`: `path` is a directory and files are
     // named "<base>-<section>.csv"; otherwise `path` is the file.
-    bool writeCsv(const QString &path, bool perSection, const QString &baseName, QString *error) const;
+    bool writeCsv(const QString &path, bool perSection, const QString &baseName, QString *error,
+                  std::optional<Units> units = {}) const;
     // Unticks every wire on the cut list; `confirm` asks first.
     void clearCutMarks(bool confirm = true);
     // Re-reads the preferences the tables use (wire color display, text size).
@@ -44,6 +45,13 @@ public:
     // in the tab's order if the user moved columns, without the columns they hid; empty when
     // the tab's columns are as they come (the printed default).
     QStringList cutListPrintColumns() const;
+
+    // #32: the units the Cut List tab shows, prints and exports its lengths in, e.g. mm for a
+    // cutting machine: the harness's own unless the user picked others there (remembered).
+    Units cutListUnits() const;
+    void setCutListUnits(std::optional<Units> units);
+    // The wire cut list as CSV, in cutting order and in cutListUnits().
+    bool writeCutListCsv(const QString &path, QString *error) const;
 
     // Which text size preference this view uses: the main window's BOM, or a BOM in a window
     // of its own. Default: main window.
@@ -77,6 +85,9 @@ private:
     void scheduleRefresh();
     void refreshCost();
     void exportCostCsv();
+    void exportCutListCsv();
+    // The BOM with every length, and the rounding of cut lengths, in `units`.
+    bom::Bom bomIn(Units units) const;
     QString exportBaseName() const;
     // #33: goes to the next line marked with a warning, on its tab, and says what it lacks.
     void showNextFlagged();
@@ -111,6 +122,7 @@ private:
     bool m_filling = false;
     QLabel *m_summary;
     QLabel *m_cutSummary;
+    QComboBox *m_cutUnits;
     QComboBox *m_textSize;
     QTableWidget *m_wires;
     QTableWidget *m_cutList;

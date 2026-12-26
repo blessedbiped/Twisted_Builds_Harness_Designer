@@ -14,7 +14,9 @@
 #include <memory>
 #include <optional>
 
+class QFrame;
 class QLabel;
+class QPushButton;
 class QLineEdit;
 class QTabWidget;
 class QMenu;
@@ -60,6 +62,8 @@ public:
 
     // Opens without prompting (used for command-line arguments).
     bool openFile(const QString &path);
+    // #32: every length of the harness in `units`, as one undo step.
+    void convertUnits(Units units);
 
 protected:
     // Opens files the system hands to the app (double-clicking a .tbh file on macOS
@@ -170,6 +174,12 @@ private:
     Autosave *m_autosave = nullptr;
     QLabel *m_autosaveStatus = nullptr; // "Autosaved 12:03" in the status bar
     QTabWidget *m_tabs = nullptr;
+    // #32: over the pages when a file opens in other units than the user's preference.
+    QWidget *createUnitsBar();
+    void offerUnits();
+    QFrame *m_unitsBar = nullptr;
+    QLabel *m_unitsText = nullptr;
+    QPushButton *m_unitsConvert = nullptr;
     QSplitter *m_splitter = nullptr;
     QAction *m_splitAction = nullptr;
     QToolButton *m_splitButton = nullptr;

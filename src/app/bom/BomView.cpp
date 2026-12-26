@@ -7,6 +7,7 @@
 #include "bom/CheckBoxDelegate.h"
 #include "bom/WireColorDelegate.h"
 #include "calc/Idents.h"
+#include "calc/WireLength.h"
 #include "print/PdfExport.h"
 #include "ui/TableColumns.h"
 #include "commands/EntityCommands.h"
@@ -15,11 +16,17 @@
 #include "ui/IdentStrip.h"
 #include "ui/PricesPage.h"
 #include "ui/TextSizeCombo.h"
+#include "ui/UnitsCombo.h"
 #include "ui/WireColors.h"
 #include "ui/properties/PanelWidgets.h"
 
 #include <QApplication>
 #include <QComboBox>
+#include <QDialog>
+#include <QDialogButtonBox>
+#include <QFormLayout>
+#include <QRadioButton>
+#include <QSettings>
 #include <QDir>
 #include <QFileDialog>
 #include <QFileInfo>
@@ -55,6 +62,7 @@ enum CutColumn {
 };
 
 // Sort value for columns whose text does not sort right (numbers, check boxes).
+constexpr auto kCutListUnitsKey = "bom/cutListUnits";
 constexpr int kSortRole = Qt::UserRole + 1;
 // Cut length in mm on the length cell (unset: not routed).
 constexpr int kCutMmRole = Qt::UserRole;
@@ -304,10 +312,32 @@ BomView::BomView(Document *document, QWidget *parent)
     printCutButton->setToolTip(tr("Print the cut list in cutting order, with a box to tick for each wire."));
     auto *exportCutButton = new QPushButton(tr("Export PDF..."), cutPage);
     exportCutButton->setToolTip(tr("Save the cut list as a PDF."));
+    auto *csvCutButton = new QPushButton(tr("Export CSV..."), cutPage);
+    csvCutButton->setAccessibleName(tr("Export the cut list as CSV"));
+    csvCutButton->setToolTip(tr("Save the cut list as a CSV file in cutting order, e.g. for a wire cutting machine."));
+    m_cutUnits = new QComboBox(cutPage);
+    m_cutUnits->setObjectName(QStringLiteral("cutListUnits"));
+    m_cutUnits->setAccessibleName(tr("Cut list lengths in"));
+    m_cutUnits->setToolTip(tr("The units of the lengths here, on the printed cut list and in its PDF and CSV, e.g. millimeters "
+                              "for a cutting machine. The harness does not change. Cut lengths are rounded up to whole "
+                              "millimeters, or to 1/16 inch."));
+    m_cutUnits->addItem(tr("As the harness"), -1);
+    fillUnitsCombo(m_cutUnits);
+    m_cutUnits->setCurrentIndex(std::max(0, m_cutUnits->findData(QSettings().value(kCutListUnitsKey, -1).toInt())));
+    auto *cutUnitsLabel = new QLabel(tr("Lengths in:"), cutPage);
+    cutUnitsLabel->setBuddy(m_cutUnits);
+    connect(m_cutUnits, &QComboBox::activated, this, [this] {
+        const int units = m_cutUnits->currentData().toInt();
+        setCutListUnits(units < 0 ? std::nullopt : std::optional(Units(units)));
+    });
+    connect(csvCutButton, &QPushButton::clicked, this, &BomView::exportCutListCsv);
     auto *cutBar = new QHBoxLayout;
     cutBar->addWidget(m_cutSummary, 1);
+    cutBar->addWidget(cutUnitsLabel);
+    cutBar->addWidget(m_cutUnits);
     cutBar->addWidget(printCutButton);
     cutBar->addWidget(exportCutButton);
+    cutBar->addWidget(csvCutButton);
     cutBar->addSpacing(12);
     cutBar->addWidget(clearCutButton);
     connect(printCutButton, &QPushButton::clicked, this, &BomView::printCutListRequested);
@@ -401,6 +431,31 @@ QStringList BomView::cutListPrintColumns() const
     return keys;
 }
 
+Units BomView::cutListUnits() const
+{
+    const int units = m_cutUnits->currentData().toInt();
+    return units < 0 ? m_document->model()->harness().info.units : Units(units);
+}
+
+void BomView::setCutListUnits(std::optional<Units> units)
+{
+    m_cutUnits->setCurrentIndex(m_cutUnits->findData(units ? int(*units) : -1));
+    if (units)
+        QSettings().setValue(kCutListUnitsKey, int(*units));
+    else
+        QSettings().remove(kCutListUnitsKey);
+    refresh();
+}
+
+bom::Bom BomView::bomIn(Units units) const
+{
+    Harness harness = m_document->model()->harness();
+    if (harness.info.units == units)
+        return m_bom;
+    calc::convertUnits(harness, units);
+    return bom::buildBom(harness, m_document->model()->library());
+}
+
 void BomView::scheduleRefresh()
 {
     if (m_pending)
@@ -446,29 +501,32 @@ void BomView::refresh()
     }
 
     // #16: supplied (pre-made) wires.
-    m_supplied->setRowCount(int(m_bom.supplied.size()));
-    for (int r = 0; r < int(m_bom.supplied.size()); ++r) {
-        const bom::SuppliedLine &s = m_bom.supplied[size_t(r)];
+    // #32: the Cut List tab may be in units of its own.
+    const Units cutUnits = cutListUnits();
+    const bom::Bom cutBom = bomIn(cutUnits);
+    m_supplied->setRowCount(int(cutBom.supplied.size()));
+    for (int r = 0; r < int(cutBom.supplied.size()); ++r) {
+        const bom::SuppliedLine &s = cutBom.supplied[size_t(r)];
         const QStringList texts{s.circuitId, s.name, s.endA, s.endB,
                                 s.stripeColor.isEmpty() ? s.baseColor : s.baseColor + u'/' + s.stripeColor,
                                 gaugeText(s.gauge), s.partNumber,
-                                s.suppliedMm ? formatLength(*s.suppliedMm, units) : QString(),
-                                s.trimToMm ? formatLength(*s.trimToMm, units) : QString()};
+                                s.suppliedMm ? formatLength(*s.suppliedMm, cutUnits) : QString(),
+                                s.trimToMm ? formatLength(*s.trimToMm, cutUnits) : QString()};
         for (int c = 0; c < int(texts.size()); ++c)
             m_supplied->setItem(r, c, cell(texts[c], c >= 7));
         if (s.trimSet)
             m_supplied->item(r, 8)->setToolTip(
-                s.trimNeededMm ? tr("Typed on the wire (its route needs %1)").arg(formatLength(*s.trimNeededMm, units))
+                s.trimNeededMm ? tr("Typed on the wire (its route needs %1)").arg(formatLength(*s.trimNeededMm, cutUnits))
                                : tr("Typed on the wire"));
         else if (s.trimToMm)
             m_supplied->item(r, 8)->setToolTip(tr("What its route needs (type another in the wire's Properties)"));
     }
-    m_supplied->setVisible(!m_bom.supplied.empty());
+    m_supplied->setVisible(!cutBom.supplied.empty());
 
     // Splice coverings.
-    m_spliceCoverings->setRowCount(int(m_bom.spliceCoverings.size()));
-    for (int r = 0; r < int(m_bom.spliceCoverings.size()); ++r) {
-        const bom::SpliceCoveringLine &c = m_bom.spliceCoverings[size_t(r)];
+    m_spliceCoverings->setRowCount(int(cutBom.spliceCoverings.size()));
+    for (int r = 0; r < int(cutBom.spliceCoverings.size()); ++r) {
+        const bom::SpliceCoveringLine &c = cutBom.spliceCoverings[size_t(r)];
         m_spliceCoverings->setItem(r, 0, cell(c.spliceLabel));
         m_spliceCoverings->setItem(r, 1, cell(bom::coveringKindName(c.kind)));
         auto *part = cell(c.part);
@@ -478,12 +536,16 @@ void BomView::refresh()
         else if (c.automatic)
             part->setToolTip(tr("Picked by Auto"));
         m_spliceCoverings->setItem(r, 2, part);
-        m_spliceCoverings->setItem(r, 3, cell(formatLength(c.lengthMm, units), true));
+        m_spliceCoverings->setItem(r, 3, cell(formatLength(c.lengthMm, cutUnits), true));
     }
-    m_spliceCoverings->setVisible(!m_bom.spliceCoverings.empty());
+    m_spliceCoverings->setVisible(!cutBom.spliceCoverings.empty());
 
     // In cutting order, so # is the order the printed cut list uses.
-    const std::vector<bom::CutLine> cutLines = bom::cutListInCuttingOrder(m_bom.cutList);
+    const std::vector<bom::CutLine> cutLines = bom::cutListInCuttingOrder(cutBom.cutList);
+    // What a tick is compared with: the harness's own cut length, whatever units it is shown in.
+    QHash<QString, std::optional<double>> harnessCut;
+    for (const bom::CutLine &c : m_bom.cutList)
+        harnessCut.insert(c.wireId, c.cutMm);
     m_cutList->setSortingEnabled(false);
     m_cutList->setRowCount(int(cutLines.size()));
     for (int r = 0; r < int(cutLines.size()); ++r) {
@@ -514,9 +576,9 @@ void BomView::refresh()
         idents->setData(kIdentColorsBRole, c.identColorsB);
         idents->setToolTip(idents->text());
         m_cutList->setItem(r, CutIdents, idents);
-        auto *length = cell(c.cutMm ? formatLength(*c.cutMm, units) : QString(), true);
+        auto *length = cell(c.cutMm ? formatLength(*c.cutMm, cutUnits) : QString(), true);
         if (c.cutMm) {
-            length->setData(kCutMmRole, *c.cutMm);
+            length->setData(kCutMmRole, harnessCut.value(c.wireId).value_or(*c.cutMm));
             length->setData(kSortRole, *c.cutMm);
         }
         m_cutList->setItem(r, CutLength, length);
@@ -913,9 +975,11 @@ void BomView::removeExtra()
         new RemoveEntityCommand<BomExtra>(m_document->model(), id, tr("Remove BOM item")));
 }
 
-bool BomView::writeCsv(const QString &path, bool perSection, const QString &baseName, QString *error) const
+bool BomView::writeCsv(const QString &path, bool perSection, const QString &baseName, QString *error,
+                       std::optional<Units> chosen) const
 {
-    const Units units = m_document->model()->harness().info.units;
+    const Units units = chosen.value_or(m_document->model()->harness().info.units);
+    const bom::Bom bom = bomIn(units);
     // UTF-8 with a byte-order mark so spreadsheet apps read symbols correctly.
     auto write = [&](const QString &file, const QString &csv) {
         QSaveFile out(file);
@@ -928,16 +992,48 @@ bool BomView::writeCsv(const QString &path, bool perSection, const QString &base
         return true;
     };
     if (!perSection)
-        return write(path, bom::bomToCsv(m_bom, units));
+        return write(path, bom::bomToCsv(bom, units));
     for (bom::CsvSection section : bom::kCsvSections) {
-        if (!bom::sectionExported(m_bom, section))
+        if (!bom::sectionExported(bom, section))
             continue;
         const QString file = QDir(path).filePath(
             QStringLiteral("%1-%2.csv").arg(baseName, bom::sectionFileName(section)));
-        if (!write(file, bom::sectionToCsv(m_bom, section, units)))
+        if (!write(file, bom::sectionToCsv(bom, section, units)))
             return false;
     }
     return true;
+}
+
+bool BomView::writeCutListCsv(const QString &path, QString *error) const
+{
+    const Units units = cutListUnits();
+    bom::Bom list = bomIn(units);
+    list.cutList = bom::cutListInCuttingOrder(list.cutList);
+    QSaveFile out(path);
+    const QByteArray data = QByteArrayLiteral("\xEF\xBB\xBF")
+                            + bom::sectionToCsv(list, bom::CsvSection::CutList, units).toUtf8();
+    if (out.open(QIODevice::WriteOnly) && out.write(data) == data.size() && out.commit())
+        return true;
+    if (error)
+        *error = tr("Could not write %1: %2").arg(QDir::toNativeSeparators(path), out.errorString());
+    return false;
+}
+
+void BomView::exportCutListCsv()
+{
+    QString path = QFileDialog::getSaveFileName(
+        this, tr("Export Cut List"),
+        QDir(fileFolders::exportFolder(m_document->filePath())).filePath(exportBaseName() + QStringLiteral("-cut-list.csv")),
+        tr("CSV files (*.csv)"));
+    if (path.isEmpty())
+        return;
+    if (!path.endsWith(QStringLiteral(".csv"), Qt::CaseInsensitive))
+        path += QStringLiteral(".csv");
+    QString error;
+    if (writeCutListCsv(path, &error))
+        fileFolders::rememberExport(m_document->filePath(), QFileInfo(path).absolutePath());
+    else
+        QMessageBox::warning(this, tr("Export Cut List"), error);
 }
 
 bool BomView::writeCostCsv(const QString &path, QString *error) const
@@ -979,34 +1075,48 @@ void BomView::exportCostCsv()
 
 void BomView::exportCsv()
 {
-    QMessageBox choice(QMessageBox::Question, tr("Export BOM"), tr("Export the BOM as:"), QMessageBox::Cancel, this);
-    QPushButton *combined = choice.addButton(tr("One File"), QMessageBox::AcceptRole);
-    QPushButton *separate = choice.addButton(tr("One File per Section"), QMessageBox::AcceptRole);
-    choice.setInformativeText(tr("Lengths are exported in %1.").arg(unitsSymbol(m_document->model()->harness().info.units)));
-    choice.exec();
-    if (choice.clickedButton() != combined && choice.clickedButton() != separate)
+    QDialog choice(this);
+    choice.setWindowTitle(tr("Export BOM"));
+    auto *one = new QRadioButton(tr("&One file with every section"), &choice);
+    auto *separate = new QRadioButton(tr("One file per &section, in a folder"), &choice);
+    one->setChecked(true);
+    auto *lengths = new QComboBox(&choice);
+    fillUnitsCombo(lengths);
+    setComboUnits(lengths, m_document->model()->harness().info.units);
+    auto *form = new QFormLayout;
+    form->addRow(tr("&Lengths in:"), lengths);
+    auto *buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &choice);
+    connect(buttons, &QDialogButtonBox::accepted, &choice, &QDialog::accept);
+    connect(buttons, &QDialogButtonBox::rejected, &choice, &QDialog::reject);
+    auto *choices = new QVBoxLayout(&choice);
+    choices->addWidget(one);
+    choices->addWidget(separate);
+    choices->addLayout(form);
+    choices->addWidget(buttons);
+    if (choice.exec() != QDialog::Accepted)
         return;
+    const Units units = comboUnits(lengths);
 
     const QString base = exportBaseName();
     const QString startDir = fileFolders::exportFolder(m_document->filePath());
     QString error;
     bool ok = false;
     QString target;
-    if (choice.clickedButton() == combined) {
+    if (one->isChecked()) {
         target = QFileDialog::getSaveFileName(this, tr("Export BOM"), QDir(startDir).filePath(base + QStringLiteral("-bom.csv")),
                                               tr("CSV files (*.csv)"));
         if (target.isEmpty())
             return;
         if (!target.endsWith(QStringLiteral(".csv"), Qt::CaseInsensitive))
             target += QStringLiteral(".csv");
-        ok = writeCsv(target, false, base, &error);
+        ok = writeCsv(target, false, base, &error, units);
         if (ok)
             fileFolders::rememberExport(m_document->filePath(), QFileInfo(target).absolutePath());
     } else {
         target = QFileDialog::getExistingDirectory(this, tr("Export BOM to Folder"), startDir);
         if (target.isEmpty())
             return;
-        ok = writeCsv(target, true, base, &error);
+        ok = writeCsv(target, true, base, &error, units);
         if (ok)
             fileFolders::rememberExport(m_document->filePath(), target);
     }

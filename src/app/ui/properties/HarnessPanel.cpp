@@ -221,15 +221,15 @@ void HarnessPanel::pushInfo(HarnessInfo info)
     HarnessModel *model = m_document->model();
     if (info == model->harness().info)
         return;
-    // The standard rounding follows the units (1/16 in, 1 mm); one the user chose stays.
+    // The cut length rounding follows the units (1/16 in, 1 mm).
     const Units before = model->harness().info.units;
     const Units after = info.units;
     UndoBatch batch(m_document->undoStack(), tr("Edit harness info"));
     batch.push(std::make_unique<SetHarnessInfoCommand>(model, std::move(info)));
     Settings settings = model->harness().settings;
-    if (calc::standardRoundingMm(before) != calc::standardRoundingMm(after)
-        && std::abs(settings.lengthRoundingIncrementMm - calc::standardRoundingMm(before)) < 1e-9) {
-        settings.lengthRoundingIncrementMm = calc::standardRoundingMm(after);
+    const double rounding = calc::convertedRoundingMm(settings.lengthRoundingIncrementMm, before, after);
+    if (rounding != settings.lengthRoundingIncrementMm) {
+        settings.lengthRoundingIncrementMm = rounding;
         batch.push(std::make_unique<SetHarnessSettingsCommand>(model, std::move(settings)));
     }
 }

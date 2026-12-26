@@ -1465,6 +1465,8 @@ QString noticeText(const QString &text, const QString &company, int year)
 
 Harness shareSafeHarness(Harness h, const PdfExportOptions &options)
 {
+    if (options.units)
+        calc::convertUnits(h, *options.units);
     if (options.hideHarnessPartNumber)
         h.info.partNumber.clear();
     if (options.hidePartNumbers) {
@@ -1603,6 +1605,7 @@ int paintSheets(const HarnessModel &source, QPagedPaintDevice &device, PrintCont
     if (drawings && options.bom && options.balloons && !onlyOne) {
         PdfExportOptions makers;
         makers.hideManufacturers = options.hideManufacturers;
+        makers.units = options.units;
         balloonBom = bom::buildBom(shareSafeHarness(source.harness(), makers), model.library());
     }
     const SceneOverlay layoutBalloons = [&](QPainter &p, const QTransform &toPage, const QRectF &area) {
@@ -1712,6 +1715,7 @@ int paintSheets(const HarnessModel &source, QPagedPaintDevice &device, PrintCont
     if (drawings && options.bom && !onlyOne) {
         PdfExportOptions makers;
         makers.hideManufacturers = options.hideManufacturers;
+        makers.units = options.units;
         bomTables = bomBlocks(shareSafeHarness(source.harness(), makers), model.library(), options.balloons);
         dropColumns(bomTables, options);
         fitNotes(bomTables, painter, content.width());
@@ -1724,6 +1728,7 @@ int paintSheets(const HarnessModel &source, QPagedPaintDevice &device, PrintCont
     if (drawings && options.printsCostSheet() && !onlyOne) {
         PdfExportOptions makers;
         makers.hideManufacturers = options.hideManufacturers;
+        makers.units = options.units;
         cost = costBlocks(shareSafeHarness(source.harness(), makers), model.library(), options.currency);
         fitNotes(cost, painter, content.width());
     }

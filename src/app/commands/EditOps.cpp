@@ -981,6 +981,23 @@ std::unique_ptr<QUndoCommand> updateFreeEnd(HarnessModel *model, const FreeEnd &
     return macro;
 }
 
+std::unique_ptr<QUndoCommand> convertUnits(HarnessModel *model, Units units)
+{
+    const Harness &h = model->harness();
+    if (h.info.units == units)
+        return nullptr;
+    HarnessInfo info = h.info;
+    info.units = units;
+    Settings settings = h.settings;
+    settings.lengthRoundingIncrementMm =
+        calc::convertedRoundingMm(settings.lengthRoundingIncrementMm, h.info.units, units);
+    auto macro = std::make_unique<QUndoCommand>(Tr::tr("Convert units"));
+    new SetHarnessInfoCommand(model, std::move(info), macro.get());
+    if (settings != h.settings)
+        new SetHarnessSettingsCommand(model, std::move(settings), macro.get());
+    return macro;
+}
+
 std::unique_ptr<QUndoCommand> makeCable(HarnessModel *model, const std::vector<QString> &wireIds,
                                         const QString &label, QString *newCableId)
 {

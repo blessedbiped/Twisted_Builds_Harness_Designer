@@ -180,6 +180,10 @@ std::unique_ptr<QUndoCommand> replaceFreeEndWithSplice(HarnessModel *model, cons
 // node (eyelet or flying lead). Returns null if nothing changes.
 std::unique_ptr<QUndoCommand> updateFreeEnd(HarnessModel *model, const FreeEnd &updated, const QString &text);
 
+// #32: the whole harness in other units (calc::convertUnits()): what lengths are shown and
+// typed in, and the cut length rounding. Null if it is in `units` already.
+std::unique_ptr<QUndoCommand> convertUnits(HarnessModel *model, Units units);
+
 // ---- Cables ----
 // Deleting a cable (removeItems' `cableIds`) only ungroups: its wires stay.
 

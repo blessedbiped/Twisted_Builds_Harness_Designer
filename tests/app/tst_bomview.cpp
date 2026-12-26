@@ -4,6 +4,7 @@
 #include "Document.h"
 #include "LibraryStore.h"
 #include "io/HarnessJson.h"
+#include "io/TbhFile.h"
 #include "Translations.h"
 #include "bom/BomView.h"
 #include "bom/CheckBoxDelegate.h"
@@ -343,6 +344,82 @@ private slots:
 
         QVERIFY(!view.writeCsv(dir.filePath(u"no/such/dir/x.csv"_s), false, u"x"_s, &error));
         QVERIFY(!error.isEmpty());
+    }
+
+    // #32: an inch harness with its cut list in millimeters, for a cutting machine. w1 is cut
+    // 809.625 mm = 31.875 in, or 809 mm (tst_wirelength, convertedToOtherUnits).
+    void cutListInOtherUnits()
+    {
+        QSettings().remove(u"bom/cutListUnits"_s);
+        Document document;
+        Harness h = sample();
+        h.info.units = Units::Inches;
+        h.settings.lengthRoundingIncrementMm = 1.5875;
+        document.model()->reset(h);
+        BomView view(&document);
+        auto *table = view.findChild<QTableWidget *>(u"cutListTable"_s);
+        QVERIFY(table);
+        auto shown = [&] {
+            QStringList texts;
+            for (int r = 0; r < table->rowCount(); ++r)
+                for (int c = 0; c < table->columnCount(); ++c)
+                    texts << table->item(r, c)->text();
+            return texts;
+        };
+        QCOMPARE(view.cutListUnits(), Units::Inches);
+        QVERIFY2(shown().contains(u"31.875 in"_s) || shown().contains(u"31.88 in"_s), qPrintable(shown().join(u'|')));
+        document.model()->setCutMark(u"w1"_s, CutMark{u"w1"_s, 809.625});
+        view.setCutListUnits(Units::Millimeters);
+        QVERIFY2(shown().contains(u"809 mm"_s), qPrintable(shown().join(u'|')));
+        // Ticked at the harness's own length: not reported as changed.
+        QVERIFY(!view.findChild<QLabel *>(u"cutSummary"_s)->text().contains(u"changed"_s));
+        QCOMPARE(document.model()->harness().info.units, Units::Inches); // the harness stays
+        QTemporaryDir dir;
+        QString error;
+        const QString file = dir.filePath(u"cut.csv"_s);
+        QVERIFY2(view.writeCutListCsv(file, &error), qPrintable(error));
+        const QString csv = QString::fromUtf8(readFile(file));
+        QVERIFY2(csv.contains(u"Cut length (mm)"_s) && csv.contains(u",809,"_s), qPrintable(csv));
+        // The whole BOM in units picked for that export.
+        QVERIFY(view.writeCsv(file, false, u"x"_s, &error, Units::Centimeters));
+        QVERIFY(QString::fromUtf8(readFile(file)).contains(u",80.9,"_s));
+        // Remembered: the next view starts in millimeters.
+        BomView again(&document);
+        QCOMPARE(again.cutListUnits(), Units::Millimeters);
+        again.setCutListUnits(std::nullopt);
+        QCOMPARE(again.cutListUnits(), Units::Inches);
+    }
+
+    // #32: a file in other units than the preference offers to convert it; one undo step.
+    void openedInOtherUnits()
+    {
+        QSettings().clear(); // inches by default
+        QDir(Autosave::recoveryDirectory()).removeRecursively();
+        QTemporaryDir dir;
+        Harness h = sample();
+        h.info.units = Units::Millimeters;
+        h.settings.lengthRoundingIncrementMm = 1.0;
+        const QString file = dir.filePath(u"metric.tbh"_s);
+        QString error;
+        QVERIFY2(io::writeTbhFile(file, h, &error), qPrintable(error));
+        Theme theme;
+        MainWindow window(&theme);
+        auto *bar = window.findChild<QWidget *>(u"unitsBar"_s);
+        QVERIFY(bar && bar->isHidden());
+        QVERIFY(window.openFile(file));
+        QVERIFY(!bar->isHidden());
+        auto *stack = window.findChild<Document *>()->undoStack();
+        QVERIFY(stack);
+        QCOMPARE(stack->count(), 0); // only asked
+        window.findChild<QPushButton *>(u"unitsConvert"_s)->click();
+        QCOMPARE(stack->count(), 1);
+        QVERIFY(bar->isHidden());
+        h.info.units = Units::Inches;
+        QVERIFY(io::writeTbhFile(file, h, &error));
+        stack->setClean();
+        QVERIFY(window.openFile(file));
+        QVERIFY(bar->isHidden()); // the user's own units
+        QSettings().clear();
     }
 
     void cutMarksTickOffWires()

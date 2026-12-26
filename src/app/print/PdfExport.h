@@ -21,6 +21,9 @@ struct PdfExportOptions
 {
     QPageSize pageSize{QPageSize::Letter}; // printed in landscape
     bool showBundleDiameters = true;
+    // #32: print lengths in these units, cut lengths rounded up to their step, whatever the
+    // harness is in. Empty: the harness's own.
+    std::optional<Units> units;
     // Columns of the printed wire cut list, by key (cutListColumnKeys()), in order; columns
     // left out are not printed. Empty: cutListPrintColumnKeys().
     QStringList cutListColumns;
@@ -107,7 +110,7 @@ QString defaultNoticeText();
 // from a "©" before {company} (or {company} alone) to the end of that sentence, so the
 // default reads "CONFIDENTIAL - for review only." (REQUIREMENTS.md R2: no built-in name).
 QString noticeText(const QString &text, const QString &company, int year);
-// The harness as printed with `options`' share-safe choices: part numbers (the harness's own
+// The harness as printed with `options`: in their units, and with their share-safe choices: part numbers (the harness's own
 // too, with hideHarnessPartNumber) and manufacturer names cleared where they are asked to be hidden.
 Harness shareSafeHarness(Harness harness, const PdfExportOptions &options);
 

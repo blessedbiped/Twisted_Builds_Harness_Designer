@@ -33,6 +33,31 @@ private slots:
         QCOMPARE(roundUpToIncrement(152.654, 1.5875), 153.9875);
     }
 
+    // #32: a harness drawn in inches, with 1/16 in (1.5875 mm) rounding.
+    //   w1: 750 + 20 ends + 38.5 loop = 808.5 mm.
+    //   inches: 808.5 / 1.5875 = 509.29, up to 510 = 809.625 mm (31 7/8 in)
+    //   millimeters: 1 mm steps, 809
+    void convertedToOtherUnits()
+    {
+        QCOMPARE(convertedRoundingMm(1.5875, Units::Inches, Units::Millimeters), 1.0);
+        QCOMPARE(convertedRoundingMm(1.0, Units::Centimeters, Units::Inches), 1.5875);
+        QCOMPARE(convertedRoundingMm(3.175, Units::Inches, Units::Centimeters), 3.0); // 1/8 in
+        QCOMPARE(convertedRoundingMm(5.0, Units::Millimeters, Units::Inches), 4.7625); // 5 / 1.5875 = 3.15: 3/16 in
+        QCOMPARE(convertedRoundingMm(5.0, Units::Millimeters, Units::Centimeters), 5.0);
+        QCOMPARE(convertedRoundingMm(0.5, Units::Millimeters, Units::Inches), 1.5875); // at least one step
+        QCOMPARE(convertedRoundingMm(0.0, Units::Inches, Units::Millimeters), 0.0);
+
+        Harness h = sample();
+        h.info.units = Units::Inches;
+        h.settings.lengthRoundingIncrementMm = 1.5875;
+        QCOMPARE(wireLength(h, LayoutGraph(h), wireById(h, u"w1"_s)).cutMm, 809.625);
+        const auto segments = h.layoutSegments;
+        convertUnits(h, Units::Millimeters);
+        QCOMPARE(h.info.units, Units::Millimeters);
+        QCOMPARE(wireLength(h, LayoutGraph(h), wireById(h, u"w1"_s)).cutMm, 809.0);
+        QVERIFY(h.layoutSegments == segments); // no size changes
+    }
+
     void pinToPin()
     {
         const Harness h = sample();

@@ -31,7 +31,10 @@ public:
                         QWidget *parent = nullptr);
 
     QPageSize::PageSizeId pageSize() const;
-    // The section choices into `options`.
+    // #32: a Lengths in list under the page size: `harness`'s own units, or all in another,
+    // starting at `chosen`. The choice is for this export only.
+    void offerUnits(Units harness, std::optional<Units> chosen = {});
+    // The section choices (and the units) into `options`.
     void applyTo(PdfExportOptions &options) const;
     // Remembers the choices (page size and sections). Called on accept().
     void save() const;
@@ -71,6 +74,7 @@ public:
 
 private:
     QComboBox *m_pageSize = nullptr;
+    QComboBox *m_units = nullptr;
     void updateOk();
     void setChoices(const PdfExportOptions &options);
     void refreshPresets();
