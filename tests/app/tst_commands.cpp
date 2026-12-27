@@ -1594,6 +1594,26 @@ private slots:
         QFile::remove(libraryStore::userLibraryPath());
     }
 
+    // #29: the ProWire markers a tester posted, not checked: approximate, no size or wire range.
+    void seedIdentMarkers()
+    {
+        const Library shipped = libraryStore::defaultLibrary();
+        QCOMPARE(shipped.identParts.size(), size_t(10));
+        for (int digit = 0; digit <= 9; ++digit) {
+            const IdentPart &p = shipped.identParts[size_t(digit)];
+            QCOMPARE(p.digit, digit);
+            QVERIFY(p.approximate && p.size.isEmpty() && !p.wireMinMm && !p.wireMaxMm);
+        }
+        QCOMPARE(shipped.identParts[0].partNumber, u"125-BLACK-250"_s);
+        QCOMPARE(shipped.identParts[7].partNumber, u"125-VIO-250"_s);
+        // An existing library gets them once.
+        Library older;
+        QSettings().setValue(u"library/seedEntriesOffered"_s, QStringList{});
+        QCOMPARE(libraryStore::withNewSeedEntries(older, shipped).identParts, shipped.identParts);
+        QVERIFY(libraryStore::withNewSeedEntries(older, shipped).identParts.empty());
+        QFile::remove(libraryStore::userLibraryPath());
+    }
+
     // TE's mm2 ratings (Phase 8) reach the user's copy of a seeded contact once, only where it
     // has no metric rating of its own; a drawing's embedded copy is not touched.
     void seedMetricRatingsReachExistingContacts()

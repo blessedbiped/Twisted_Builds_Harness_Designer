@@ -269,6 +269,21 @@ private slots:
         QCOMPARE(read(R"({"identParts":[{"partNumber":"A","digit":1},{"partNumber":"A","digit":2}]})"), QString());
     }
 
+    // A marker still marked approximate (the seeded kit, which takes any wire) gives way to the
+    // user's own, wherever it is listed.
+    void approximateOnesComeLast()
+    {
+        Library library = identLibrary();
+        IdentPart seeded;
+        seeded.partNumber = u"SEED-0"_s;
+        seeded.digit = 0;
+        seeded.approximate = true;
+        library.identParts.insert(library.identParts.begin(), seeded);
+        QCOMPARE(identPartFor(library, 0, 2.0)->partNumber, u"BIG-0"_s);
+        QCOMPARE(identPartFor(library, 0, 1.0)->partNumber, u"SMALL-0"_s);
+        QCOMPARE(identPartFor(library, 0, 5.0)->partNumber, u"SEED-0"_s); // too thick for both
+    }
+
     // Only the markers used travel with the harness, and a colleague's library lacks none.
     void embeddedInTheHarness()
     {

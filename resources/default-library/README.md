@@ -148,6 +148,15 @@ without a metric rating of their own; the copies inside saved drawings are not c
 lists separate size 20 contacts for 16 – 18 AWG wire; which one a shop uses is for them to
 choose, so none was added here.
 
+### Ident markers (v0.1.4, unverified)
+
+`identParts` lists ten ProWire markers, `125-BLACK-250` to `125-WHITE-250`, as a tester posted them on
+GitHub issue #29. They have not been checked against ProWire's own list (a web search on 2026-12-26
+found no page for them). The post gave no size or wire range, so both are left blank, which means a
+marker is offered for any wire. The digits follow the usual color code (0 black to 9 white). Any marker
+the user has entered or edited is used before these. **Check the packet before ordering.** The micro
+ident kit is not included.
+
 ### Coax cables (v0.1.4)
 
 `coaxParts` lists common RG types by name, no maker: impedance, outer diameter over the jacket and

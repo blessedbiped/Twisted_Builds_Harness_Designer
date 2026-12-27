@@ -26,7 +26,8 @@ QString identText(const QString &digits);
 QString identText(const QString &endA, const QString &endB);
 
 // The library's marker for `digit` on a wire of this outer diameter: the first one listed
-// for the digit whose wire range takes it. nullptr: none fits.
+// for the digit whose wire range takes it. Approximate ones (the seeded kit) only where no
+// other does, so a kit the user enters is used before them. nullptr: none fits.
 const IdentPart *identPartFor(const Library &library, int digit, double wireOdMm);
 
 struct IdentMarker

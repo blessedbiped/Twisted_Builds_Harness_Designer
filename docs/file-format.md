@@ -676,7 +676,7 @@ with new ids; embedded parts the user's libraries lack are added to the drawing'
 }
 ```
 
-(Example values for the format only; none are shipped.)
+(Example values for the format only; not a real kit.)
 
 - Optional; written only when the library has some. No schema bump: older versions ignore the
   key, and an older version that saves the user library drops it.
@@ -684,7 +684,8 @@ with new ids; embedded parts the user's libraries lack are added to the drawing'
 - `digit`: 0 to 9, required. `color`: a color code or `#rrggbb`; empty = the digit's usual
   color (0 BLK, 1 BRN, 2 RED, 3 ORN, 4 YEL, 5 GRN, 6 BLU, 7 VIO, 8 GRY, 9 WHT).
 - `wireMinMm` / `wireMaxMm`: the insulation diameters it goes on, both optional. A wire's marker
-  is the first one listed for its digit whose range takes the wire.
+  is the first one listed for its digit whose range takes the wire; an `approximate` one is used
+  only where no other takes it.
 - Markers used by the harness are embedded on save.
 
 ### Coax cables (`coaxParts`; v0.1.4, #34)

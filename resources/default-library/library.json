@@ -2959,6 +2959,88 @@
       ]
     }
   ],
+  "identParts": [
+    {
+      "approximate": true,
+      "description": "Ident marker 0, black",
+      "digit": 0,
+      "family": "ProWire ident kit",
+      "manufacturer": "ProWire",
+      "partNumber": "125-BLACK-250"
+    },
+    {
+      "approximate": true,
+      "description": "Ident marker 1, brown",
+      "digit": 1,
+      "family": "ProWire ident kit",
+      "manufacturer": "ProWire",
+      "partNumber": "125-BROWN-250"
+    },
+    {
+      "approximate": true,
+      "description": "Ident marker 2, red",
+      "digit": 2,
+      "family": "ProWire ident kit",
+      "manufacturer": "ProWire",
+      "partNumber": "125-RED-250"
+    },
+    {
+      "approximate": true,
+      "description": "Ident marker 3, orange",
+      "digit": 3,
+      "family": "ProWire ident kit",
+      "manufacturer": "ProWire",
+      "partNumber": "125-ORANGE-250"
+    },
+    {
+      "approximate": true,
+      "description": "Ident marker 4, yellow",
+      "digit": 4,
+      "family": "ProWire ident kit",
+      "manufacturer": "ProWire",
+      "partNumber": "125-YELLOW-250"
+    },
+    {
+      "approximate": true,
+      "description": "Ident marker 5, green",
+      "digit": 5,
+      "family": "ProWire ident kit",
+      "manufacturer": "ProWire",
+      "partNumber": "125-GREEN-250"
+    },
+    {
+      "approximate": true,
+      "description": "Ident marker 6, blue",
+      "digit": 6,
+      "family": "ProWire ident kit",
+      "manufacturer": "ProWire",
+      "partNumber": "125-BLUE-250"
+    },
+    {
+      "approximate": true,
+      "description": "Ident marker 7, violet",
+      "digit": 7,
+      "family": "ProWire ident kit",
+      "manufacturer": "ProWire",
+      "partNumber": "125-VIO-250"
+    },
+    {
+      "approximate": true,
+      "description": "Ident marker 8, gray",
+      "digit": 8,
+      "family": "ProWire ident kit",
+      "manufacturer": "ProWire",
+      "partNumber": "125-GRAY-250"
+    },
+    {
+      "approximate": true,
+      "description": "Ident marker 9, white",
+      "digit": 9,
+      "family": "ProWire ident kit",
+      "manufacturer": "ProWire",
+      "partNumber": "125-WHITE-250"
+    }
+  ],
   "pinParts": [
     {
       "approximate": true,

@@ -62,10 +62,16 @@ QString identText(const QString &endA, const QString &endB)
 
 const IdentPart *identPartFor(const Library &library, int digit, double wireOdMm)
 {
-    for (const IdentPart &p : library.identParts)
-        if (p.digit == digit && (!p.wireMinMm || wireOdMm >= *p.wireMinMm) && (!p.wireMaxMm || wireOdMm <= *p.wireMaxMm))
+    const IdentPart *unchecked = nullptr;
+    for (const IdentPart &p : library.identParts) {
+        if (p.digit != digit || (p.wireMinMm && wireOdMm < *p.wireMinMm) || (p.wireMaxMm && wireOdMm > *p.wireMaxMm))
+            continue;
+        if (!p.approximate)
             return &p;
-    return nullptr;
+        if (!unchecked)
+            unchecked = &p;
+    }
+    return unchecked;
 }
 
 std::vector<IdentMarker> identMarkers(const Library &library, const Wire &wire, const QString &digits)

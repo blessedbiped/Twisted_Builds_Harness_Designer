@@ -948,7 +948,7 @@ IdentPartsPage::IdentPartsPage(QWidget *parent)
 {
     auto *notice = new QLabel(tr("Ident markers are small colored heat shrink sleeves that spell a wire's circuit "
                                  "number, one color for each digit. The first marker listed for a digit that takes "
-                                 "the wire is used. A digit without one shows its usual color (MIL-STD-681) and no "
+                                 "the wire is used, one marked approximate only if no other does. A digit without one shows its usual color (MIL-STD-681) and no "
                                  "part number."),
                               this);
     notice->setWordWrap(true);
