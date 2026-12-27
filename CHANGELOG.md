@@ -16,10 +16,11 @@
 - **Connector views** ([#28](https://github.com/twisted-builds-llc/Twisted_Builds_Harness_Designer/issues/28)): give a housing in the parts library a picture (PNG, JPEG or
   SVG; *Choose...* or *Paste* a datasheet screenshot), and the build package prints the pictures of
   the connectors used, tiled, after the pinouts. Pictures are kept in the library and in the harness
-  files that use them, at most 512 KB each.
+  files that use them, at most 512 KB each. *Print scale* in the parts library (25% to 400%) makes a
+  picture print larger or smaller, and a connector's Properties show its picture.
 - **Suggested tooling** ([#27](https://github.com/twisted-builds-llc/Twisted_Builds_Harness_Designer/issues/27)): terminals, seals and plugs in the parts library take a crimper,
   locator, extraction and insertion tool (also as CSV import columns). The build package lists the
-  tools for the terminals used. No tools are seeded: fill in the ones your shop uses.
+  tools for the terminals used, and so does the BOM's *Tools* tab. No tools are seeded: fill in the ones your shop uses.
 - **All Sheets page fills the page** ([#26](https://github.com/twisted-builds-llc/Twisted_Builds_Harness_Designer/issues/26)): a schematic with many sheets prints them in rows, as
   large as fits, instead of ever smaller in one row. Untick *with an All Sheets overview page* in the
   export options to leave the page out.

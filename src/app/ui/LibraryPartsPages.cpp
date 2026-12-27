@@ -14,6 +14,7 @@
 
 #include <QComboBox>
 #include <QDoubleSpinBox>
+#include <QSpinBox>
 #include <QScrollArea>
 #include <QFormLayout>
 #include <QHBoxLayout>
@@ -140,6 +141,7 @@ ConnectorPartsPage::ConnectorPartsPage(QWidget *parent)
                                       "numbers. It prints on the Connector Views sheet of the build package and is kept "
                                       "in the harness files that use the housing."),
                                    110, m_form))
+    , m_viewImageScale(new QSpinBox(m_form))
     , m_layoutImage(new PictureField(tr("Layout picture of the housing"),
                                      tr("A PNG, JPEG or SVG outline drawn in the layout, on screen and printed, in place of "
                                         "the plug symbol. It is kept in the harness files that use the housing."),
@@ -220,6 +222,20 @@ ConnectorPartsPage::ConnectorPartsPage(QWidget *parent)
     form->addRow(tr("Impedance:"), m_impedance);
     form->addRow(tr("Coax cables:"), m_coaxCables);
     form->addRow(tr("Picture:"), m_viewImage);
+    m_viewImageScale->setObjectName(QStringLiteral("viewImageScale"));
+    m_viewImageScale->setRange(25, 400);
+    m_viewImageScale->setSingleStep(10);
+    m_viewImageScale->setSuffix(tr("%"));
+    m_viewImageScale->setAccessibleName(tr("Print scale of the picture"));
+    m_viewImageScale->setToolTip(tr("How large the picture prints on the Connector Views sheet. At 100% every picture covers "
+                                    "about the same area, 3.5 inches square, and pictures are made smaller to share a page. "
+                                    "Raise it for a picture with small text or wide margins. A picture above 100% is not made "
+                                    "smaller to share a page, but never prints larger than the page."));
+    m_viewImageScale->setEnabled(false);
+    form->addRow(tr("Print scale:"), m_viewImageScale);
+    connect(m_viewImage, &PictureField::pictureChanged, this, [this] {
+        m_viewImageScale->setEnabled(!m_viewImage->picture().isEmpty());
+    });
     auto *layoutPicture = new QWidget(m_form);
     auto *layoutPictureBox = new QVBoxLayout(layoutPicture);
     layoutPictureBox->setContentsMargins(0, 0, 0, 0);
@@ -376,6 +392,7 @@ void ConnectorPartsPage::show(int index)
     m_coaxCables->setText(joinList(part.coaxCables));
     m_accessories->setText(housingAccessoriesText(part.accessories));
     m_viewImage->setPicture(part.viewImage);
+    m_viewImageScale->setValue(part.viewImageScale);
     m_layoutImage->setPicture(part.layoutImage);
     m_layoutImageSize->setValue(part.layoutImageSize / kCanvasGrid);
     m_layoutImageWires->setCurrentIndex(m_layoutImageWires->findData(int(part.layoutImageWires)));
@@ -428,6 +445,7 @@ bool ConnectorPartsPage::storeCurrent(QString *error)
     part.accessories = *accessories;
     part.viewImage = m_viewImage->picture();
     const ConnectorPart defaults;
+    part.viewImageScale = part.viewImage.isEmpty() ? defaults.viewImageScale : m_viewImageScale->value();
     part.layoutImage = m_layoutImage->picture();
     part.layoutImageSize = part.layoutImage.isEmpty() ? defaults.layoutImageSize : m_layoutImageSize->value() * kCanvasGrid;
     part.layoutImageWires = part.layoutImage.isEmpty() ? defaults.layoutImageWires

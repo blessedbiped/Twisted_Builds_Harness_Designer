@@ -1003,7 +1003,8 @@ void drawSheetsTiled(QPainter &p, SchematicScene &scene, const QRectF &area)
     }
 }
 
-// #28: the pictures of the connectors, all with about the same area whatever their pixels.
+// #28: the pictures of the connectors, all with about the same area whatever their pixels,
+// times the scale the library gives each.
 constexpr qreal kViewSide = pt(252);      // 3.5 in: a square picture at its largest
 constexpr qreal kViewLabelHeight = pt(26); // the connectors' labels over the part number
 constexpr qreal kViewGap = pt(18);
@@ -1024,17 +1025,21 @@ std::vector<std::vector<ViewTile>> connectorViewPages(const Harness &harness, co
         const QSizeF size = partImage::size(view.part->viewImage);
         if (size.isEmpty())
             continue; // cannot be read
-        const qreal side = kViewSide / std::sqrt(size.width() * size.height());
-        sizes.push_back(size * side);
+        const qreal side = kViewSide * view.part->viewImageScale / 100.0 / std::sqrt(size.width() * size.height());
+        // One too large for the page is made to fit by itself, not by shrinking its neighbors.
+        const qreal most = std::min(area.width() / size.width(), (area.height() - kViewLabelHeight) / size.height());
+        sizes.push_back(size * std::min(side, most));
         views.push_back(std::move(view));
     }
     std::vector<std::vector<ViewTile>> pages;
     for (size_t first = 0; first < views.size();) {
         std::vector<QRectF> tiles;
+        bool enlarged = false; // a picture here is to print larger: do not shrink it again
         for (size_t count = 1; first + count <= views.size(); ++count) {
+            enlarged = enlarged || views[first + count - 1].part->viewImageScale > 100;
             const std::vector<QSizeF> some(sizes.begin() + qsizetype(first), sizes.begin() + qsizetype(first + count));
             std::vector<QRectF> next = tileInRows(some, area, kViewGap, kViewLabelHeight, 1.0);
-            if (count > 1 && next[0].width() < kViewSmallest * some[0].width())
+            if (count > 1 && next[0].width() < (enlarged ? 0.999 : kViewSmallest) * some[0].width())
                 break;
             tiles = std::move(next);
         }

@@ -595,6 +595,7 @@ void LibraryDialog::accept()
         compare.approximate = p.approximate;
         compare.extra = p.extra;
         compare.viewImage = p.viewImage; // adding a picture checks none of its values
+        compare.viewImageScale = p.viewImageScale;
         compare.layoutImage = p.layoutImage;
         compare.layoutImageSize = p.layoutImageSize;
         compare.layoutImageWires = p.layoutImageWires;

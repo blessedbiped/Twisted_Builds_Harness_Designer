@@ -74,6 +74,7 @@ struct ToolingLine
     PinPart::Tools tools;
 };
 std::vector<ToolingLine> toolingLines(const Harness &harness, const Library &library);
+std::vector<ToolingLine> toolingLines(const Bom &bom, const Library &library);
 
 // The housings whose picture (#28, ConnectorPart::viewImage) belongs with the pinouts: one per
 // part number, in connector order, with the connectors that use it. Connectors without a

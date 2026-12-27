@@ -667,6 +667,8 @@ struct ConnectorPart {
     // A picture of it, e.g. the mating face with its cavity numbers (#28): the bytes of a PNG,
     // JPEG or SVG file, given by the user. Empty = none.
     QByteArray viewImage;
+    // How large it prints, in percent of the size pictures print at by themselves.
+    int viewImageScale = 100;
     // #35: drawn in the layout in place of the plug symbol; bytes as viewImage. Empty = the
     // symbol. Its longer side is `layoutImageSize` drawing units (the grid is 10; the plug
     // symbol about 24), and the wires leave its `layoutImageWires` side: the picture is turned

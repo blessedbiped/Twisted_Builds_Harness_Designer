@@ -598,7 +598,9 @@ with new ids; embedded parts the user's libraries lack are added to the drawing'
 - `viewImage` (optional, v0.1.4, connector parts, #28; no schema bump): the housing's picture, the
   bytes of a PNG, JPEG or SVG file in base64. The app stores at most 512 KB, bitmaps at most 1200
   pixels on the longer side. A picture that cannot be read is left out of the drawing, not an
-  error. Omitted when there is none. Older versions keep it.
+  error. Omitted when there is none. Older versions keep it. With it, `viewImageScale` (whole
+  percent above 0, #28): how large it prints on the Connector Views sheet, 100 = the size pictures
+  print at by themselves. Omitted at 100, or without a picture.
 - `layoutImage` (optional, v0.1.4, connector parts, #35; no schema bump): the picture the layout
   shows for the housing, stored as `viewImage`. With it, `layoutImageSize`: its longer side in
   scene units (10 = one grid square), and `layoutImageWires` (`bottom` | `left` | `top` | `right`):

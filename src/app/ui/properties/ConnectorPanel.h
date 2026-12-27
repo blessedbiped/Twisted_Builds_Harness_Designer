@@ -26,6 +26,7 @@ struct Pin;
 
 namespace tbh::app {
 
+class PictureView;
 class PremadeIncludesEditor;
 
 class CommitTextEdit;
@@ -120,6 +121,7 @@ private:
     void refreshBoots();
     void openPatternDialog();
     void commitShownPins();
+    void refreshPicture();
 
     Document *m_document;
     QString m_id;
@@ -138,7 +140,8 @@ private:
     PremadeIncludesEditor *m_includes;
     QPushButton *m_detach = nullptr;  // #16 D12-3: Detach from pre-made part
     QPushButton *m_pattern = nullptr; // Pin labels... (off while the part fixes them)
-    QFormLayout *m_premadeRow = nullptr; // the form holding m_premade (row shown for pre-made only)
+    QFormLayout *m_premadeRow = nullptr; // the form holding m_premade and m_picture (rows shown when used)
+    PictureView *m_picture; // #28: the housing's picture in the library (row shown when it has one)
     QLineEdit *m_description;
     QComboBox *m_gender;
     CommitTextEdit *m_notes;

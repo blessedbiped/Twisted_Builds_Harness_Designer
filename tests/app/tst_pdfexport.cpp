@@ -514,6 +514,65 @@ private slots:
         }
     }
 
+    // #28: how large the pictures print. By themselves they cover 3.5 in x 3.5 in; the printer
+    // here has 1200 dots per inch, so a square is 4200 wide.
+    void connectorViewScale()
+    {
+        HarnessModel model;
+        Harness h = bomSample();
+        QVERIFY(h.connectors.size() >= 2);
+        Library library;
+        QString error;
+        for (size_t i = 0; i < 2; ++i) {
+            ConnectorPart housing;
+            housing.partNumber = h.connectors[i].partNumber = u"VIEW-%1"_s.arg(i);
+            for (const Pin &pin : h.connectors[i].pins)
+                housing.cavityLabels << pin.label;
+            QImage face(200, 200, QImage::Format_RGB32);
+            face.fill(i ? Qt::red : Qt::white);
+            housing.viewImage = partImage::prepared(face, &error);
+            QVERIFY2(!housing.viewImage.isEmpty(), qPrintable(error));
+            library.connectorParts.push_back(housing);
+        }
+        PdfExportOptions only;
+        only.layout = only.schematic = only.cutList = only.pinouts = false;
+        // The width of each picture, per sheet.
+        auto widths = [&](int first, int second) {
+            library.connectorParts[0].viewImageScale = first;
+            library.connectorParts[1].viewImageScale = second;
+            model.setUserLibrary(library);
+            model.reset(h);
+            RecordingPrinter printer;
+            paintSheets(model, printer, PrintContent::BuildPackage, only, nullptr);
+            std::vector<std::vector<int>> sheets;
+            for (const auto &images : printer.images()) {
+                sheets.emplace_back();
+                for (const QRectF &r : images)
+                    sheets.back().push_back(qRound(r.width()));
+            }
+            return sheets;
+        };
+        using Sheets = std::vector<std::vector<int>>;
+        const auto near = [](int a, int b) { return std::abs(a - b) <= 2; };
+        const Sheets plain = widths(100, 100);
+        QCOMPARE(plain.size(), size_t(1));
+        QCOMPARE(plain[0].size(), size_t(2));
+        QVERIFY(near(plain[0][0], 4200) && near(plain[0][1], 4200));
+        // 4200 x 0.5 and 4200 x 1.2, still side by side.
+        const Sheets scaled = widths(50, 120);
+        QCOMPARE(scaled.size(), size_t(1));
+        QVERIFY(near(scaled[0][0], 2100) && near(scaled[0][1], 5040));
+        // 4200 x 1.5 = 6300 each: 12600 is wider than the sheet's 12255, and there is no room
+        // below, so the second goes to a sheet of its own instead of both being shrunk.
+        const Sheets large = widths(150, 150);
+        QCOMPARE(large.size(), size_t(2));
+        QVERIFY(near(large[0].at(0), 6300) && near(large[1].at(0), 6300));
+        // As large as the sheet allows (9255 high with its title block), and its neighbor as it was.
+        const Sheets huge = widths(400, 100);
+        QVERIFY(huge[0].at(0) > 6300 && huge[0].at(0) < 9255);
+        QVERIFY(near(huge.back().back(), 4200));
+    }
+
     void partImages()
     {
         QString error;
@@ -1096,6 +1155,7 @@ private slots:
                                                "width='%2' height='56' rx='6' fill='none' stroke='black' stroke-width='2'/>"
                                                "<circle cx='20' cy='30' r='8' fill='none' stroke='black'/></svg>")
                                     .arg(width).arg(width - 4).toUtf8();
+            housing.viewImageScale = i == 1 ? 150 : 100;
             library.connectorParts.push_back(housing);
             PinPart terminal;
             terminal.partNumber = u"T-"_s + number;
@@ -1108,7 +1168,7 @@ private slots:
         withParts.reset(h);
         PdfExportOptions only;
         only.layout = only.schematic = only.cutList = only.pinouts = false;
-        QCOMPARE(exportBuildPackage(withParts, out + u"/connector-views.pdf"_s, only, nullptr), 2);
+        QVERIFY(exportBuildPackage(withParts, out + u"/connector-views.pdf"_s, only, nullptr) >= 2);
         LibraryDialog dialog(library);
         dialog.show();
         for (int tab : {2, 3}) {

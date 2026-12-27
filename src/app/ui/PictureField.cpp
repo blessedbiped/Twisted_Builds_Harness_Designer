@@ -16,6 +16,8 @@
 #include <QPushButton>
 #include <QVBoxLayout>
 
+#include <algorithm>
+
 namespace tbh::app {
 
 PictureField::PictureField(const QString &title, const QString &toolTip, int previewHeight, QWidget *parent)
@@ -107,6 +109,45 @@ void PictureField::showPicture()
         m_preview->setPixmap(pixmap);
     else
         m_preview->setText(tr("This picture cannot be read."));
+}
+
+PictureView::PictureView(QWidget *parent)
+    : QWidget(parent)
+{
+    setMinimumWidth(80);
+    setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
+}
+
+bool PictureView::setPicture(const QByteArray &picture)
+{
+    if (picture != m_data) {
+        m_data = picture;
+        m_picture = partImage::Picture(picture);
+        updateGeometry();
+        update();
+    }
+    return !m_picture.isNull();
+}
+
+QSize PictureView::sizeHint() const
+{
+    constexpr int width = 260;
+    if (m_picture.isNull())
+        return {width, 0};
+    const QSizeF size = m_picture.size();
+    return {width, std::clamp(qRound(width * size.height() / size.width()), 40, 180)};
+}
+
+void PictureView::paintEvent(QPaintEvent *)
+{
+    if (m_picture.isNull())
+        return;
+    QPainter painter(this);
+    painter.setRenderHints(QPainter::Antialiasing | QPainter::SmoothPixmapTransform);
+    const QSizeF size = m_picture.size().scaled(QSizeF(this->size()), Qt::KeepAspectRatio);
+    const QRectF target(QPointF((width() - size.width()) / 2, (height() - size.height()) / 2), size);
+    painter.fillRect(target, Qt::white); // as it prints: most are black line drawings
+    m_picture.paint(painter, target);
 }
 
 } // namespace tbh::app

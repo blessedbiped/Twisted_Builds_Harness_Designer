@@ -14,6 +14,7 @@ class QLabel;
 class QLineEdit;
 class QListWidget;
 class QPushButton;
+class QSpinBox;
 class QTableWidget;
 
 namespace tbh::app {
@@ -65,6 +66,7 @@ private:
     QLineEdit *m_impedance;  // #34
     QLineEdit *m_coaxCables; // #34
     PictureField *m_viewImage;   // #28
+    QSpinBox *m_viewImageScale;
     PictureField *m_layoutImage; // #35, with its size and side below it
     QDoubleSpinBox *m_layoutImageSize;
     QComboBox *m_layoutImageWires;

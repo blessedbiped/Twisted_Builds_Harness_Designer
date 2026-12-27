@@ -1387,6 +1387,10 @@ Library readLibrary(ObjectReader r)
             p.accessories.push_back(accessory);
         }
         p.viewImage = QByteArray::fromBase64(pr.string("viewImage").toLatin1());
+        const double viewScale = pr.number("viewImageScale", p.viewImageScale);
+        if (!(viewScale > 0))
+            fail(Tr::tr("Connector part \"%1\" has a picture scale that is not positive.").arg(p.partNumber));
+        p.viewImageScale = int(std::clamp(viewScale, 1.0, 10000.0));
         p.layoutImage = QByteArray::fromBase64(pr.string("layoutImage").toLatin1());
         p.layoutImageSize = pr.number("layoutImageSize", p.layoutImageSize);
         if (!(p.layoutImageSize > 0))
@@ -1610,6 +1614,10 @@ QJsonObject writeLibrary(const Library &library)
             o.remove(u"viewImage");
         else
             o[u"viewImage"] = QString::fromLatin1(p.viewImage.toBase64());
+        if (p.viewImage.isEmpty() || p.viewImageScale == 100)
+            o.remove(u"viewImageScale");
+        else
+            o[u"viewImageScale"] = p.viewImageScale;
         for (const char16_t *key : {u"layoutImage", u"layoutImageSize", u"layoutImageWires"})
             o.remove(QStringView(key));
         if (!p.layoutImage.isEmpty()) {

@@ -16,6 +16,7 @@
 #include "ui/properties/CablePanel.h"
 #include "io/TbhFile.h"
 #include "ui/properties/HarnessPanel.h"
+#include "ui/LibraryDialog.h"
 #include "ui/properties/ConnectorPanel.h"
 #include "ui/properties/PremadeIncludesEditor.h"
 #include "ui/RevisionHistoryDialog.h"
@@ -24,6 +25,7 @@
 #include <QCheckBox>
 #include <QComboBox>
 #include <QSpinBox>
+#include <QTabWidget>
 #include <QLabel>
 #include <QApplication>
 #include <QMessageBox>
@@ -846,6 +848,73 @@ private slots:
         // Another sheet without a list shows all pins (empty field).
         panel.setSchematicSheet(u"other"_s);
         QCOMPARE(field->text(), QString());
+    }
+
+    // #28: Properties shows the housing's picture, and the library page sets how large it prints.
+    void housingPicture()
+    {
+        Document doc;
+        ConnectorPart housing;
+        housing.partNumber = u"PIC-1"_s;
+        housing.cavityLabels = {u"1"_s};
+        // Red, 2:1.
+        housing.viewImage = "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 20'>"
+                            "<rect width='40' height='20' fill='#ff0000'/></svg>";
+        Library library;
+        library.connectorParts = {housing};
+        doc.model()->setUserLibrary(library);
+        Harness h = doc.model()->harness();
+        for (const QString &part : {u"PIC-1"_s, u"OTHER"_s}) {
+            Connector c;
+            c.id = part;
+            c.label = part;
+            c.partNumber = part;
+            c.pins.push_back(Pin{part + u"-p"_s, u"1"_s, {}, {}, {}, false, {}, {}, {}});
+            h.connectors.push_back(c);
+        }
+        doc.model()->reset(h);
+        ConnectorPanel panel(&doc);
+        auto *picture = panel.findChild<QWidget *>(u"housingPicture"_s);
+        QVERIFY(picture);
+        panel.resize(420, 700);
+        panel.setConnector(u"PIC-1"_s);
+        panel.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&panel));
+        QVERIFY(picture->isVisible());
+        QCOMPARE(picture->height(), 130); // 260 wide at 2:1
+        const QImage shown = picture->grab().toImage();
+        QCOMPARE(shown.pixelColor(shown.width() / 2, shown.height() / 2), QColor(255, 0, 0));
+        if (const QString out = qEnvironmentVariable("TBH_SCREENSHOT_DIR"); !out.isEmpty())
+            panel.grab().save(out + u"/connector-picture.png"_s);
+        // No row for a connector without one; it follows the library and the part number.
+        panel.setConnector(u"OTHER"_s);
+        QVERIFY(!picture->isVisible());
+        ConnectorPart other = housing;
+        other.partNumber = u"OTHER"_s;
+        library.connectorParts.push_back(other);
+        doc.model()->setUserLibrary(library);
+        QVERIFY(picture->isVisible());
+        library.connectorParts[1].viewImage = "not a picture";
+        doc.model()->setUserLibrary(library);
+        QVERIFY(!picture->isVisible());
+        panel.hide(); // as the main window is before it goes: takes the focus out of its fields
+
+        LibraryDialog dialog(library);
+        auto *scale = dialog.findChild<QSpinBox *>(u"viewImageScale"_s);
+        QVERIFY(scale);
+        QCOMPARE(scale->value(), 100);
+        QVERIFY(scale->isEnabled()); // PIC-1 is selected
+        scale->setValue(150);
+        if (const QString out = qEnvironmentVariable("TBH_SCREENSHOT_DIR"); !out.isEmpty()) {
+            dialog.resize(1000, 950);
+            dialog.show();
+            dialog.findChild<QTabWidget *>()->setCurrentIndex(2);
+            QTest::qWait(50);
+            dialog.grab().save(out + u"/library-print-scale.png"_s);
+        }
+        dialog.accept();
+        QCOMPARE(dialog.library().connectorPart(u"PIC-1"_s)->viewImageScale, 150);
+        QCOMPARE(dialog.library().connectorPart(u"OTHER"_s)->viewImageScale, 100);
     }
 
     void pinTableOffersContactsOfCavitySize()

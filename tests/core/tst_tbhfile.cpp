@@ -674,6 +674,8 @@ private slots:
         QVERIFY(!plain.contains("layoutImage"));
         QVERIFY(!plain.contains("tools"));
         library.connectorParts[0].viewImage = QByteArray::fromHex("89504e470d0a1a0a00ff");
+        QVERIFY(!io::serializeLibrary(library).contains("viewImageScale")); // 100%: not written
+        library.connectorParts[0].viewImageScale = 150;
         library.connectorParts[0].layoutImage = "<svg/>"; // #35
         library.connectorParts[0].layoutImageSize = 85;
         library.connectorParts[0].layoutImageWires = PictureSide::Right;
@@ -682,6 +684,11 @@ private slots:
         const auto read = io::deserializeLibrary(io::serializeLibrary(library), &error);
         QVERIFY2(read, qPrintable(error));
         QCOMPARE(*read, library);
+        QByteArray wrong = io::serializeLibrary(library);
+        QVERIFY(wrong.contains("\"viewImageScale\": 150"));
+        wrong.replace("\"viewImageScale\": 150", "\"viewImageScale\": 0");
+        QVERIFY(!io::deserializeLibrary(wrong, &error));
+        QVERIFY(error.contains(u"picture scale"_s));
         Harness h = sampleHarness();
         h.connectors[0].partNumber = u"H1"_s;
         QCOMPARE(usedLibraryEntries(h, library).connectorParts.at(0).viewImage, library.connectorParts[0].viewImage);

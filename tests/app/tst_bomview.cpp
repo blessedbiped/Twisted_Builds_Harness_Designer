@@ -132,6 +132,55 @@ private slots:
         }
     }
 
+    // #27: the Tools tab lists what the Suggested Tooling sheet does, and follows the library.
+    void toolsTab()
+    {
+        Document document;
+        Library library;
+        PinPart terminal;
+        terminal.partNumber = u"0462-201-16141"_s;
+        terminal.description = u"Deutsch size 16"_s;
+        PinPart other;
+        other.partNumber = u"NO-TOOLS"_s;
+        library.pinParts = {terminal, other};
+        document.model()->setUserLibrary(library);
+        Harness h = bomSample();
+        h.connectors[0].pins[0].terminalPartNumber = terminal.partNumber;
+        h.connectors[0].pins[1].terminalPartNumber = other.partNumber;
+        document.model()->reset(h);
+        BomView view(&document);
+        auto *tabs = view.findChild<QTabWidget *>();
+        auto *table = view.findChild<QTableWidget *>(u"toolsTable"_s);
+        QVERIFY(table);
+        QCOMPARE(table->rowCount(), 0); // no part has any yet
+        library.pinParts[0].tools = {u"AF8"_s, u"TH474 (BK)"_s, u"0411-204-1605 (BL)"_s, {}};
+        document.model()->setUserLibrary(library);
+        QTRY_COMPARE(table->rowCount(), 1);
+        QStringList row;
+        for (int c = 0; c < table->columnCount(); ++c)
+            row << table->horizontalHeaderItem(c)->text() + u'=' + table->item(0, c)->text();
+        QCOMPARE(row, (QStringList{u"Part number=0462-201-16141"_s, u"Description=Deutsch size 16"_s, u"Crimper=AF8"_s,
+                                   u"Locator=TH474 (BK)"_s, u"Extraction=0411-204-1605 (BL)"_s, u"Insertion="_s}));
+        QVERIFY(!(table->editTriggers() & QAbstractItemView::DoubleClicked));
+        int tab = 0;
+        while (tab < tabs->count() && tabs->tabText(tab) != u"Tools"_s)
+            ++tab;
+        QVERIFY(tab < tabs->count());
+        QVERIFY(tabs->widget(tab)->isAncestorOf(table));
+        QVERIFY(tabs->tabIcon(tab).isNull());
+        if (const QString out = qEnvironmentVariable("TBH_SCREENSHOT_DIR"); !out.isEmpty()) {
+            view.resize(1100, 320);
+            view.show();
+            tabs->setCurrentIndex(tab);
+            QTest::qWait(50);
+            view.grab().save(out + u"/bom-tools.png"_s);
+        }
+        // The terminal off the pin: nothing to crimp.
+        h.connectors[0].pins[0].terminalPartNumber.clear();
+        document.model()->reset(h);
+        QTRY_COMPARE(table->rowCount(), 0);
+    }
+
     // A price typed in the main window goes to the user's library file, not to the harness.
     void pricesAreSavedToTheLibrary()
     {

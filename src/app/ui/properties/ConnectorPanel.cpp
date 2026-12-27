@@ -10,6 +10,7 @@
 #include "commands/UndoBatch.h"
 #include "model/Queries.h"
 #include "ui/ConnectorEdits.h"
+#include "ui/PictureField.h"
 #include "ui/PinPatternDialog.h"
 #include "ui/TableColumns.h"
 #include "ui/properties/PanelWidgets.h"
@@ -729,6 +730,7 @@ ConnectorPanel::ConnectorPanel(Document *document, QWidget *parent)
     , m_premade(new QWidget(this))
     , m_premadePart(new QLabel(m_premade))
     , m_includes(new PremadeIncludesEditor(1, m_premade))
+    , m_picture(new PictureView(this))
     , m_description(new QLineEdit(this))
     , m_gender(new QComboBox(this))
     , m_notes(new CommitTextEdit(this))
@@ -797,6 +799,7 @@ ConnectorPanel::ConnectorPanel(Document *document, QWidget *parent)
     connect(document->model(), &HarnessModel::libraryChanged, this, &ConnectorPanel::refreshHousings);
     connect(document->model(), &HarnessModel::libraryChanged, this, &ConnectorPanel::refreshBoots);
     connect(document->model(), &HarnessModel::harnessReset, this, &ConnectorPanel::refreshHousings);
+    connect(document->model(), &HarnessModel::libraryChanged, this, &ConnectorPanel::refreshPicture);
     refreshHousings();
 
     auto *form = new QFormLayout;
@@ -809,6 +812,10 @@ ConnectorPanel::ConnectorPanel(Document *document, QWidget *parent)
     form->addRow(tr("&Manufacturer:"), m_manufacturer);
     form->addRow(tr("&Description:"), m_description);
     form->addRow(tr("&Gender:"), m_gender);
+    m_picture->setObjectName(QStringLiteral("housingPicture"));
+    m_picture->setAccessibleName(tr("Picture of the housing"));
+    m_picture->setToolTip(tr("The housing's picture in the parts library. Change it, or how large it prints, there."));
+    form->addRow(tr("Picture:"), m_picture);
     m_backshell->setAccessibleName(tr("Backshell part number"));
     m_backshell->setPlaceholderText(tr("none"));
     m_strainRelief->setAccessibleName(tr("Strain relief part number"));
@@ -957,6 +964,7 @@ void ConnectorPanel::refresh()
     // (The pin table's Terminal / Seal cells follow the tag through PinTableModel::flags.)
     m_label->setText(c->label);
     m_partNumber->setText(c->partNumber);
+    refreshPicture();
     m_manufacturer->setText(c->manufacturer);
     m_backshell->setText(c->backshellPartNumber);
     m_boot->setText(c->bootPartNumber);
@@ -972,6 +980,13 @@ void ConnectorPanel::refresh()
     const QStringList *shown = p ? p->shownPinsOn(m_document->model()->harness().schematic.resolvedSheetId(m_sheet))
                                  : nullptr;
     m_shownPins->setText(shown ? shownPinsText(*c, *shown) : QString());
+}
+
+void ConnectorPanel::refreshPicture()
+{
+    const Connector *c = m_document->model()->find<Connector>(m_id);
+    const ConnectorPart *part = c ? m_document->model()->library().connectorPart(c->partNumber.trimmed()) : nullptr;
+    m_premadeRow->setRowVisible(m_picture, m_picture->setPicture(part ? part->viewImage : QByteArray()));
 }
 
 void ConnectorPanel::setSchematicSheet(const QString &sheetId)

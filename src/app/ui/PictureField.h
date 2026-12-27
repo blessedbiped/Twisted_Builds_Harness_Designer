@@ -3,6 +3,8 @@
 
 // A picture of a part as edited in the Parts Library: preview, Choose, Paste and Remove.
 
+#include "ui/PartImage.h"
+
 #include <QByteArray>
 #include <QWidget>
 
@@ -36,6 +38,26 @@ private:
     int m_previewHeight;
     QLabel *m_preview;
     QPushButton *m_remove;
+};
+
+// The same picture shown read-only, as large as fits (connector Properties).
+class PictureView : public QWidget
+{
+    Q_OBJECT
+
+public:
+    explicit PictureView(QWidget *parent = nullptr);
+
+    // False, and nothing drawn, if there is none or it cannot be read.
+    bool setPicture(const QByteArray &picture);
+    QSize sizeHint() const override;
+
+protected:
+    void paintEvent(QPaintEvent *event) override;
+
+private:
+    QByteArray m_data;
+    partImage::Picture m_picture;
 };
 
 } // namespace tbh::app

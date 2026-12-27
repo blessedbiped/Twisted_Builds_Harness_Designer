@@ -171,8 +171,13 @@ std::vector<PinoutTable> pinoutTables(const Harness &harness)
 
 std::vector<ToolingLine> toolingLines(const Harness &harness, const Library &library)
 {
+    return toolingLines(buildBom(harness, library), library);
+}
+
+std::vector<ToolingLine> toolingLines(const Bom &bom, const Library &library)
+{
     std::vector<ToolingLine> lines;
-    for (const PartLine &line : buildBom(harness, library).parts) {
+    for (const PartLine &line : bom.parts) {
         PinPartKind kind;
         if (line.category == PartCategory::Terminal)
             kind = PinPartKind::Terminal;

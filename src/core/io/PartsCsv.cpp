@@ -367,8 +367,10 @@ void mergeImportedParts(Library &library, const PartsCsv &imported, int *added, 
         ConnectorPart merged = part;
         if (exists) {
             const ConnectorPart &old = *library.connectorPart(part.partNumber);
-            if (merged.viewImage.isEmpty())
+            if (merged.viewImage.isEmpty()) {
                 merged.viewImage = old.viewImage;
+                merged.viewImageScale = old.viewImageScale;
+            }
             if (!merged.impedanceOhm) // nor these
                 merged.impedanceOhm = old.impedanceOhm;
             if (merged.coaxCables.isEmpty())

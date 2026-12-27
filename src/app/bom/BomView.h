@@ -132,6 +132,7 @@ private:
     QTableWidget *m_sleeving;
     QTableWidget *m_parts;
     QTableWidget *m_extras;
+    QTableWidget *m_tools; // #27: as the Suggested Tooling sheet
     QTableWidget *m_cost; // #7: the cost sheet
     QLabel *m_costSummary;
     bom::CostSheet m_costSheet; // m_cost's rows

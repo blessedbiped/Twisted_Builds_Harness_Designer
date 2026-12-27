@@ -175,6 +175,9 @@ BomView::BomView(Document *document, QWidget *parent)
     , m_sleeving(makeTable({tr("Type"), tr("Size"), tr("Pieces"), tr("Length"), tr("With waste")}, this))
     , m_parts(makeTable({tr("Category"), tr("Part number"), tr("Description"), tr("Qty"), tr("Used at")}, this))
     , m_extras(makeTable({tr("Part number"), tr("Description"), tr("Qty"), tr("Unit"), tr("Notes")}, this))
+    , m_tools(makeTable({tr("Part number"), tr("Description"), tr("Crimper"), tr("Locator"), tr("Extraction"),
+                         tr("Insertion")},
+                        this))
     , m_cost(makeTable({tr("Item"), tr("Category"), tr("Part"), tr("Description"), tr("Quantity"), tr("Unit"),
                         tr("Unit price"), tr("Cost"), tr("Price from"), tr("Note")},
                        this))
@@ -205,6 +208,8 @@ BomView::BomView(Document *document, QWidget *parent)
     m_sleeving->setObjectName(QStringLiteral("sleevingTable"));
     m_parts->setObjectName(QStringLiteral("partsTable"));
     m_extras->setObjectName(QStringLiteral("extrasTable"));
+    m_tools->setAccessibleName(tr("Tools"));
+    m_tools->setObjectName(QStringLiteral("toolsTable"));
     // Columns the user can reorder, hide and show; saved by these keys (never translated).
     const std::pair<QTableWidget *, std::pair<QString, QStringList>> arrangeable[] = {
         {m_wires,
@@ -216,6 +221,9 @@ BomView::BomView(Document *document, QWidget *parent)
         {m_sleeving, {u"bom/sleeving"_s, {u"type"_s, u"size"_s, u"pieces"_s, u"length"_s, u"withWaste"_s}}},
         {m_parts, {u"bom/parts"_s, {u"category"_s, u"partNumber"_s, u"description"_s, u"qty"_s, u"usedAt"_s}}},
         {m_extras, {u"bom/extras"_s, {u"partNumber"_s, u"description"_s, u"qty"_s, u"unit"_s, u"notes"_s}}},
+        {m_tools,
+         {u"bom/tools"_s,
+          {u"partNumber"_s, u"description"_s, u"crimper"_s, u"locator"_s, u"extraction"_s, u"insertion"_s}}},
         {m_cost,
          {u"bom/cost"_s,
           {u"item"_s, u"category"_s, u"part"_s, u"description"_s, u"quantity"_s, u"unit"_s, u"unitPrice"_s, u"cost"_s,
@@ -264,6 +272,16 @@ BomView::BomView(Document *document, QWidget *parent)
     extrasLayout->addWidget(extrasHint);
     extrasLayout->addWidget(m_extras, 1);
     extrasLayout->addLayout(extrasButtons);
+
+    auto *toolsPage = new QWidget(this);
+    auto *toolsHint = new QLabel(tr("The tools for the terminals, seals and plugs in this harness. Enter a part's tools in the "
+                                    "Parts Library; parts without any are not listed here."),
+                                 toolsPage);
+    toolsHint->setWordWrap(true);
+    auto *toolsLayout = new QVBoxLayout(toolsPage);
+    toolsLayout->setContentsMargins(0, 0, 0, 0);
+    toolsLayout->addWidget(toolsHint);
+    toolsLayout->addWidget(m_tools, 1);
 
     // #7: what it costs to build, with a blank to type each price.
     m_cost->setObjectName(QStringLiteral("costTable"));
@@ -372,6 +390,7 @@ BomView::BomView(Document *document, QWidget *parent)
     tabs->addTab(m_sleeving, tr("Sleeving"));
     tabs->addTab(m_parts, tr("Parts"));
     tabs->addTab(extrasPage, tr("Other Items"));
+    tabs->addTab(toolsPage, tr("Tools"));
     tabs->addTab(costPage, tr("Cost"));
 
     auto *layout = new QVBoxLayout(this);
@@ -667,6 +686,15 @@ void BomView::refresh()
         m_extras->setItem(r, ExUnit, cell(e.unit));
         m_extras->setItem(r, ExNotes, cell(e.notes));
     }
+    const std::vector<bom::ToolingLine> tooling = bom::toolingLines(m_bom, m_document->model()->library());
+    m_tools->setRowCount(int(tooling.size()));
+    for (int r = 0; r < int(tooling.size()); ++r) {
+        const bom::ToolingLine &t = tooling[size_t(r)];
+        const QStringList texts{t.partNumber, t.description, t.tools.crimper, t.tools.locator, t.tools.extraction,
+                                t.tools.insertion};
+        for (int c = 0; c < int(texts.size()); ++c)
+            m_tools->setItem(r, c, cell(texts[c]));
+    }
     refreshCost();
     m_filling = false;
     m_flagged.clear();
@@ -678,7 +706,7 @@ void BomView::refresh()
                     m_flagged.push_back({table, row, column});
     applyCutMarks();
 
-    for (QTableWidget *table : {m_wires, m_supplied, m_spliceCoverings, m_cutList, m_cables, m_sleeving, m_parts, m_cost})
+    for (QTableWidget *table : {m_wires, m_supplied, m_spliceCoverings, m_cutList, m_cables, m_sleeving, m_parts, m_tools, m_cost})
         fitColumns(table);
 
     // #33: which tabs have the lines marked with a warning, and a link that goes to them.
@@ -828,7 +856,7 @@ void BomView::applyPreferences()
 
 std::vector<QTableWidget *> BomView::tables() const
 {
-    return {m_wires, m_cutList, m_supplied, m_spliceCoverings, m_cables, m_sleeving, m_parts, m_extras, m_cost};
+    return {m_wires, m_cutList, m_supplied, m_spliceCoverings, m_cables, m_sleeving, m_parts, m_extras, m_tools, m_cost};
 }
 
 void BomView::setTextSizeSetting(TextSizeSetting setting)
