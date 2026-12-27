@@ -674,6 +674,25 @@ std::vector<TableBlock> cableBlocks(const Harness &harness, const Library &libra
     return {block};
 }
 
+// #39: the contact for a wire end, or why there is none to crimp.
+QString pinoutTerminalText(const bom::PinoutRow &row)
+{
+    if (row.crimped)
+        return row.terminalPartNumber.isEmpty() ? Tr::tr("Already crimped")
+                                                : Tr::tr("%1 (already crimped)").arg(row.terminalPartNumber);
+    if (!row.terminalPartNumber.isEmpty())
+        return row.terminalPartNumber;
+    switch (row.contact) {
+    case PinContact::Included:
+        return Tr::tr("With connector");
+    case PinContact::Shell:
+        return Tr::tr("Shell");
+    case PinContact::Separate:
+        break;
+    }
+    return {};
+}
+
 std::vector<TableBlock> pinoutBlocks(const Harness &harness, const Library &library)
 {
     // Long circuit text, wire names and far ends wrap (item 5b).
@@ -711,6 +730,24 @@ std::vector<TableBlock> pinoutBlocks(const Harness &harness, const Library &libr
         // #29: the markers on this end of each wire, in the tables that have any.
         const bool idents = std::any_of(table.rows.begin(), table.rows.end(),
                                         [](const bom::PinoutRow &r) { return !r.idents.isEmpty(); });
+        // #39: which contact and seal goes in each cavity, in the tables that name any (so not in a
+        // copy with part numbers hidden).
+        const bool terminals = std::any_of(table.rows.begin(), table.rows.end(),
+                                           [](const bom::PinoutRow &r) { return !r.terminalPartNumber.isEmpty(); });
+        const bool seals = std::any_of(table.rows.begin(), table.rows.end(),
+                                       [](const bom::PinoutRow &r) { return !r.sealPartNumber.isEmpty(); });
+        if (terminals || seals) {
+            // Room from the columns that wrap, so the narrow ones keep theirs.
+            block.columns[1].weight = 1.5; // Circuit
+            block.columns[3].weight = 1.3; // Wire
+            block.columns[4].weight = 1.4; // Color
+            block.columns[6].weight = 1.0; // Cable
+            block.columns[7].weight = 2.0; // Goes to
+        }
+        if (terminals)
+            block.columns.push_back({Tr::tr("Terminal"), 1.6, Qt::AlignLeft, false, true});
+        if (seals)
+            block.columns.push_back({Tr::tr("Seal"), 1.1, Qt::AlignLeft, false, true});
         if (idents)
             block.columns.push_back({Tr::tr("Idents"), 1.2});
         if (pinNotes)
@@ -733,6 +770,10 @@ std::vector<TableBlock> pinoutBlocks(const Harness &harness, const Library &libr
                                                                 : r.cables.join(QStringLiteral(", "))),
                        textCell(r.otherEnd)};
             }
+            if (terminals)
+                row.push_back(textCell(pinoutTerminalText(r)));
+            if (seals)
+                row.push_back(textCell(r.sealPartNumber));
             if (idents) {
                 QStringList colors;
                 const auto wire = std::find_if(harness.wires.begin(), harness.wires.end(),

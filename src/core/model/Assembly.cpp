@@ -111,6 +111,24 @@ PremadeKind guessPremadeKind(const Harness &assembly)
     return assembly.connectors.empty() ? PremadeKind::PatchCord : PremadeKind::Pigtail;
 }
 
+namespace {
+
+// What was typed for the wire. #34: the shield of a coax or shielded wire is as long as the wire
+// inside it, whose length is the one typed for the whole cable.
+std::optional<double> suppliedLengthMm(const Harness &assembly, const Wire &wire)
+{
+    if (wire.lengthOverrideMm)
+        return wire.lengthOverrideMm;
+    for (const Cable &c : assembly.cables)
+        if (c.singleConductor() && c.shieldWireId == wire.id)
+            for (const Wire &center : assembly.wires)
+                if (center.id == c.wireIds.front())
+                    return center.lengthOverrideMm;
+    return std::nullopt;
+}
+
+} // namespace
+
 QString premadeProblem(const Harness &assembly, const QString &partNumber)
 {
     if (partNumber.trimmed().isEmpty())
@@ -118,7 +136,7 @@ QString premadeProblem(const Harness &assembly, const QString &partNumber)
     if (assembly.wires.empty())
         return Tr::tr("A pre-made part needs at least one wire.");
     for (const Wire &w : assembly.wires)
-        if (!w.lengthOverrideMm)
+        if (!suppliedLengthMm(assembly, w))
             return Tr::tr("Every wire of a pre-made part needs its supplied length (Properties > Length override).");
     return {};
 }
@@ -141,6 +159,7 @@ void makePremade(Harness &assembly, PremadeKind kind, const QString &partNumber,
         return std::nullopt;
     };
     for (Wire &w : assembly.wires) {
+        w.lengthOverrideMm = suppliedLengthMm(assembly, w);
         w.crimpA = crimp(w.endA);
         w.crimpB = crimp(w.endB);
     }

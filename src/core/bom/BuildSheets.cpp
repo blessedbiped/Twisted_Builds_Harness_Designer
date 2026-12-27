@@ -38,6 +38,7 @@ PinoutRow wireRow(const Harness &harness, const Wire &wire, bool atEndA)
     row.baseColor = wire.baseColor;
     row.stripeColor = wire.stripeColor;
     row.gauge = wire.gauge;
+    row.crimped = wire.premade.isSet() && (atEndA ? wire.crimpA : wire.crimpB).has_value();
     row.idents = calc::wireIdents(wire, !atEndA);
     row.otherEnd = describeWireEnd(harness, atEndA ? wire.endB : wire.endA);
     for (const Cable *cable : cablesOfWire(harness, wire.id)) {
@@ -139,6 +140,13 @@ std::vector<PinoutTable> pinoutTables(const Harness &harness)
                 table.rows[i].cavityPlug = p.isCavityPlug;
                 table.rows[i].plugPartNumber = p.plugPartNumber;
                 table.rows[i].notes = p.notes.trimmed();
+                const bool wired = !table.rows[i].wireId.isEmpty();
+                if (wired) {
+                    table.rows[i].terminalPartNumber = p.terminalPartNumber.trimmed();
+                    table.rows[i].contact = p.contact;
+                }
+                if (wired || p.isCavityPlug)
+                    table.rows[i].sealPartNumber = p.sealPartNumber.trimmed();
             }
         }
         if (!c.factory || !table.rows.empty())

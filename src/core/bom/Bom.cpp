@@ -71,12 +71,27 @@ void setIdents(CutLine &cut, const Library &library, const Wire &wire)
     }
 }
 
+// #16, #34: every wire of the cable, its shield too, came in one pre-made part, so the cable did
+// as well. Braid put over the leads of a pigtail is still bought: its shield is no part of it.
+bool cameWithPremade(const Cable &cable, const QHash<QString, const Wire *> &wireById)
+{
+    std::vector<QString> ids = cable.wireIds;
+    if (!cable.shieldWireId.isEmpty())
+        ids.push_back(cable.shieldWireId);
+    const Wire *first = ids.empty() ? nullptr : wireById.value(ids.front());
+    return first && first->premade.isSet() && std::all_of(ids.begin(), ids.end(), [&](const QString &id) {
+        const Wire *w = wireById.value(id);
+        return w && w->premade.isSet() && w->premade.partNumber == first->premade.partNumber
+               && w->premade.instance == first->premade.instance;
+    });
+}
+
 // Groups part lines by (category, part number), keeping first-seen order.
 class PartCounter
 {
 public:
     // Counts `count` of the part; `reference` is listed once.
-    void add(PartCategory category, const QString &partNumber, const QString &description,
+    PartLine &add(PartCategory category, const QString &partNumber, const QString &description,
              const QString &reference, int count = 1, const QString &variant = {})
     {
         // `variant`: items of one part number (or of none) that still need lines of their own.
@@ -92,10 +107,30 @@ public:
             line.description = description;
         if (!reference.isEmpty())
             line.references.append(reference);
+        return line;
+    }
+
+    // One of the part in this pin's cavity. #40: a line's pins are listed by connector.
+    void addAtPin(PartCategory category, const QString &partNumber, const Connector &connector, const Pin &pin)
+    {
+        PartLine &line = add(category, partNumber, {}, {});
+        std::vector<PinsUsed> &used = m_pins[size_t(&line - m_lines.data())];
+        auto it = std::find_if(used.begin(), used.end(), [&](const PinsUsed &u) { return u.connector == &connector; });
+        if (it == used.end()) {
+            used.push_back({&connector, line.references.size(), {}});
+            it = used.end() - 1;
+            line.references.append(QString()); // filled in by take()
+        }
+        it->pinIds.append(pin.id);
     }
 
     std::vector<PartLine> take()
     {
+        for (const auto &[index, used] : m_pins)
+            for (const PinsUsed &u : used)
+                m_lines[index].references[u.reference] =
+                    QStringLiteral("%1 : %2").arg(u.connector->label, shownPinsText(*u.connector, u.pinIds));
+        m_pins.clear();
         // Category order, then part number, with "(no part number)" last in each category.
         std::stable_sort(m_lines.begin(), m_lines.end(), [](const PartLine &a, const PartLine &b) {
             if (a.category != b.category)
@@ -110,6 +145,13 @@ public:
     }
 
 private:
+    struct PinsUsed
+    {
+        const Connector *connector;
+        qsizetype reference; // its place in the line's references
+        QStringList pinIds;
+    };
+    std::map<size_t, std::vector<PinsUsed>> m_pins; // by line
     std::map<std::tuple<int, QString, QString>, size_t> m_index;
     std::vector<PartLine> m_lines;
 };
@@ -289,7 +331,7 @@ Bom buildBom(const Harness &harness, const Library &library)
             const Wire *w = wireById.value(id);
             return w && w->factory;
         });
-        if (allFactory)
+        if (allFactory || cameWithPremade(c, wireById))
             continue;
         CableLine::Kind kind;
         QString partNumber;
@@ -578,11 +620,10 @@ Bom buildBom(const Harness &harness, const Library &library)
                 if (p.isCavityPlug || !wiredPins.contains(c.id + QLatin1Char('/') + p.id)
                     || suppliedCrimped(c.id + QLatin1Char('/') + p.id))
                     continue;
-                const QString reference = QStringLiteral("%1 : %2").arg(c.label, p.label);
                 if (needsTerminal(p))
-                    parts.add(PartCategory::Terminal, p.terminalPartNumber, {}, reference);
+                    parts.addAtPin(PartCategory::Terminal, p.terminalPartNumber, c, p);
                 if (!p.sealPartNumber.trimmed().isEmpty())
-                    parts.add(PartCategory::Seal, p.sealPartNumber, {}, reference);
+                    parts.addAtPin(PartCategory::Seal, p.sealPartNumber, c, p);
             }
             continue;
         }
@@ -618,13 +659,12 @@ Bom buildBom(const Harness &harness, const Library &library)
                 parts.add(PartCategory::Accessory, a.partNumber, a.name, c.label, a.quantity);
         }
         for (const Pin &p : c.pins) {
-            const QString reference = QStringLiteral("%1 : %2").arg(c.label, p.label);
             if (p.isCavityPlug) {
                 if (premade && includes.cavityPlugs)
                     continue;
-                parts.add(PartCategory::CavityPlug, p.plugPartNumber, {}, reference);
+                parts.addAtPin(PartCategory::CavityPlug, p.plugPartNumber, c, p);
                 if (!p.sealPartNumber.trimmed().isEmpty()) // plugs that need a seal too
-                    parts.add(PartCategory::Seal, p.sealPartNumber, {}, reference);
+                    parts.addAtPin(PartCategory::Seal, p.sealPartNumber, c, p);
                 continue;
             }
             const QString key = c.id + QLatin1Char('/') + p.id;
@@ -634,9 +674,9 @@ Bom buildBom(const Harness &harness, const Library &library)
             // the pigtail includes its seals (an untagged housing: as before, with the contact).
             const bool crimped = suppliedCrimped(key);
             if (!crimped && needsTerminal(p))
-                parts.add(PartCategory::Terminal, p.terminalPartNumber, {}, reference);
+                parts.addAtPin(PartCategory::Terminal, p.terminalPartNumber, c, p);
             if (!p.sealPartNumber.trimmed().isEmpty() && !(crimped && (!premade || includes.seals)))
-                parts.add(PartCategory::Seal, p.sealPartNumber, {}, reference);
+                parts.addAtPin(PartCategory::Seal, p.sealPartNumber, c, p);
         }
     }
     for (const FreeEnd &f : harness.freeEnds) {

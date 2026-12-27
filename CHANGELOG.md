@@ -25,6 +25,15 @@
   harness was last exported to, and opening or saving a harness starts where you last did.
 - **Ctrl+E** exports the build package ([#24](https://github.com/twisted-builds-llc/Twisted_Builds_Harness_Designer/issues/24)).
 
+- **Contacts and seals in the pinouts** ([#39](https://github.com/twisted-builds-llc/Twisted_Builds_Harness_Designer/issues/39)): a connector's pinout table has a *Terminal*
+  and a *Seal* column when its pins name any, so mixed contact sizes can be told apart. Contacts that
+  come with the connector, or already crimped in a pre-made part, say so. Copies with part numbers
+  hidden leave the columns out.
+- **"Used at" by connector** ([#40](https://github.com/twisted-builds-llc/Twisted_Builds_Harness_Designer/issues/40)): the BOM lists the cavities a part goes in as
+  `Panametrics : 1-12; Lamp : 2, 4` instead of one entry per pin, in the program, in print and in the CSV.
+- **Flag note text moves out of the way** ([#12](https://github.com/twisted-builds-llc/Twisted_Builds_Harness_Designer/issues/12)): it goes to the left of the square where the
+  line to what the note points at would run through it.
+
 ### Schematic
 - **Choose a wire's side of the connector** ([#30](https://github.com/twisted-builds-llc/Twisted_Builds_Harness_Designer/issues/30)): click a wire and drag its end to the lead on
   the other side of the pin, or right-click it > *Side at ...* > Left, Right or Automatic. With
@@ -42,6 +51,8 @@
   line for it, and Problems lists a shield that goes nowhere, 75 Ω cable on a 50 Ω connector, or a
   connector made for another coax. **Harness files saved by 0.1.4 do not open in 0.1.3**, which would
   otherwise order the wrong parts for them.
+- **A coax can be saved as a pre-made part**: the length typed on it counts for its shield too. Placing
+  a pre-made part with a cable in it no longer orders the cable by length as well.
 - **Twisted cables no longer kink** ([#38](https://github.com/twisted-builds-llc/Twisted_Builds_Harness_Designer/issues/38)) where their two ends are almost level.
 
 ### Wires
@@ -50,8 +61,9 @@
   (C012 = 0-1-2), and end B can have its own. They show as colored boxes on the cut list and the
   pinout sheets, and the BOM counts the sleeves. *Edit > Preferences* sets the most markers per wire
   end, 3 to start with and up to 99; Problems lists the ends that have more, and nothing is ever cut
-  short. A file made with a higher number opens and shows every marker on a computer set to fewer. The parts library has an *Ident Markers* tab for your own kits: no part numbers are
-  seeded, and the colors are the usual ones for each digit until you change them.
+  short. A file made with a higher number opens and shows every marker on a computer set to fewer. The parts library has an *Ident Markers* tab for your own kits: ten
+  ProWire part numbers are in it, marked approximate because they have not been checked, and your own
+  markers are used before them. The colors are the usual ones for each digit until you change them.
 
 ### Units
 - **Convert a harness to other units** ([#32](https://github.com/twisted-builds-llc/Twisted_Builds_Harness_Designer/issues/32)): *Edit > Convert Units* shows every length in

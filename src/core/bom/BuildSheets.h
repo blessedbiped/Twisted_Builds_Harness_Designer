@@ -23,6 +23,12 @@ struct PinoutRow
     QString circuit; // pin circuit text
     bool cavityPlug = false;
     QString plugPartNumber;
+    // #39: what to crimp on, and the seal, for this wire end; a cavity plug's seal. Empty for
+    // splices and pins without wires.
+    QString terminalPartNumber;
+    QString sealPartNumber;
+    PinContact contact = PinContact::Separate;
+    bool crimped = false; // the end came crimped in a pre-made part
     QString wireId;  // empty: nothing on this pin
     QString circuitId;
     QString wireName;

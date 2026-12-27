@@ -331,6 +331,31 @@ private slots:
         QVERIFY2(onNote.contains(u"Point At..."_s), qPrintable(onNote.join(u", "_s)));
     }
 
+    // #12: the text goes to the left where the line would run through it, and back.
+    void flagNoteTextClearOfItsLine()
+    {
+        NoteItem item(Note{}, {});
+        Note note;
+        note.id = u"n"_s;
+        note.text = u"Road to Tarabithia"_s;
+        note.flag = true;
+        item.setNote(note);
+        auto textRight = [&] { return item.boxes()[0].right() > NoteItem::kFlagSize + 10; };
+        QVERIFY(textRight());
+        item.setPointers({{QRectF(), QPointF(280, 10)}}); // straight to the right
+        QVERIFY(!textRight());
+        QVERIFY(item.boxes()[0].left() < -20);
+        item.setNote(note); // laid out again: stays clear
+        QVERIFY(!textRight());
+        item.setPointers({{QRectF(), QPointF(10, 200)}}); // straight down
+        QVERIFY(textRight());
+        item.setPointers({{QRectF(), QPointF(-200, 10)}}); // to the left
+        QVERIFY(textRight());
+        item.setPointers({{QRectF(), QPointF(280, 10)}});
+        item.setFlagTextShown(false); // printed: the square alone
+        QCOMPARE(item.boxes()[0], QRectF(-4, -3, NoteItem::kFlagSize + 8, NoteItem::kFlagSize + 6));
+    }
+
     // A flag note on a wire end stays on the splice that takes its place.
     void flagNoteFollowsAReplacedEnd()
     {

@@ -5,6 +5,7 @@
 #include <QFontMetricsF>
 #include <QGraphicsScene>
 #include <QPainter>
+#include <QPainterPath>
 #include <QPalette>
 
 #include <algorithm>
@@ -84,10 +85,22 @@ void NoteItem::layoutText()
 {
     const Note &note = m_note;
     if (isFlag()) {
-        // The symbol at the note's position, the text (on screen) to its right.
+        // The symbol at the note's position, the text (on screen) beside it.
         if (m_flagTextShown) {
             m_textRect = QFontMetricsF(noteFont()).boundingRect(QRectF(0, 0, kWidth, 1e6), Qt::TextWordWrap, note.text);
             m_textRect.moveTopLeft(QPointF(kFlagSize + 6, 2));
+            // On the left where a line to what it points at would run through it.
+            auto crossed = [this](const QRectF &box) {
+                const std::vector<QLineF> lines = pointerLines();
+                return std::any_of(lines.begin(), lines.end(), [&](const QLineF &line) {
+                    QPainterPath path(line.p1());
+                    path.lineTo(line.p2());
+                    return path.intersects(box);
+                });
+            };
+            const QRectF left(QPointF(-6 - m_textRect.width(), 2), m_textRect.size());
+            if (crossed(m_textRect) && !crossed(left))
+                m_textRect = left;
         } else {
             m_textRect = QRectF(kFlagSize, 0, 0, kFlagSize);
         }
@@ -134,6 +147,7 @@ void NoteItem::setPointers(std::vector<Pointer> pointers)
         return;
     prepareGeometryChange();
     m_pointers = std::move(pointers);
+    layoutText(); // may change sides
     update();
 }
 

@@ -115,6 +115,32 @@ private slots:
         QCOMPARE(tables[1].rows[1].otherEnd, u"ECU : 3"_s);
     }
 
+    // #39: each wired cavity names its contact and seal; an end crimped in a pre-made part says so.
+    void pinoutContacts()
+    {
+        Harness h = bomSample();
+        std::vector<Pin> &pins = h.connectors[0].pins; // ECU: w1, w2, w4, w5, then an empty plug
+        for (Pin &p : pins)
+            p.terminalPartNumber = p.sealPartNumber = QString();
+        pins[0].terminalPartNumber = u" T-16 "_s;
+        pins[0].sealPartNumber = u"S-16"_s;
+        pins[1].terminalPartNumber = u"T-20"_s;
+        pins[2].contact = PinContact::Shell;
+        pins[4].terminalPartNumber = u"T-UNUSED"_s; // no wire: nothing to crimp
+        pins[4].sealPartNumber = u"S-PLUG"_s;       // but its plug takes a seal
+        h.wires[0].premade = PremadeTag{u"PT-1"_s, u"i1"_s}; // w1 starts at ECU 1
+        h.wires[0].crimpA = QString();
+        const std::vector<PinoutRow> rows = pinoutTables(h)[0].rows;
+        QCOMPARE(rows[0].terminalPartNumber, u"T-16"_s);
+        QCOMPARE(rows[0].sealPartNumber, u"S-16"_s);
+        QVERIFY(rows[0].crimped);
+        QCOMPARE(rows[1].terminalPartNumber, u"T-20"_s);
+        QVERIFY(!rows[1].crimped && rows[1].sealPartNumber.isEmpty());
+        QCOMPARE(rows[2].contact, PinContact::Shell);
+        QCOMPARE(rows[4].terminalPartNumber, QString());
+        QCOMPARE(rows[4].sealPartNumber, u"S-PLUG"_s);
+    }
+
     // Pinout rows name the cables a wire is in, and mark a shield.
     void pinoutCables()
     {

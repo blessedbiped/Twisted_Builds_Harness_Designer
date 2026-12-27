@@ -6,6 +6,7 @@
 #include "calc/Coax.h"
 #include "io/HarnessJson.h"
 #include "io/TbhFile.h"
+#include "model/Assembly.h"
 #include "model/Library.h"
 #include "model/Queries.h"
 
@@ -163,6 +164,50 @@ private slots:
         const bom::Bom named = bom::buildBom(h, library);
         QVERIFY(std::any_of(named.parts.begin(), named.parts.end(),
                             [](const bom::PartLine &p) { return p.partNumber == u"CENTER-1"_s; }));
+    }
+
+    // A coax lead bought as one part: the length typed on the center is the shield's too, and
+    // placing it orders the lead, not coax by length as well.
+    void savedAsPremade()
+    {
+        Harness lead = coaxSample();
+        std::erase_if(lead.wires, [](const Wire &w) { return w.id != u"w1"_s && w.id != u"sh"_s; });
+        std::erase_if(lead.connectors, [](const Connector &c) { return c.id != u"ecu"_s && c.id != u"sensor"_s; });
+        lead.splices.clear();
+        lead.freeEnds.clear();
+        lead.layoutNodes.clear();
+        lead.layoutSegments.clear();
+        QVERIFY(premadeProblem(lead, u"SMA-36"_s).contains(u"length"_s)); // none typed yet
+        lead.wires[0].lengthOverrideMm = 914.4;                           // 36 in, on w1 only
+        QCOMPARE(premadeProblem(lead, u"SMA-36"_s), QString());
+        makePremade(lead, PremadeKind::Pigtail, u"SMA-36"_s, {}, PremadeIncludes{true, true, true, true, true});
+        QCOMPARE(lead.wires[1].id, u"sh"_s);
+        QCOMPARE(lead.wires[1].lengthOverrideMm, std::optional(914.4));
+        Library library = coaxLibrary();
+        library.setPrice(PartPrice{PriceKind::Cable, u"rg-58"_s, 2.0, 1000, {}});
+        QCOMPARE(bom::buildBom(lead, library).cables.size(), size_t(1)); // built here: bought by length
+        prepareAssembly(lead, Harness{});
+        const bom::Bom placed = bom::buildBom(lead, library);
+        QCOMPARE(placed.cables.size(), size_t(0));
+        QCOMPARE(placed.cutList.size(), size_t(0));
+        QCOMPARE(placed.supplied.size(), size_t(1)); // the center, for the whole coax
+        QCOMPARE(placed.parts.size(), size_t(1));
+        QCOMPARE(placed.parts[0].partNumber, u"SMA-36"_s);
+        // Shield braid put over its leads afterwards is bought.
+        for (Wire &w : lead.wires)
+            if (w.id == lead.cables[0].shieldWireId)
+                w.premade = {};
+        QCOMPARE(bom::buildBom(lead, library).cables.size(), size_t(1));
+        // Other wires still need a length of their own, also in a shielded pair.
+        Harness pair = coaxSample();
+        pair.wires[0].lengthOverrideMm = 914.4;
+        pair.cables[0].coax = false;
+        pair.cables[0].wireIds = {u"w1"_s, u"w2"_s};
+        std::erase_if(pair.wires, [](const Wire &w) { return w.id == u"w3"_s; });
+        for (Wire &w : pair.wires)
+            if (w.id == u"w2"_s)
+                w.lengthOverrideMm = 914.4;
+        QVERIFY(!premadeProblem(pair, u"P-1"_s).isEmpty());
     }
 
     // One jacket of 5 mm, whatever the wires inside: d = sqrt(5 * 5 / k), k the packing factor.

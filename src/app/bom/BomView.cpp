@@ -653,7 +653,7 @@ void BomView::refresh()
         m_parts->setItem(r, 1, pn);
         m_parts->setItem(r, 2, cell(p.description));
         m_parts->setItem(r, 3, cell(QString::number(p.quantity), true));
-        m_parts->setItem(r, 4, cell(p.references.join(QStringLiteral(", "))));
+        m_parts->setItem(r, 4, cell(p.references.join(QStringLiteral("; "))));
     }
 
     m_extras->setRowCount(int(m_bom.extras.size()));

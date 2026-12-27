@@ -144,7 +144,8 @@ struct PartLine
     QString partNumber; // empty = "(no part number)"
     QString description;
     int quantity = 0;
-    QStringList references; // e.g. "ECU-A", "ECU-A : A1", "S1", "Ring terminal GND"
+    // e.g. "ECU-A", "S1", "Ring terminal GND"; parts in cavities by connector (#40): "ECU-A : 1-12, 14"
+    QStringList references;
 };
 
 // Something with its own place on the layout drawing, tied to its BOM line: where a BOM
@@ -189,7 +190,8 @@ struct Bom
 //   is cut to length) but not in the wire lines; the cable is one CableLine piece. A built
 //   cable's conductors are wires as usual (twisted ones are longer by the twist take-up);
 //   its shield wire is in the cut list but counted as a ShieldBraid piece, not as wire.
-//   Cables whose conductors are all factory wires are not counted.
+//   Cables whose conductors are all factory wires are not counted, nor those whose wires (and
+//   shield) all came in one pre-made part.
 // - Sleeving: each segment with sleeving adds its full length (v1 coverage is full).
 // - Connectors: one per connector, grouped by part number.
 // - Terminals: one per pin that has at least one (non-factory) wire (pin terminal P/N), plus one per

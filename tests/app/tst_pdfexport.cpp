@@ -1873,6 +1873,44 @@ private slots:
         }
     }
 
+    // #39: the pinouts name each cavity's contact and seal, in the tables that have any; a copy
+    // with part numbers hidden has no such columns. Long numbers wrap, never cut short.
+    void pinoutContactsPrint()
+    {
+        Harness h = bomSample();
+        for (Connector &c : h.connectors)
+            for (Pin &p : c.pins)
+                p.terminalPartNumber = p.sealPartNumber = QString();
+        h.connectors[0].pins[0].terminalPartNumber = u"0462-201-16141"_s;
+        h.connectors[0].pins[0].sealPartNumber = u"12089444"_s;
+        h.connectors[0].pins[1].contact = PinContact::Included;
+        h.connectors[0].pins[0].notes = u"a pin note"_s;
+        h.wires[0].identA = u"012"_s;
+        HarnessModel model;
+        model.reset(h);
+        auto pinouts = [&](const PdfExportOptions &options) {
+            RecordingPrinter printer;
+            const int count = paintSheets(model, printer, PrintContent::BuildPackage, options, nullptr);
+            QStringList out;
+            for (int i = 0; i < count; ++i)
+                if (const QStringList page = printer.pageText(size_t(i)).split(u'\n'); page.contains(u"Connector Pinouts"_s))
+                    out << page;
+            return out;
+        };
+        const QStringList page = pinouts(PdfExportOptions{});
+        QCOMPARE(page.count(u"Terminal"_s), 1); // the ECU's table only
+        QCOMPARE(page.count(u"Seal"_s), 1);
+        QVERIFY(page.contains(u"0462-201-16141"_s));
+        QVERIFY(page.contains(u"12089444"_s));
+        QVERIFY(page.join(u' ').contains(u"With connector"_s));
+        for (const QString &t : page)
+            QVERIFY2(!t.endsWith(u"\u2026"_s), qPrintable(t));
+        PdfExportOptions hidden;
+        hidden.hidePartNumbers = true;
+        const QStringList safe = pinouts(hidden);
+        QVERIFY(!safe.contains(u"Terminal"_s) && !safe.contains(u"Seal"_s) && !safe.contains(u"0462-201-16141"_s));
+    }
+
     // #16 (Phase 12 step 3c): a pigtail's connector heading on the pinouts says which pre-made
     // part it is ("Pre-made: PT-1"). A share-safe copy with part numbers hidden says only
     // "Pre-made", and its wires stay supplied (not cut). Untagged headings are as before.

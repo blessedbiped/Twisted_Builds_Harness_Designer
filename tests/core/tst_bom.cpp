@@ -361,6 +361,44 @@ private slots:
         QVERIFY(bom.parts[1].partNumber.isEmpty());
     }
 
+    // #40: a part in many cavities is listed by connector, three or more pins in a row as a range.
+    void usedAtByConnector()
+    {
+        Harness h;
+        for (const auto &[label, count] : {std::pair{u"Panametrics"_s, 12}, std::pair{u"Marzel-Vane"_s, 29}}) {
+            Connector c;
+            c.id = c.label = label;
+            for (int i = 1; i <= count; ++i) {
+                Pin p;
+                p.id = p.label = QString::number(i);
+                p.terminalPartNumber = u"T-1"_s;
+                c.pins.push_back(p);
+            }
+            h.connectors.push_back(c);
+        }
+        h.connectors[1].pins[6].terminalPartNumber = u"T-2"_s; // pin 7 breaks the row 5-8
+        auto wireTo = [&](const QString &connector, int pin) {
+            Wire w;
+            w.id = connector + QString::number(pin);
+            w.endA = PinRef{connector, QString::number(pin)};
+            w.endB = FreeEndRef{u"f"_s};
+            h.wires.push_back(w);
+        };
+        FreeEnd f;
+        f.id = u"f"_s;
+        h.freeEnds = {f};
+        for (int i = 1; i <= 12; ++i)
+            wireTo(u"Panametrics"_s, i);
+        for (int i : {28, 5, 6, 7, 8, 9, 10, 21, 22}) // in any order
+            wireTo(u"Marzel-Vane"_s, i);
+        const Bom bom = buildBom(h, Library{});
+        const PartLine *t1 = findPart(bom, PartCategory::Terminal, u"T-1"_s);
+        QCOMPARE(t1->quantity, 20); // 12 + 8
+        QCOMPARE(t1->references, (QStringList{u"Panametrics : 1-12"_s, u"Marzel-Vane : 5, 6, 8-10, 21, 22, 28"_s}));
+        QCOMPARE(findPart(bom, PartCategory::Terminal, u"T-2"_s)->references, QStringList{u"Marzel-Vane : 7"_s});
+        QVERIFY(bomToCsv(bom, Units::Inches).contains(u"Panametrics : 1-12; Marzel-Vane : 5, 6, 8-10, 21, 22, 28"_s));
+    }
+
     // #16 (Phase 12 step 3a): a pre-made part is one BOM line (category Pre-made, listed
     // first), quantity = parts placed (instances); what it contains is not counted again: its
     // housing, the terminals and seals at its crimped ends, its wires. Hand-worked on
@@ -542,7 +580,7 @@ private slots:
         bom = buildBom(h, library);
         QCOMPARE(findPart(bom, PartCategory::Connector, u"DT06-3S"_s)->references, QStringList{u"SENSOR"_s});
         QCOMPARE(findPart(bom, PartCategory::Seal, u"S-2"_s)->references,
-                 (QStringList{u"SENSOR : 1"_s, u"SENSOR : 2"_s}));
+                 QStringList{u"SENSOR : 1, 2"_s});
         // The contacts still come crimped (they are per end, not on the checklist).
         QVERIFY(!findPart(bom, PartCategory::Terminal, u"T-2"_s));
         QCOMPARE(has(bom, PartCategory::Premade, u"PT-1"_s), 1);
