@@ -360,6 +360,9 @@ struct LayoutNode {
     // loom as `refId`: splices side by side (the same distance from a connector), or the two
     // cut ends of a cut wire.
     std::vector<QString> sharedRefIds;
+    // Drawing only: the middle of the name (with the distance under it) from `position`, where the
+    // user dragged it. nullopt = placed automatically beside the symbol.
+    std::optional<QPointF> labelOffset;
 
     bool operator==(const LayoutNode &) const = default;
 };

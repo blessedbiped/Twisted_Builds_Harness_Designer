@@ -51,8 +51,9 @@ run the `screenshots`/`screenshot` test functions in `tests/app`.
   Wanted: ProWire micro ident numbers, and a check of the seeded ones. #36 declined by Dale. To decide with Dale: #31.
   **Next: tester feedback in stages, plan section 7**. Built: #39 (`PinoutRow::terminalPartNumber/sealPartNumber`), #40 (`PartCounter::addAtPin`), #34
   pre-made coax, #12 note text side, #29 ProWire seeds (approximate parts used last, `identPartFor`). #12 one balloon
-  per spot listing every BOM item there (`Target::numbers`, `balloonText`, `placeAt` in `buildBom`). Left: #27 Tools tab, #28 picture scale.
-  Not verified: a real printer, CI, Windows/macOS packages with Qt SVG.
+  per spot listing every BOM item there (`Target::numbers`, `balloonText`, `placeAt` in `buildBom`). Layout names
+  can be dragged (`LayoutNode::labelOffset`, `LayoutView::labelAt`). Left: #27 Tools tab, #28 picture scale.
+  Not verified: pointing squares on a real printer (balloons printed fine for Dale), CI, Windows/macOS packages with Qt SVG.
 - **v0.1.3 merged to `main` and tagged** (built on branch `v.0.1.3_work`; release notes in `CHANGELOG.md`). Released early by
   Dale's choice (2026-12-23). Plan and decisions are in `docs/V0.1.3_PLAN.md`; standing rules in `docs/REQUIREMENTS.md`
   (R1 works fully offline, R2 no built-in company identity). It has #5 #7 #8 #9 #11 #12 #13 #14 #15 #16 #17 #18, metric

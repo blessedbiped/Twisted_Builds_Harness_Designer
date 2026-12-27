@@ -585,6 +585,81 @@ private slots:
         verifyLoadable(document.model()->harness());
     }
 
+    // A name dragged by the user moves alone, stays with its part, and can be put back.
+    void dragNameLabel()
+    {
+        Document document;
+        SelectionModel selection(document.model());
+        LayoutView view(&document, &selection);
+        view.resize(1000, 700);
+        view.show();
+        document.model()->reset(sample());
+        QTest::qWait(1);
+        view.resetTransform();
+        view.centerOn(300, 100);
+        HarnessModel *model = document.model();
+        LayoutNodeItem *splice = view.layoutScene()->nodeItem(u"n4"_s); // at (300, 200)
+        QVERIFY(splice);
+        const QPointF position = splice->pos();
+        const QRectF automatic = splice->labelRect();
+        auto onLabel = [&] { return view.mapFromScene(splice->mapToScene(splice->labelRect().center())); };
+        auto drag = [&](const QPoint &by) {
+            const QPoint from = onLabel();
+            QTest::mousePress(view.viewport(), Qt::LeftButton, {}, from);
+            QTest::mouseMove(view.viewport(), from + by / 2);
+            QTest::mouseMove(view.viewport(), from + by);
+        };
+        // A click selects and moves nothing.
+        QTest::mouseClick(view.viewport(), Qt::LeftButton, {}, onLabel());
+        QVERIFY(selection.selection().layoutNodes.contains(u"n4"_s) || !selection.selection().splices.isEmpty());
+        QCOMPARE(document.undoStack()->count(), 0);
+
+        // 60 left, 40 down at 1:1: the label goes there, the splice stays.
+        drag(QPoint(-60, 40));
+        QTest::mouseRelease(view.viewport(), Qt::LeftButton, {}, onLabel());
+        QCOMPARE(document.undoStack()->count(), 1);
+        QCOMPARE(model->find<LayoutNode>(u"n4"_s)->position, position);
+        const QPointF moved = splice->labelRect().center() - automatic.center();
+        QVERIFY2(std::abs(moved.x() + 60) <= 1 && std::abs(moved.y() - 40) <= 1,
+                 qPrintable(u"%1, %2"_s.arg(moved.x()).arg(moved.y())));
+        QCOMPARE(splice->labelRect().size(), automatic.size());
+        QVERIFY(splice->boundingRect().contains(splice->labelRect()));
+        verifyLoadable(model->harness());
+
+        // It goes along when the splice moves.
+        const QPointF offset = splice->labelRect().center();
+        LayoutNode node = *model->find<LayoutNode>(u"n4"_s);
+        node.position += QPointF(30, 20);
+        document.undoStack()->push(new UpdateEntityCommand<LayoutNode>(model, node, u"move"_s));
+        QCOMPARE(splice->labelRect().center(), offset);
+        document.undoStack()->undo();
+
+        // Esc gives up a drag.
+        drag(QPoint(100, 0));
+        QVERIFY(splice->labelRect().center() != offset);
+        QTest::keyClick(&view, Qt::Key_Escape);
+        QCOMPARE(splice->labelRect().center(), offset);
+        QTest::mouseRelease(view.viewport(), Qt::LeftButton, {}, onLabel());
+        QCOMPARE(*model->find<LayoutNode>(u"n4"_s)->labelOffset, offset);
+
+        // Put back, and each step undone.
+        view.resetLabelPositions({u"n4"_s, u"n1"_s});
+        QCOMPARE(splice->labelRect(), automatic);
+        document.undoStack()->undo();
+        QCOMPARE(splice->labelRect().center(), offset);
+        document.undoStack()->undo();
+        QCOMPARE(splice->labelRect(), automatic);
+
+        // The symbol still moves the splice itself.
+        const QPoint dot = view.mapFromScene(splice->pos());
+        QTest::mousePress(view.viewport(), Qt::LeftButton, {}, dot);
+        QTest::mouseMove(view.viewport(), dot + QPoint(0, 30));
+        QTest::mouseMove(view.viewport(), dot + QPoint(0, 60));
+        QTest::mouseRelease(view.viewport(), Qt::LeftButton, {}, dot + QPoint(0, 60));
+        QVERIFY(model->find<LayoutNode>(u"n4"_s)->position != position);
+        QVERIFY(!model->find<LayoutNode>(u"n4"_s)->labelOffset);
+    }
+
     void dragLeadDrawsSegmentInSelectTool()
     {
         Document document;

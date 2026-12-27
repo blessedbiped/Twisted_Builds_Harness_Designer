@@ -93,6 +93,11 @@ public:
     int facing() const { return m_facing; }
     // Name label, in item coordinates.
     QRectF labelRect() const;
+    // Whether `itemPos` is on the name label and not on the symbol: dragging there moves the
+    // label alone.
+    bool isLabelAt(const QPointF &itemPos) const;
+    // Shows the label there without changing the model (LayoutNode::labelOffset).
+    void previewLabelOffset(const std::optional<QPointF> &offset);
     // The drawn symbol without the label (icon, splice dot and covering, branch boot).
     QRectF symbolRect() const;
     // Name of what the node stands for; empty for branch points.

@@ -88,6 +88,8 @@ public:
     // Adds a label or tie `offsetMm` along segment `segmentId`, with the part number of the
     // last one of its kind, selects it and, for a label, opens its text editor.
     QString addAccessory(const QString &segmentId, double offsetMm, AccessoryKind kind);
+    // Puts these nodes' names back beside their symbols, where the user dragged them away.
+    void resetLabelPositions(const QStringList &nodeIds);
     // Types a label's text in place.
     void editAccessoryText(const QString &accessoryId);
     // Adds a zip tie at node `nodeId` (e.g. strain relief at a branch point): on the segment
@@ -137,6 +139,9 @@ protected:
 private:
     LayoutNodeItem *nodeAt(const QPoint &viewPos) const;
     LayoutAccessoryItem *accessoryAt(const QPoint &viewPos) const;
+    // The node whose name label is on top there (not its symbol).
+    LayoutNodeItem *labelAt(const QPoint &viewPos) const;
+    void cancelLabelDrag();
     // Nearest node to `scenePos`, skipping `exclude`, within `toleranceGrid` grid steps or
     // `tolerancePixels` screen pixels (whichever is farther), or null.
     LayoutNodeItem *nodeNear(const QPointF &scenePos, const QSet<QString> &exclude, qreal toleranceGrid = 1,
@@ -177,6 +182,10 @@ private:
     QGraphicsLineItem *m_preview = nullptr;
     QString m_hoveredLead; // node id whose lead is under the pointer
     QString m_bendSegment; // segment id while its bend handle is dragged
+    QString m_dragLabel; // node id while its name label is dragged
+    QPointF m_labelGrab; // from the label's middle to where it was grabbed
+    QPoint m_labelPress;
+    bool m_labelMoved = false;
     QString m_dragAccessory; // accessory id while it is dragged along its segment
     QPoint m_accessoryPress;
     std::optional<qreal> m_accessoryDrop; // curve parameter it would land at

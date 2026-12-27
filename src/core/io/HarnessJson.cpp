@@ -589,6 +589,10 @@ LayoutNode readLayoutNode(ObjectReader r)
     }
     ObjectReader pos(r.object("position"), r.context() + QStringLiteral(".position"));
     n.position = QPointF(pos.number("x", 0.0), pos.number("y", 0.0));
+    if (const QJsonObject offset = r.object("labelOffset"); !offset.isEmpty()) {
+        ObjectReader o(offset, r.context() + QStringLiteral(".labelOffset"));
+        n.labelOffset = QPointF(o.number("x", 0.0, true), o.number("y", 0.0, true));
+    }
     n.extra = r.extra();
     return n;
 }
@@ -1096,6 +1100,8 @@ QJsonObject writeLayoutNode(const LayoutNode &n)
         o[u"sharedRefIds"] = shared;
     }
     o[u"position"] = QJsonObject{{u"x"_s, n.position.x()}, {u"y"_s, n.position.y()}};
+    if (n.labelOffset)
+        o[u"labelOffset"] = QJsonObject{{u"x"_s, n.labelOffset->x()}, {u"y"_s, n.labelOffset->y()}};
     return o;
 }
 

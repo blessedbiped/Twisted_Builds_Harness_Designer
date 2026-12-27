@@ -463,6 +463,8 @@ QRectF LayoutNodeItem::labelRect() const
         return {};
     const qreal width = std::max({m_labelWidth, m_subLabelWidth, 20.0});
     const qreal height = (1 + subLabelLines().size()) * kLabelHeight;
+    if (m_node.labelOffset)
+        return QRectF(*m_node.labelOffset - QPointF(width / 2, height / 2), QSizeF(width, height));
     const qreal d = (hasIcon() ? iconReach() : std::max(kRadius, coveringBand().second)) + kLabelGap;
     switch (hasIcon() ? m_facing : 2) {
     case 1:
@@ -474,6 +476,20 @@ QRectF LayoutNodeItem::labelRect() const
     default:
         return QRectF(-width / 2, -d - height, width, height);
     }
+}
+
+bool LayoutNodeItem::isLabelAt(const QPointF &itemPos) const
+{
+    return m_node.type != LayoutNodeType::Branch && labelRect().contains(itemPos) && !symbolRect().contains(itemPos);
+}
+
+void LayoutNodeItem::previewLabelOffset(const std::optional<QPointF> &offset)
+{
+    if (offset == m_node.labelOffset)
+        return;
+    prepareGeometryChange();
+    m_node.labelOffset = offset;
+    update();
 }
 
 QRectF LayoutNodeItem::symbolRect() const
@@ -622,7 +638,9 @@ void LayoutNodeItem::paint(QPainter *painter, const QStyleOptionGraphicsItem *, 
         painter->setPen(unassigned ? mix(text, base, 0.5) : text);
         const QRectF r = labelRect();
         Qt::Alignment align = Qt::AlignVCenter | Qt::AlignHCenter;
-        if (hasIcon() && m_facing == 1)
+        if (m_node.labelOffset)
+            ; // dragged: centered wherever it is
+        else if (hasIcon() && m_facing == 1)
             align = Qt::AlignVCenter | Qt::AlignLeft;
         else if (hasIcon() && m_facing == 3)
             align = Qt::AlignVCenter | Qt::AlignRight;

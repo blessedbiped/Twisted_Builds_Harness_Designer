@@ -1201,6 +1201,19 @@ private slots:
         QVERIFY(!io::deserializeHarness(io::serializeHarness(wrongType), &error));
     }
 
+    void draggedLabelIsSaved()
+    {
+        Harness h = sampleHarness();
+        // Only where the user dragged one: other files are unchanged.
+        QVERIFY(!io::serializeHarness(h).at(u"layout.json"_s).contains("labelOffset"));
+        h.layoutNodes[3].labelOffset = QPointF(-40.5, 0);
+        h.layoutNodes[0].labelOffset = QPointF(0, 0); // on the point itself is a place too
+        QString error;
+        const auto loaded = io::deserializeHarness(io::serializeHarness(h), &error);
+        QVERIFY2(loaded, qPrintable(error));
+        QVERIFY(loaded->layoutNodes == h.layoutNodes);
+    }
+
     void sharedSplicesAtOnePoint()
     {
         // Splice node n4 (sp1) also holds sp2, side by side in the loom.

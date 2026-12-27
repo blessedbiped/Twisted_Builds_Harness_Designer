@@ -100,6 +100,10 @@
   plugs that have none of their own.
 
 ### Layout
+- **Drag names out of the way**: drag a connector's, splice's or wire end's name, with the distance
+  under it (*3 inches from J1*), to where it reads best. It stays there when its part is moved, prints
+  there, and is saved with the harness. Drag the symbol to move the part itself. Right-click >
+  *Reset Label Position* puts the name back.
 - **Your own connector pictures in the layout** ([#35](https://github.com/twisted-builds-llc/Twisted_Builds_Harness_Designer/issues/35)): give a housing in the parts library a
   *Layout picture* (PNG, JPEG or SVG), its size, and the side its wires leave from. The layout and
   its print show it in place of the plug symbol, turned so the wires come out toward the harness.

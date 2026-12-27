@@ -396,6 +396,8 @@ HelpDialog::HelpDialog(const std::vector<ShortcutEntry> &shortcuts, Page start, 
         "top to bottom as drawn: onto a pin, to it and the pins below it; onto a splice or flying "
         "lead, all to it; onto empty space, a flying lead each. Red: not enough pins below, nothing "
         "is drawn</td></tr>"
+        "<tr><td><b>Drag a name in the layout</b></td><td>Move the name and the distance under it, not the "
+        "part (drag the symbol for that); right-click &gt; Reset Label Position puts it back</td></tr>"
         "<tr><td><b>Drag a layout point's lead</b></td><td>Draw a segment to another point, or to empty "
         "space for a new branch point</td></tr>"
         "<tr><td><b>Drop a branch point onto another point</b></td><td>Join the two points</td></tr>"

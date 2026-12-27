@@ -487,6 +487,39 @@ LayoutAccessoryItem *LayoutView::accessoryAt(const QPoint &viewPos) const
     return nullptr;
 }
 
+LayoutNodeItem *LayoutView::labelAt(const QPoint &viewPos) const
+{
+    const QList<QGraphicsItem *> under = items(viewPos);
+    if (under.isEmpty() || under.front()->type() != LayoutNodeItemType)
+        return nullptr;
+    auto *node = static_cast<LayoutNodeItem *>(under.front());
+    return node->isLabelAt(node->mapFromScene(mapToScene(viewPos))) ? node : nullptr;
+}
+
+void LayoutView::cancelLabelDrag()
+{
+    const QString id = std::exchange(m_dragLabel, QString());
+    LayoutNodeItem *item = m_scene->nodeItem(id);
+    if (const LayoutNode *node = m_document->model()->find<LayoutNode>(id); node && item)
+        item->previewLabelOffset(node->labelOffset);
+}
+
+void LayoutView::resetLabelPositions(const QStringList &nodeIds)
+{
+    HarnessModel *model = m_document->model();
+    auto macro = std::make_unique<QUndoCommand>(tr("Reset label position"));
+    for (const QString &id : nodeIds) {
+        const LayoutNode *node = model->find<LayoutNode>(id);
+        if (!node || !node->labelOffset)
+            continue;
+        LayoutNode updated = *node;
+        updated.labelOffset.reset();
+        new UpdateEntityCommand<LayoutNode>(model, updated, {}, macro.get());
+    }
+    if (macro->childCount() > 0)
+        m_document->undoStack()->push(macro.release());
+}
+
 QString LayoutView::addAccessoryAt(const QString &segmentId, const QPointF &scenePos, AccessoryKind kind)
 {
     HarnessModel *model = m_document->model();
@@ -778,6 +811,17 @@ void LayoutView::mousePressEvent(QMouseEvent *event)
             return;
         }
     }
+    if (event->button() == Qt::LeftButton && m_tool == Tool::Select) {
+        if (LayoutNodeItem *node = labelAt(event->pos())) {
+            const QString id = node->id();
+            m_labelGrab = node->mapFromScene(mapToScene(event->pos())) - node->labelRect().center();
+            CanvasView::mousePressEvent(event); // selects it
+            m_dragLabel = id;
+            m_labelPress = event->pos();
+            m_labelMoved = false;
+            return;
+        }
+    }
     CanvasView::mousePressEvent(event);
     if (event->button() == Qt::LeftButton)
         recordPressPositions();
@@ -785,6 +829,14 @@ void LayoutView::mousePressEvent(QMouseEvent *event)
 
 void LayoutView::mouseMoveEvent(QMouseEvent *event)
 {
+    if (!m_dragLabel.isEmpty()) {
+        LayoutNodeItem *node = m_scene->nodeItem(m_dragLabel);
+        if (node && (m_labelMoved || (event->pos() - m_labelPress).manhattanLength() >= QApplication::startDragDistance())) {
+            m_labelMoved = true;
+            node->previewLabelOffset(node->mapFromScene(mapToScene(event->pos())) - m_labelGrab);
+        }
+        return;
+    }
     if (!m_dragAccessory.isEmpty()) {
         const LayoutAccessory *accessory = m_document->model()->find<LayoutAccessory>(m_dragAccessory);
         LayoutSegmentItem *segment = accessory ? m_scene->segmentItem(accessory->segmentId) : nullptr;
@@ -816,13 +868,31 @@ void LayoutView::mouseMoveEvent(QMouseEvent *event)
     if (event->buttons() == Qt::NoButton) {
         setHoveredLead(nodeLeadAt(event->pos()));
         if (m_hoveredLead.isEmpty() && m_tool == Tool::Select)
-            viewport()->setCursor(bendHandleAt(event->pos()) ? Qt::SizeAllCursor : Qt::ArrowCursor);
+            viewport()->setCursor(bendHandleAt(event->pos()) || labelAt(event->pos()) ? Qt::SizeAllCursor
+                                                                                       : Qt::ArrowCursor);
     }
     CanvasView::mouseMoveEvent(event);
 }
 
 void LayoutView::mouseReleaseEvent(QMouseEvent *event)
 {
+    if (!m_dragLabel.isEmpty() && event->button() == Qt::LeftButton) {
+        const QString id = std::exchange(m_dragLabel, QString());
+        CanvasView::mouseReleaseEvent(event);
+        HarnessModel *model = m_document->model();
+        const LayoutNode *current = model->find<LayoutNode>(id);
+        LayoutNodeItem *item = m_scene->nodeItem(id);
+        if (!m_labelMoved || !current || !item)
+            return;
+        const QPointF middle = item->labelRect().center();
+        LayoutNode updated = *current;
+        updated.labelOffset = QPointF(std::round(middle.x() * 10) / 10, std::round(middle.y() * 10) / 10);
+        if (updated != *current)
+            m_document->undoStack()->push(new UpdateEntityCommand<LayoutNode>(model, updated, tr("Move label")));
+        else
+            item->previewLabelOffset(current->labelOffset);
+        return;
+    }
     if (!m_dragAccessory.isEmpty() && event->button() == Qt::LeftButton) {
         const QString id = std::exchange(m_dragAccessory, QString());
         CanvasView::mouseReleaseEvent(event);
@@ -1164,7 +1234,9 @@ void LayoutView::mouseDoubleClickEvent(QMouseEvent *event)
 void LayoutView::keyPressEvent(QKeyEvent *event)
 {
     if (event->key() == Qt::Key_Escape) {
-        if (!m_bendSegment.isEmpty())
+        if (!m_dragLabel.isEmpty())
+            cancelLabelDrag();
+        else if (!m_bendSegment.isEmpty())
             cancelBend();
         else if (m_preview)
             cancelSegment();
@@ -1230,6 +1302,15 @@ void LayoutView::contextMenuEvent(QContextMenuEvent *event)
                 menu.addAction(node->node().type == LayoutNodeType::Branch ? tr("Add Zip Tie at Branch")
                                                                           : tr("Add Zip Tie Here"),
                                this, [this, id] { addTieAtNode(id); });
+            if (node->node().labelOffset) {
+                // Every selected one, when it is one of the selected.
+                QStringList ids{id};
+                if (node->isSelected())
+                    for (const QString &other : m_selection->selection().layoutNodes)
+                        if (other != id)
+                            ids << other;
+                menu.addAction(tr("Reset Label Position"), this, [this, ids] { resetLabelPositions(ids); });
+            }
             addFlagNoteAction(menu, node->pos(), node->node().refId.isEmpty() ? id : node->node().refId);
         } else {
             continue;

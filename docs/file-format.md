@@ -375,6 +375,9 @@ more wires end on it.
   when non-empty. The node must have a non-empty `refId`. Files written before v0.1.1 name
   this list `sharedSpliceIds` (splice ids only); it is still read.
 - At most one node may reference the same item (through `refId` or `sharedSpliceIds`).
+- `labelOffset` (optional, `{ "x", "y" }`, drawing only; from 0.1.4): where the user dragged the
+  node's name and the distance under it: the middle of that text, from `position`. Without it the
+  text is placed beside the symbol. Older versions keep it and ignore it.
 - `position` is for drawing only. `lengthMm` is the entered branch length and is
   authoritative.
 - `sleevingCoverage`: only `full` in schema 1.
