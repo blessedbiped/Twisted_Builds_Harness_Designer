@@ -281,6 +281,25 @@ private slots:
         QSettings().clear();
     }
 
+    // The balloon's outline does not touch `box` / the other balloon: a circle for one number, else
+    // its box (whose corners are rounded, so this asks a little more than needed).
+    static bool clearOf(const balloons::Balloon &b, const QRectF &box)
+    {
+        if (b.numbers.size() > 1)
+            return !b.box.intersects(box);
+        const QPointF c = b.box.center();
+        const QPointF nearest(std::clamp(c.x(), box.left(), box.right()), std::clamp(c.y(), box.top(), box.bottom()));
+        return QLineF(c, nearest).length() >= b.box.width() / 2;
+    }
+    static bool clearOf(const balloons::Balloon &a, const balloons::Balloon &b)
+    {
+        if (a.numbers.size() > 1)
+            return clearOf(b, a.box);
+        if (b.numbers.size() > 1)
+            return clearOf(a, b.box);
+        return QLineF(a.box.center(), b.box.center()).length() >= a.box.width();
+    }
+
     // #12: a crowded layout, the S10 example (about 70 balloons), with the wires as stripes and
     // as single lines: every balloon on the page, clear of the connector boxes, labels, captions
     // and the other balloons.
@@ -303,23 +322,30 @@ private slots:
             const bom::Bom built = bom::buildBom(model.harness(), model.library());
             const balloons::Layout found = balloons::layoutTargets(scene, built, toPage);
             QVERIFY(found.targets.size() > 40);
-            // Splices of one part at one point share a balloon.
+            // What is at one point shares a balloon.
             for (size_t i = 0; i < found.targets.size(); ++i)
                 for (size_t j = i + 1; j < found.targets.size(); ++j)
-                    QVERIFY(found.targets[i].number != found.targets[j].number || found.targets[i].box != found.targets[j].box);
+                    QVERIFY(found.targets[i].box != found.targets[j].box);
             const std::vector<balloons::Balloon> placed =
                 balloons::placeBalloons(found.targets, found.obstacles, area, balloons::kRadius, found.lines);
             QCOMPARE(placed.size(), found.targets.size());
-            const qreal r = balloons::kRadius;
+            // Its connectors with their terminals and accessories: boxes of several numbers.
+            QVERIFY(std::ranges::any_of(placed, [](const balloons::Balloon &b) { return b.numbers.size() > 1; }));
             for (size_t i = 0; i < placed.size(); ++i) {
-                const QPointF c = placed[i].center;
-                QVERIFY(area.contains(QRectF(c.x() - r, c.y() - r, 2 * r, 2 * r)));
-                for (const QRectF &o : found.obstacles) {
-                    const QPointF nearest(std::clamp(c.x(), o.left(), o.right()), std::clamp(c.y(), o.top(), o.bottom()));
-                    QVERIFY(QLineF(c, nearest).length() >= r);
-                }
+                QVERIFY(area.contains(placed[i].box));
+                for (const QRectF &o : found.obstacles)
+                    QVERIFY(clearOf(placed[i], o));
                 for (size_t j = i + 1; j < placed.size(); ++j)
-                    QVERIFY(QLineF(c, placed[j].center).length() >= 2 * r);
+                    QVERIFY(clearOf(placed[i], placed[j]));
+                // No other balloon's leader runs behind it (sampled along the leader).
+                for (size_t j = 0; j < placed.size(); ++j)
+                    for (int k = 0; j != i && k <= 100; ++k) {
+                        const QPointF start(std::clamp(placed[j].anchor.x(), placed[j].box.left(), placed[j].box.right()),
+                                            std::clamp(placed[j].anchor.y(), placed[j].box.top(), placed[j].box.bottom()));
+                        const QPointF p = QLineF(start, placed[j].anchor).pointAt(k / 100.0);
+                        QVERIFY2(clearOf(placed[i], QRectF(p, QSizeF(0, 0))),
+                                 qPrintable(u"%1 behind %2"_s.arg(j).arg(i)));
+                    }
             }
         }
     }
@@ -2203,16 +2229,25 @@ private slots:
         // first: every circle clear of the others, of the targets and of the obstacle, inside
         // the bounds, its leader ending on its target's edge.
         const qreal r = balloons::kRadius;
-        const std::vector<Target> targets{{1, QRectF(1000, 1000, 400, 200)},
-                                          {2, QRectF(1450, 1000, 400, 200)},
-                                          {3, QRectF(1200, 1250, 0, 0)}}; // a spot on a segment
+        const std::vector<Target> targets{{{1}, QRectF(1000, 1000, 400, 200)},
+                                          {{2, 4, 5, 6, 10}, QRectF(1450, 1000, 400, 200)},
+                                          {{3}, QRectF(1200, 1250, 0, 0)}}; // a spot on a segment
         const std::vector<QRectF> obstacles{QRectF(1400, 600, 300, 300)};
         const QRectF bounds(0, 0, 4000, 3000);
         const std::vector<Balloon> placed = balloons::placeBalloons(targets, obstacles, bounds);
         QCOMPARE(placed.size(), size_t(3));
-        auto circle = [r](const Balloon &b) { return QRectF(b.center - QPointF(r, r), QSizeF(2 * r, 2 * r)); };
+        auto circle = [](const Balloon &b) { return b.box; };
+        // One number: a circle. Several: one box, wide enough for them, not as high.
+        QCOMPARE(placed[0].box.size(), QSizeF(2 * r, 2 * r));
+        QVERIFY(placed[1].box.width() > 3 * r && placed[1].box.height() < 2 * r);
+        QCOMPARE(balloons::balloonText({7}), QStringList{u"7"_s});
+        QCOMPARE(balloons::balloonText({2, 3, 5, 6, 8}), QStringList{u"2, 3, 5, 6, 8"_s});
+        // More than six go on lines of even length: 8 as 4 + 4, 13 as 5 + 4 + 4.
+        QCOMPARE(balloons::balloonText({1, 2, 3, 4, 5, 6, 7, 8}), (QStringList{u"1, 2, 3, 4,"_s, u"5, 6, 7, 8"_s}));
+        QCOMPARE(balloons::balloonText({1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13}),
+                 (QStringList{u"1, 2, 3, 4, 5,"_s, u"6, 7, 8, 9,"_s, u"10, 11, 12, 13"_s}));
         for (size_t i = 0; i < placed.size(); ++i) {
-            QCOMPARE(placed[i].number, targets[i].number);
+            QCOMPARE(placed[i].numbers, targets[i].numbers);
             QVERIFY(bounds.contains(circle(placed[i])));
             QVERIFY(!circle(placed[i]).intersects(obstacles[0]));
             for (const Target &t : targets)
@@ -2223,15 +2258,22 @@ private slots:
             QVERIFY(box.contains(placed[i].anchor)); // on (the edge of) its target
         }
         // Nothing in the way: up-right of the item.
-        const auto alone = balloons::placeBalloons({{7, QRectF(1000, 1000, 400, 200)}}, {}, bounds);
-        QVERIFY(alone[0].center.x() > 1400 && alone[0].center.y() < 1000);
+        const auto alone = balloons::placeBalloons({{{7}, QRectF(1000, 1000, 400, 200)}}, {}, bounds);
+        QVERIFY(alone[0].box.center().x() > 1400 && alone[0].box.center().y() < 1000);
 
         // On the printed layout: the balloons' numbers are the only new text, and they are
-        // the BOM items of the things placed in bomSample's layout: ECU 1, SENSOR 2 (LAMP is
-        // not placed: none), the ring terminal 3, the splice 9, PET 12 on seg1 and 12 on
-        // seg2, shrink 13, the unknown sleeving 14 (tst_bom itemNumbersAndPlaces).
+        // the BOM items of the things placed in bomSample's layout: ECU 1 with 4, 6, 7, 8 in it,
+        // SENSOR 2 with 5 (LAMP is not placed: none), the ring terminal 3, the splice 9, PET 12
+        // on seg1 and 12 on seg2, shrink 13, the unknown sleeving 14 (tst_bom
+        // itemNumbersAndPlaces). bomSample's nodes all sit at one point: placed as in its sketch
+        // (SampleHarness.h).
+        Harness spread = bomSample();
+        const std::map<QString, QPointF> at{{u"n1"_s, {0, 0}},     {u"n2"_s, {300, 0}},  {u"n3"_s, {750, 0}},
+                                            {u"n4"_s, {300, 150}}, {u"n5"_s, {300, 300}}};
+        for (LayoutNode &n : spread.layoutNodes)
+            n.position = at.at(n.id);
         HarnessModel model;
-        model.reset(bomSample());
+        model.reset(spread);
         auto layoutPage = [&](bool bom, bool withBalloons) {
             PdfExportOptions options;
             options.bom = bom;
@@ -2245,20 +2287,18 @@ private slots:
         for (const QString &t : plain)
             QVERIFY2(added.removeOne(t), qPrintable(t));
         added.sort();
-        // All of bomSample's nodes sit at one point, so the two 12s share a balloon.
-        QStringList expected{u"1"_s, u"12"_s, u"13"_s, u"14"_s, u"2"_s, u"3"_s, u"9"_s};
+        QStringList expected{u"1, 4, 6, 7, 8"_s, u"12"_s, u"12"_s, u"13"_s, u"14"_s, u"2, 5"_s, u"3"_s, u"9"_s};
         QCOMPARE(added, expected);
         // Only with the BOM: ticked without it, nothing changes.
         QCOMPARE(layoutPage(false, true), layoutPage(false, false));
+        // A splice's covering is at the splice: one balloon, "9, 13" (shrink).
+        Harness covered = spread;
+        covered.splices[0].covering = SpliceCovering{SpliceCoveringKind::HeatShrink, u"hs"_s, {}, 25.4, ShrinkPick::Either};
+        model.reset(covered);
+        QVERIFY(layoutPage(true, true).contains(u"9, 13"_s));
+        model.reset(spread);
 
         // On the real scene: every balloon clear of the drawing's boxes and of each other.
-        // bomSample's nodes all sit at one point: placed as in its sketch (SampleHarness.h).
-        Harness spread = bomSample();
-        const std::map<QString, QPointF> at{{u"n1"_s, {0, 0}},     {u"n2"_s, {300, 0}},  {u"n3"_s, {750, 0}},
-                                            {u"n4"_s, {300, 150}}, {u"n5"_s, {300, 300}}};
-        for (LayoutNode &n : spread.layoutNodes)
-            n.position = at.at(n.id);
-        model.reset(spread);
         SelectionModel selection(&model);
         LayoutScene scene(&model, &selection);
         const QRectF items = scene.itemsBoundingRect();
@@ -2270,7 +2310,7 @@ private slots:
         const std::vector<Balloon> onLayout = balloons::placeBalloons(found.targets, found.obstacles, area);
         for (size_t i = 0; i < onLayout.size(); ++i) {
             for (const QRectF &o : found.obstacles)
-                QVERIFY2(!circle(onLayout[i]).intersects(o), qPrintable(QString::number(onLayout[i].number)));
+                QVERIFY2(!circle(onLayout[i]).intersects(o), qPrintable(balloons::balloonText(onLayout[i].numbers).join(u' ')));
             for (size_t j = i + 1; j < onLayout.size(); ++j)
                 QVERIFY(!circle(onLayout[i]).intersects(circle(onLayout[j])));
         }

@@ -224,7 +224,7 @@ ExportOptionsDialog::ExportOptionsDialog(const QString &title, std::optional<QPa
         // offered with it.
         m_balloons = new QCheckBox(tr("with item ball&oons"), sheetsBox);
         m_balloons->setAccessibleName(tr("Item balloons"));
-        m_balloons->setToolTip(tr("Numbered circles at the parts on the layout sheet; the same numbers in an Item "
+        m_balloons->setToolTip(tr("Numbered balloons at the parts on the layout sheet; the same numbers in an Item "
                                   "column of the bill of materials"));
         m_balloons->setChecked(saved.balloons);
         m_balloons->setEnabled(saved.bom);

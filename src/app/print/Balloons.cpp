@@ -9,6 +9,7 @@
 #include "ui/NoteItem.h"
 
 #include <QFont>
+#include <QFontMetricsF>
 #include <QLineF>
 #include <QPainter>
 #include <QSet>
@@ -25,9 +26,53 @@ namespace {
 
 const QColor kInk(0x1d, 0x20, 0x24);
 
-QRectF circleRect(const QPointF &center, qreal radius)
+constexpr int kPerLine = 6; // numbers on one line of a balloon
+
+QFont balloonFont()
 {
-    return QRectF(center.x() - radius, center.y() - radius, 2 * radius, 2 * radius);
+    QFont font;
+    font.setPixelSize(int(std::lround(8.0 * 1200 / 72))); // 8 pt on the 1/1200 in sheet
+    font.setBold(true);
+    return font;
+}
+
+// A balloon's outline: everything within `corner` of `core`, a point for a circle.
+struct Shape
+{
+    QRectF core;
+    qreal corner = 0;
+    QRectF box() const { return core.adjusted(-corner, -corner, corner, corner); }
+};
+
+// The outline for these numbers, round (0, 0).
+Shape shapeOf(const std::vector<int> &numbers, qreal radius)
+{
+    if (numbers.size() < 2)
+        return {QRectF(0, 0, 0, 0), radius};
+    const QStringList lines = balloonText(numbers);
+    const QFontMetricsF metrics(balloonFont());
+    qreal width = 0;
+    for (const QString &line : lines)
+        width = std::max(width, metrics.horizontalAdvance(line));
+    width = std::max(width + radius * 0.9, radius * 2);
+    const qreal height = radius * 1.5 + qreal(lines.size() - 1) * metrics.height();
+    const qreal corner = radius * 0.5;
+    return {QRectF(-width / 2 + corner, -height / 2 + corner, width - 2 * corner, height - 2 * corner), corner};
+}
+
+Shape shapeOf(const Balloon &balloon, qreal radius)
+{
+    Shape shape = shapeOf(balloon.numbers, radius);
+    shape.core.translate(balloon.box.center());
+    return shape;
+}
+
+// The leader, from inside the outline: a wide box has it leave from the side nearest the item.
+QLineF leaderOf(const Shape &shape, const QPointF &anchor)
+{
+    return QLineF(QPointF(std::clamp(anchor.x(), shape.core.left(), shape.core.right()),
+                          std::clamp(anchor.y(), shape.core.top(), shape.core.bottom())),
+                  anchor);
 }
 
 // The point of `box` nearest to `from` on its edge (or `from` itself inside a point box).
@@ -62,12 +107,42 @@ bool crosses(const QLineF &line, const QRectF &box)
     return false;
 }
 
+qreal distance(const QRectF &a, const QRectF &b)
+{
+    return std::hypot(std::max({0.0, b.left() - a.right(), a.left() - b.right()}),
+                      std::max({0.0, b.top() - a.bottom(), a.top() - b.bottom()}));
+}
+
+qreal distance(const QRectF &box, const QLineF &line)
+{
+    if (crosses(line, box))
+        return 0;
+    qreal nearest = std::min(distance(line.p1(), box), distance(line.p2(), box));
+    for (const QPointF &corner : {box.topLeft(), box.topRight(), box.bottomLeft(), box.bottomRight()})
+        nearest = std::min(nearest, distance(corner, line));
+    return nearest;
+}
+
 } // namespace
+
+QStringList balloonText(const std::vector<int> &numbers)
+{
+    const int count = int(numbers.size());
+    const int lines = (count + kPerLine - 1) / kPerLine;
+    QStringList out;
+    for (int i = 0, line = 0; line < lines; ++line) {
+        QStringList part;
+        for (const int end = i + (count - i + lines - line - 1) / (lines - line); i < end; ++i) // even lines
+            part << QString::number(numbers[size_t(i)]);
+        out << part.join(QStringLiteral(", ")) + (i < count ? QStringLiteral(",") : QString());
+    }
+    return out;
+}
 
 std::vector<Balloon> placeBalloons(const std::vector<Target> &targets, const std::vector<QRectF> &obstacles,
                                    const QRectF &bounds, qreal radius, const std::vector<QPolygonF> &lines)
 {
-    const qreal gap = radius * 0.3; // around a circle
+    const qreal gap = radius * 0.3; // around a balloon
     std::vector<QRectF> taken = obstacles;
     for (const Target &t : targets)
         if (!t.box.isEmpty())
@@ -78,19 +153,27 @@ std::vector<Balloon> placeBalloons(const std::vector<Target> &targets, const std
         for (qsizetype i = 1; i < line.size(); ++i)
             pieces.emplace_back(line[i - 1], line[i]);
 
-    std::vector<std::optional<Balloon>> placed(targets.size());
+    std::vector<Shape> shapes; // round (0, 0)
+    for (const Target &t : targets)
+        shapes.push_back(shapeOf(t.numbers, radius));
+    struct Placed
+    {
+        Shape shape;
+        QLineF leader;
+    };
+    std::vector<std::optional<Placed>> placed(targets.size());
     // What a balloon there costs. Covering something, another balloon or the edge of the page
-    // costs more than any distance; leaders that cross each other or run under a circle, and
-    // circles on a wire bundle, are only avoided where a spot nearby is better.
+    // costs more than any distance; leaders that cross each other or run under a balloon, and
+    // balloons on a wire bundle, are only avoided where a spot nearby is better.
     constexpr qreal kCovers = 1e7;
     // Stops counting at `limit`: that spot has lost.
-    auto cost = [&](size_t self, const QPointF &center, const QPointF &anchor, qreal limit) {
-        const QLineF leader(center, anchor);
+    auto cost = [&](size_t self, const Shape &shape, const QLineF &leader, qreal limit) {
+        const QPointF anchor = leader.p2();
         qreal total = leader.length();
-        if (!bounds.contains(circleRect(center, radius)))
+        if (!bounds.contains(shape.box()))
             total += 100 * kCovers;
         for (const QRectF &r : taken) {
-            if (distance(center, r) < radius + gap)
+            if (distance(shape.core, r) < shape.corner + gap)
                 total += kCovers;
             else if (!r.contains(anchor) && crosses(leader, r))
                 total += radius * 2;
@@ -100,11 +183,15 @@ std::vector<Balloon> placeBalloons(const std::vector<Target> &targets, const std
         for (size_t i = 0; i < placed.size(); ++i) {
             if (i == self || !placed[i])
                 continue;
-            const QLineF other(placed[i]->center, placed[i]->anchor);
-            if (QLineF(center, other.p1()).length() < 2 * radius + gap)
+            const QLineF &other = placed[i]->leader;
+            const Shape &otherShape = placed[i]->shape;
+            if (distance(shape.core, otherShape.core) < shape.corner + otherShape.corner + gap)
                 total += kCovers;
-            if (distance(center, other) < radius + gap || distance(other.p1(), leader) < radius + gap)
-                total += radius * 20;
+            // How far one's leader stays off the other's outline: behind it, whose line is it?
+            const qreal off = std::min(distance(shape.core, other) - shape.corner,
+                                       distance(otherShape.core, leader) - otherShape.corner);
+            if (off < gap)
+                total += radius * (off < 0 ? 60 : 8);
             else if (leader.intersects(other, nullptr) == QLineF::BoundedIntersection
                      && QLineF(anchor, other.p2()).length() > 1) // not two balloons on one spot
                 total += radius * 6;
@@ -112,43 +199,46 @@ std::vector<Balloon> placeBalloons(const std::vector<Target> &targets, const std
                 return total;
         }
         for (const QLineF &piece : pieces)
-            if (distance(center, piece) < radius)
+            if (distance(shape.core, piece) < shape.corner)
                 total += radius * 5;
         return total;
     };
     const qreal furthest = std::hypot(bounds.width(), bounds.height());
-    // Placed in turn, then twice more with all the others in place: the first ones could not
-    // know what comes near them.
-    for (int pass = 0; pass < 3; ++pass) {
+    // Placed in turn, then again with all the others in place: the first ones could not know what
+    // comes near them.
+    bool moved = true;
+    for (int pass = 0; moved && pass < 6; ++pass) {
+        moved = false;
         for (size_t i = 0; i < targets.size(); ++i) {
             const Target &t = targets[i];
-            Balloon best;
-            best.number = t.number;
+            Placed best;
             qreal bestCost = std::numeric_limits<qreal>::max();
             // Out from the item in rings; a ring further out than the best cost cannot win.
-            for (qreal out = radius + 2 * gap; out < furthest && out < bestCost; out += radius / 2) {
+            for (qreal out = shapes[i].corner + 2 * gap; out < furthest && out < bestCost; out += radius / 2) {
                 for (int step = 0; step < 24; ++step) {
                     // Up-right first (the usual drawing habit), then alternately to both sides.
                     const int side = (step + 1) / 2 * (step % 2 ? 1 : -1);
                     const qreal angle = (45 + side * 15) * std::numbers::pi / 180;
                     const QPointF d(std::cos(angle), -std::sin(angle));
                     const qreal reach = std::abs(d.x()) * t.box.width() / 2 + std::abs(d.y()) * t.box.height() / 2;
-                    const QPointF center = t.box.center() + d * (reach + out);
-                    const QPointF anchor = edgePoint(t.box, center);
-                    const qreal c = cost(i, center, anchor, bestCost) + std::abs(side) * radius * 0.02;
+                    const QRectF &core = shapes[i].core;
+                    const qreal half = std::abs(d.x()) * core.width() / 2 + std::abs(d.y()) * core.height() / 2;
+                    const Shape shape{core.translated(t.box.center() + d * (reach + half + out)), shapes[i].corner};
+                    const QLineF leader = leaderOf(shape, edgePoint(t.box, shape.core.center()));
+                    const qreal c = cost(i, shape, leader, bestCost) + std::abs(side) * radius * 0.02;
                     if (c < bestCost) {
                         bestCost = c;
-                        best.center = center;
-                        best.anchor = anchor;
+                        best = {shape, leader};
                     }
                 }
             }
+            moved = moved || !placed[i] || placed[i]->shape.core != best.shape.core;
             placed[i] = best;
         }
     }
     std::vector<Balloon> result;
-    for (const std::optional<Balloon> &b : placed)
-        result.push_back(*b);
+    for (size_t i = 0; i < placed.size(); ++i)
+        result.push_back({targets[i].numbers, placed[i]->shape.box(), placed[i]->leader.p2()});
     return result;
 }
 
@@ -157,22 +247,26 @@ void paintBalloon(QPainter &painter, const Balloon &balloon, qreal radius)
     painter.save();
     const qreal line = radius * 0.06; // about 0.5 pt at 7 mm
     painter.setPen(QPen(kInk, line));
-    // Leader: from the circle's edge to the item, with a small dot there.
-    const QLineF toAnchor(balloon.center, balloon.anchor);
-    if (toAnchor.length() > radius) {
+    // Leader: from the balloon's edge to the item, with a small dot there.
+    const Shape shape = shapeOf(balloon, radius);
+    const QLineF toAnchor = leaderOf(shape, balloon.anchor);
+    if (toAnchor.length() > shape.corner) {
         QLineF leader = toAnchor;
-        leader.setP1(toAnchor.pointAt(radius / toAnchor.length()));
+        leader.setP1(toAnchor.pointAt(shape.corner / toAnchor.length()));
         painter.drawLine(leader);
         painter.setBrush(kInk);
         painter.drawEllipse(balloon.anchor, radius * 0.12, radius * 0.12);
     }
     painter.setBrush(Qt::white);
-    painter.drawEllipse(balloon.center, radius, radius);
-    QFont font;
-    font.setPixelSize(int(std::lround(8.0 * 1200 / 72))); // 8 pt on the 1/1200 in sheet
-    font.setBold(true);
-    painter.setFont(font);
-    painter.drawText(circleRect(balloon.center, radius), Qt::AlignCenter, QString::number(balloon.number));
+    painter.drawRoundedRect(balloon.box, shape.corner, shape.corner);
+    painter.setFont(balloonFont());
+    const QStringList lines = balloonText(balloon.numbers);
+    const qreal step = QFontMetricsF(balloonFont()).height();
+    for (qsizetype i = 0; i < lines.size(); ++i) {
+        const qreal down = (qreal(i) - qreal(lines.size() - 1) / 2) * step;
+        painter.drawText(QRectF(balloon.box.left(), balloon.box.center().y() + down - step / 2, balloon.box.width(), step),
+                         Qt::AlignCenter, lines[i]);
+    }
     painter.restore();
 }
 
@@ -296,12 +390,18 @@ Layout layoutTargets(const LayoutScene &scene, const bom::Bom &bom, const QTrans
             break;
         }
         const int number = bom::itemNumber(numbers, place);
-        // Several splices at one point (or cables along one bundle) of one part: one balloon.
-        const bool known = box && std::any_of(out.targets.begin(), out.targets.end(), [&](const Target &t) {
-            return t.number == number && t.box == *box;
-        });
-        if (box && number > 0 && !known)
-            out.targets.push_back({number, *box});
+        if (!box || number <= 0)
+            continue;
+        // #12: all that is at one spot (a connector and what goes in it, a splice and its
+        // covering, splices side by side, layers of sleeving) is in one balloon.
+        auto it = std::find_if(out.targets.begin(), out.targets.end(), [&](const Target &t) { return t.box == *box; });
+        if (it == out.targets.end())
+            it = out.targets.insert(it, Target{{}, *box});
+        it->numbers.push_back(number);
+    }
+    for (Target &t : out.targets) {
+        std::sort(t.numbers.begin(), t.numbers.end());
+        t.numbers.erase(std::unique(t.numbers.begin(), t.numbers.end()), t.numbers.end());
     }
     return out;
 }

@@ -323,6 +323,8 @@ HelpDialog::HelpDialog(const std::vector<ShortcutEntry> &shortcuts, Page start, 
         "<i>with item balloons</i> (beside <i>Bill of materials</i>) numbers the BOM's rows in an "
         "<i>Item</i> column and puts the same numbers in circles at the connectors, splices and their "
         "coverings, ring terminals, labels, ties, sleeving, cables and pre-made parts on the layout sheet. "
+        "Where several items are at one place, such as a connector with its terminals, seals, plugs, boot and "
+        "wedgelock, one box lists all their numbers. "
         "Under <i>Share-safe copy</i>, for customers: hide part numbers, the harness's own part number in the title block (a box of its own), manufacturer names and "
         "lengths, and add a notice under each sheet's heading (default \"CONFIDENTIAL - for review "
         "only. \u00a9 {year} {company}\"). {company} is the harness's <i>Copyright owner</i> (Harness "

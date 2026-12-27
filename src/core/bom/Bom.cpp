@@ -160,9 +160,8 @@ private:
 
 namespace {
 
-// BOM balloons, D10-2-1 (recommended answer): what gets a balloon on the layout. Only things
-// with their own place on the drawing; parts inside or on a connector have none. A different
-// answer from Dale is a change here (and new places recorded in buildBom()).
+// BOM balloons: what gets a balloon on the layout. Parts inside or on a connector are places of
+// Kind::Connector.
 bool hasBalloon(ItemPlace::Kind kind)
 {
     switch (kind) {
@@ -608,6 +607,25 @@ Bom buildBom(const Harness &harness, const Library &library)
     auto needsTerminal = [](const Pin &p) {
         return p.contact == PinContact::Separate || !p.terminalPartNumber.trimmed().isEmpty();
     };
+    // #12: each line a connector needs is a place at it, once.
+    auto placeAt = [&](const Connector &c, PartCategory category, const QString &partNumber) {
+        PendingPlace p = pending(ItemPlace::Kind::Connector, c.id, ItemPlace::Line::Part, int(category), partNumber);
+        const bool known = std::any_of(partPlaces.begin(), partPlaces.end(), [&](const PendingPlace &o) {
+            return o.place.kind == p.place.kind && o.place.id == p.place.id && o.category == p.category
+                   && o.partNumber == p.partNumber;
+        });
+        if (!known)
+            partPlaces.push_back(std::move(p));
+    };
+    auto addAtPin = [&](PartCategory category, const QString &partNumber, const Connector &c, const Pin &p) {
+        parts.addAtPin(category, partNumber, c, p);
+        placeAt(c, category, partNumber);
+    };
+    auto addOn = [&](PartCategory category, const QString &partNumber, const QString &description, const Connector &c,
+                     int count = 1) {
+        parts.add(category, partNumber, description, c.label, count);
+        placeAt(c, category, partNumber);
+    };
     // #37: what the parts library says a part is, where the harness does not say.
     auto libraryDescription = [&](const Connector &c) {
         const ConnectorPart *part = library.connectorPart(c.partNumber);
@@ -621,9 +639,9 @@ Bom buildBom(const Harness &harness, const Library &library)
                     || suppliedCrimped(c.id + QLatin1Char('/') + p.id))
                     continue;
                 if (needsTerminal(p))
-                    parts.addAtPin(PartCategory::Terminal, p.terminalPartNumber, c, p);
+                    addAtPin(PartCategory::Terminal, p.terminalPartNumber, c, p);
                 if (!p.sealPartNumber.trimmed().isEmpty())
-                    parts.addAtPin(PartCategory::Seal, p.sealPartNumber, c, p);
+                    addAtPin(PartCategory::Seal, p.sealPartNumber, c, p);
             }
             continue;
         }
@@ -632,39 +650,36 @@ Bom buildBom(const Harness &harness, const Library &library)
         const PremadeIncludes &includes = c.premade.includes;
         // Its balloon is the pigtail's; a housing bought apart from it gets its own as well.
         if (premade)
-            partPlaces.push_back(pending(ItemPlace::Kind::Connector, c.id, ItemPlace::Line::Part,
-                                         int(PartCategory::Premade), c.premade.partNumber));
+            placeAt(c, PartCategory::Premade, c.premade.partNumber);
         if (!premade || !includes.housing) {
-            parts.add(PartCategory::Connector, c.partNumber, !c.description.isEmpty()           ? c.description
+            addOn(PartCategory::Connector, c.partNumber, !c.description.isEmpty()           ? c.description
                       : !libraryDescription(c).isEmpty() ? libraryDescription(c)
                                                          : c.manufacturer,
-                      c.label);
-            partPlaces.push_back(pending(ItemPlace::Kind::Connector, c.id, ItemPlace::Line::Part,
-                                         int(PartCategory::Connector), c.partNumber));
+                  c);
         }
         if (!c.backshellPartNumber.trimmed().isEmpty() && !(premade && includes.bootBackshell))
-            parts.add(PartCategory::Backshell, c.backshellPartNumber, {}, c.label);
+            addOn(PartCategory::Backshell, c.backshellPartNumber, {}, c);
         if (!c.bootPartNumber.trimmed().isEmpty() && !(premade && includes.bootBackshell))
-            parts.add(PartCategory::Boot, c.bootPartNumber,
-                      [&] {
-                          const BootPart *boot = library.bootPart(c.bootPartNumber);
-                          return boot ? boot->description : QString();
-                      }(),
-                      c.label);
+            addOn(PartCategory::Boot, c.bootPartNumber,
+                  [&] {
+                      const BootPart *boot = library.bootPart(c.bootPartNumber);
+                      return boot ? boot->description : QString();
+                  }(),
+                  c);
         if (!c.strainReliefPartNumber.trimmed().isEmpty())
-            parts.add(PartCategory::Tie, c.strainReliefPartNumber, {}, c.label);
+            addOn(PartCategory::Tie, c.strainReliefPartNumber, {}, c);
         // The housing's wedgelock, TPA, CPA...: every connector of that housing needs them.
         if (const ConnectorPart *housing = library.connectorPart(c.partNumber); housing && !(premade && includes.accessories)) {
             for (const HousingAccessory &a : housing->accessories)
-                parts.add(PartCategory::Accessory, a.partNumber, a.name, c.label, a.quantity);
+                addOn(PartCategory::Accessory, a.partNumber, a.name, c, a.quantity);
         }
         for (const Pin &p : c.pins) {
             if (p.isCavityPlug) {
                 if (premade && includes.cavityPlugs)
                     continue;
-                parts.addAtPin(PartCategory::CavityPlug, p.plugPartNumber, c, p);
+                addAtPin(PartCategory::CavityPlug, p.plugPartNumber, c, p);
                 if (!p.sealPartNumber.trimmed().isEmpty()) // plugs that need a seal too
-                    parts.addAtPin(PartCategory::Seal, p.sealPartNumber, c, p);
+                    addAtPin(PartCategory::Seal, p.sealPartNumber, c, p);
                 continue;
             }
             const QString key = c.id + QLatin1Char('/') + p.id;
@@ -674,9 +689,9 @@ Bom buildBom(const Harness &harness, const Library &library)
             // the pigtail includes its seals (an untagged housing: as before, with the contact).
             const bool crimped = suppliedCrimped(key);
             if (!crimped && needsTerminal(p))
-                parts.addAtPin(PartCategory::Terminal, p.terminalPartNumber, c, p);
+                addAtPin(PartCategory::Terminal, p.terminalPartNumber, c, p);
             if (!p.sealPartNumber.trimmed().isEmpty() && !(crimped && (!premade || includes.seals)))
-                parts.addAtPin(PartCategory::Seal, p.sealPartNumber, c, p);
+                addAtPin(PartCategory::Seal, p.sealPartNumber, c, p);
         }
     }
     for (const FreeEnd &f : harness.freeEnds) {

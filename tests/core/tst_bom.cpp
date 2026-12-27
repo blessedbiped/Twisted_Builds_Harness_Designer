@@ -872,8 +872,13 @@ private slots:
         auto place = [](K kind, const QString &what, int item) { return u"%1 %2=%3"_s.arg(int(kind)).arg(what).arg(item); };
         // ECU 1; SENSOR and LAMP share line 2 (one balloon each); the ring terminal 3; the
         // splice 9; PET in two pieces (seg1, seg2 meet at a 3-way branch), shrink, unknown.
-        // No terminals, seals or the cavity plug: they are inside connectors.
-        QStringList expected{place(K::Connector, u"ecu"_s, 1),   place(K::Connector, u"sensor"_s, 2),
+        // #12: what goes in a connector is at it, once per line. Parts: 4 T-1, 5 T-2, 6 terminal
+        // without number, 7 S-1, 8 PLUG-1. ECU: T-1 in 1-3, no number in 4, S-1 in 1-2, the plug
+        // in 5. SENSOR: T-2. LAMP: a terminal without number.
+        QStringList expected{place(K::Connector, u"ecu"_s, 4),    place(K::Connector, u"ecu"_s, 6),
+                             place(K::Connector, u"ecu"_s, 7),    place(K::Connector, u"ecu"_s, 8),
+                             place(K::Connector, u"sensor"_s, 5), place(K::Connector, u"lamp"_s, 6),
+                             place(K::Connector, u"ecu"_s, 1),   place(K::Connector, u"sensor"_s, 2),
                              place(K::Connector, u"lamp"_s, 2),  place(K::FreeEnd, u"fl"_s, 3),
                              place(K::Splice, u"sp"_s, 9),       place(K::Sleeving, u"seg1"_s, 12),
                              place(K::Sleeving, u"seg2"_s, 12),  place(K::Sleeving, u"seg3"_s, 13),
@@ -955,21 +960,23 @@ private slots:
             return out;
         };
         // SENSOR is a pigtail that comes with its housing. Parts: 1 PT-1, 2 ECU-PN, 3 the
-        // connector without part number (LAMP): SENSOR's balloon is 1 alone.
+        // connector without part number (LAMP); 4 RING-6, 5 T-1, 6 T-2, 7 terminal without
+        // number, 8 S-1, 9 PLUG-1. SENSOR: the pigtail and T-2 (its wires are not the pigtail's),
+        // no housing.
         Connector &sensor = *std::ranges::find(h.connectors, u"sensor"_s, &Connector::id);
         sensor.premade = PremadeTag{u"PT-1"_s, u"i1"_s};
-        QCOMPARE(items(K::Connector, u"sensor"_s), (QList<int>{1}));
-        QCOMPARE(items(K::Connector, u"ecu"_s), (QList<int>{2}));
-        QCOMPARE(items(K::Connector, u"lamp"_s), (QList<int>{3}));
+        QCOMPARE(items(K::Connector, u"sensor"_s), (QList<int>{1, 6}));
+        QCOMPARE(items(K::Connector, u"ecu"_s), (QList<int>{2, 5, 7, 8, 9}));
+        QCOMPARE(items(K::Connector, u"lamp"_s), (QList<int>{3, 7}));
         // Without the housing: that is bought too, so both.
         sensor.premade.includes.housing = false;
-        QCOMPARE(items(K::Connector, u"sensor"_s), (QList<int>{1, 3}));
+        QCOMPARE(items(K::Connector, u"sensor"_s), (QList<int>{1, 3, 6}));
         // A patch cord of two wires: one balloon, on the first. PC-1 sorts before PT-1.
         for (const QString &id : {u"w1"_s, u"w2"_s})
             std::ranges::find(h.wires, id, &Wire::id)->premade = PremadeTag{u"PC-1"_s, u"i2"_s};
         QCOMPARE(items(K::PremadeWire, u"w1"_s), (QList<int>{1}));
         QCOMPARE(items(K::PremadeWire, u"w2"_s), QList<int>{});
-        QCOMPARE(items(K::Connector, u"sensor"_s), (QList<int>{2, 4}));
+        QCOMPARE(items(K::Connector, u"sensor"_s), (QList<int>{2, 4, 7})); // all one further
         // The splice's covering has its own balloon, on the sleeving line of its part.
         QCOMPARE(items(K::SpliceCovering, u"sp"_s), QList<int>{});
         h.splices[0].covering = SpliceCovering{SpliceCoveringKind::HeatShrink, u"hs"_s, {}, 25.4, ShrinkPick::Either};

@@ -4,9 +4,11 @@
 
 ### Printing and PDF export
 - **BOM balloons** ([#12](https://github.com/twisted-builds-llc/Twisted_Builds_Harness_Designer/issues/12)): tick *with item balloons* beside *Bill of materials* in the
-  export options and the printed BOM gets an *Item* column, with the same numbers in circles at the
+  export options and the printed BOM gets an *Item* column, with the same numbers in balloons at the
   connectors, splices and their coverings, ring terminals, labels, ties, sleeving, cables and
-  pre-made parts on the layout sheet. Balloons place themselves clear of the drawing and of each
+  pre-made parts on the layout sheet. One number is a circle; where several items are at one place,
+  such as a connector with its terminals, seals, plugs, boot and wedgelock, one box with rounded corners
+  lists them all (`2, 3, 5, 6, 8`). Balloons place themselves clear of the drawing and of each
   other. Off by default.
 - **Revision history** ([#21](https://github.com/twisted-builds-llc/Twisted_Builds_Harness_Designer/issues/21)): *History...* beside Revision in the Harness panel lists each
   revision with its description, approval and date, and can set the title block's revision to the

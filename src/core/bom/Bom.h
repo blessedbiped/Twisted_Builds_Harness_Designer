@@ -149,8 +149,9 @@ struct PartLine
 };
 
 // Something with its own place on the layout drawing, tied to its BOM line: where a BOM
-// balloon goes (Phase 10 item 2, D10-2-1: see balloonPlaceKinds in Bom.cpp). Parts inside or
-// on a connector (terminals, seals, plugs, wedgelocks, backshells, boots) have none.
+// balloon goes (Phase 10 item 2). Parts inside or on a connector (terminals, seals, plugs,
+// wedgelocks, backshells, boots) are places at that connector, one per BOM line however many
+// cavities use it (#12; Dale, 2026-12-26).
 struct ItemPlace
 {
     enum class Kind { Connector, Splice, FreeEnd, Accessory, Cable, Sleeving, SpliceCovering, PremadeWire };
@@ -176,7 +177,8 @@ struct Bom
     std::vector<PartLine> parts;
     std::vector<BomExtra> extras;
     // Each counted connector, splice, free-end terminal, layout accessory, cable and sleeve
-    // run (one per place: two connectors with one part number are two places of one line).
+    // run (one per place: two connectors with one part number are two places of one line; a
+    // connector has a place for each line it needs).
     std::vector<ItemPlace> places;
 
     // Lines whose part number is missing (parts, cables) or whose length is unknown (wires,
