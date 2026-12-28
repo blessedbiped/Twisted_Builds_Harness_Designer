@@ -500,8 +500,9 @@ read, only the entries edited here are written over what it holds now. If the fo
 missing, nothing is written and no folder is created.
 
 **Prices (v0.1.4, #7).** The per-user and shared library files may hold `prices` (optional, no
-schema bump), what parts cost the user. **They are never written to the `library.json` inside a
-`.tbh` file.** Each entry:
+schema bump), what parts cost the user. **A normal save never writes them to the `library.json` inside a
+`.tbh` file**; only *Save Copy for Sharing* does, if asked to, for the parts the harness uses. The
+reader's app shows those before the reader's own. Each entry:
 
 | Key | Meaning |
 | --- | --- |
@@ -555,8 +556,11 @@ with new ids; embedded parts the user's libraries lack are added to the drawing'
   no schema bump.
 - `approximate: true` marks shipped seed values the user has not verified; the app labels
   them as approximate.
-- When opening, the user's own library wins for ids present in both; embedded entries fill
-  in ids the user's library lacks.
+- When opening, the embedded entries win for ids present in both (since v0.1.4; before, the user's
+  own library did), so a harness comes out the same on every computer. A `viewImage` or `tools` the
+  embedded entry lacks is taken from the user's. Automatic choices (heat shrink on splices, ident
+  markers) take embedded entries first. Entries changed in the user's library while the harness is
+  open replace the embedded ones.
 
 ### Connector parts (`connectorParts`, `pinParts`; v0.1.1)
 

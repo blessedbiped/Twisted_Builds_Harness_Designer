@@ -76,6 +76,41 @@
     </message>
 </context>
 <context>
+    <name>tbh::app::FilePartsDialog</name>
+    <message numerus="yes">
+        <location filename="../src/app/ui/FilePartsDialog.cpp" line="24"/>
+        <source>Also save the %n price(s) in this file to my library</source>
+        <translation>
+            <numerusform>Also save the %n price in this file to my library</numerusform>
+            <numerusform>Also save the %n prices in this file to my library</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../src/app/ui/FilePartsDialog.cpp" line="37"/>
+        <source>%n part(s) differ from yours</source>
+        <translation>
+            <numerusform>%n part differs from yours</numerusform>
+            <numerusform>%n parts differ from yours</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../src/app/ui/FilePartsDialog.cpp" line="38"/>
+        <source>%n are not in your library</source>
+        <translation>
+            <numerusform>%n is not in your library</numerusform>
+            <numerusform>%n are not in your library</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../src/app/ui/FilePartsDialog.cpp" line="39"/>
+        <source>%n are the same (not listed)</source>
+        <translation>
+            <numerusform>%n is the same (not listed)</numerusform>
+            <numerusform>%n are the same (not listed)</numerusform>
+        </translation>
+    </message>
+</context>
+<context>
     <name>tbh::app::LayoutScene</name>
     <message numerus="yes">
         <location filename="../src/app/layout/LayoutScene.cpp" line="502"/>
@@ -90,7 +125,15 @@
 <context>
     <name>tbh::app::MainWindow</name>
     <message numerus="yes">
-        <location filename="../src/app/ui/MainWindow.cpp" line="1435"/>
+        <location filename="../src/app/ui/MainWindow.cpp" line="1371"/>
+        <source>%n part(s) in this file differ from your library. The file&apos;s are used.</source>
+        <translation>
+            <numerusform>%n part in this file differs from your library. The file&apos;s is used.</numerusform>
+            <numerusform>%n parts in this file differ from your library. The file&apos;s are used.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../src/app/ui/MainWindow.cpp" line="1536"/>
         <source>%n item(s) selected</source>
         <translation>
             <numerusform>%n item selected</numerusform>
@@ -98,7 +141,7 @@
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/app/ui/MainWindow.cpp" line="1666"/>
+        <location filename="../src/app/ui/MainWindow.cpp" line="1768"/>
         <source>Sent %n sheet(s) to the printer.</source>
         <translation>
             <numerusform>Sent %n sheet to the printer.</numerusform>
@@ -106,7 +149,7 @@
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/app/ui/MainWindow.cpp" line="1721"/>
+        <location filename="../src/app/ui/MainWindow.cpp" line="1823"/>
         <source>Exported %n sheet(s) to %1</source>
         <translation>
             <numerusform>Exported %n sheet to %1</numerusform>
@@ -114,7 +157,7 @@
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/app/ui/MainWindow.cpp" line="1803"/>
+        <location filename="../src/app/ui/MainWindow.cpp" line="1936"/>
         <source>%1 - %n pin(s)</source>
         <translation>
             <numerusform>%1 - %n pin</numerusform>
@@ -136,7 +179,7 @@
 <context>
     <name>tbh::app::PinoutView</name>
     <message numerus="yes">
-        <location filename="../src/app/bom/PinoutView.cpp" line="210"/>
+        <location filename="../src/app/bom/PinoutView.cpp" line="227"/>
         <source>%n connector(s)</source>
         <translation>
             <numerusform>%n connector</numerusform>
@@ -144,7 +187,7 @@
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/app/bom/PinoutView.cpp" line="212"/>
+        <location filename="../src/app/bom/PinoutView.cpp" line="229"/>
         <source>%n splice(s)</source>
         <translation>
             <numerusform>%n splice</numerusform>
@@ -152,7 +195,7 @@
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/app/bom/PinoutView.cpp" line="213"/>
+        <location filename="../src/app/bom/PinoutView.cpp" line="230"/>
         <source>%1 of %n pin(s) wired</source>
         <translation>
             <numerusform>%1 of %n pin wired</numerusform>
@@ -176,7 +219,7 @@
 <context>
     <name>tbh::app::SchematicView</name>
     <message numerus="yes">
-        <location filename="../src/app/schematic/SchematicView.cpp" line="989"/>
+        <location filename="../src/app/schematic/SchematicView.cpp" line="990"/>
         <source>Pins of %1 to show on this sheet, e.g. &quot;1-25, 61&quot;. Leave empty to show all %n pin(s). Wires on the other pins are drawn on a sheet that shows them.</source>
         <translation>
             <numerusform>Pins of %1 to show on this sheet, e.g. &quot;1-25, 61&quot;. Leave empty to show its %n pin. Wires on the other pins are drawn on a sheet that shows them.</numerusform>
@@ -259,6 +302,17 @@
         <translation>
             <numerusform>It will not shrink tight on %n of the segments.</numerusform>
             <numerusform>It will not shrink tight on %n of the segments.</numerusform>
+        </translation>
+    </message>
+</context>
+<context>
+    <name>tbh::app::ShareCopyDialog</name>
+    <message numerus="yes">
+        <location filename="../src/app/ui/ShareCopyDialog.cpp" line="25"/>
+        <source>Saves a separate harness file to send to someone. Your own file stays as it is. The copy carries the %n library part(s) this harness uses, not your whole library.</source>
+        <translation>
+            <numerusform>Saves a separate harness file to send to someone. Your own file stays as it is. The copy carries the %n library part this harness uses, not your whole library.</numerusform>
+            <numerusform>Saves a separate harness file to send to someone. Your own file stays as it is. The copy carries the %n library parts this harness uses, not your whole library.</numerusform>
         </translation>
     </message>
 </context>

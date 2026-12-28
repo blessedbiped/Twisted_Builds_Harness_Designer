@@ -88,6 +88,11 @@ bool Document::writeCopy(const QString &path, QString *error) const
     return io::writeTbhFile(path, harness, error);
 }
 
+bool Document::saveSharedCopy(const QString &path, const bom::SharedCopyOptions &options, QString *error) const
+{
+    return io::writeTbhFile(path, bom::sharedCopy(m_model.harness(), m_model.library(), options), error);
+}
+
 bool Document::saveAs(const QString &path, QString *error)
 {
     if (!writeCopy(path, error))

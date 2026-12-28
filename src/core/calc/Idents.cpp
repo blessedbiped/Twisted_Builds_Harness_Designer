@@ -62,16 +62,19 @@ QString identText(const QString &endA, const QString &endB)
 
 const IdentPart *identPartFor(const Library &library, int digit, double wireOdMm)
 {
-    const IdentPart *unchecked = nullptr;
+    // Those of the harness file first; of each, a checked one before an unchecked one.
+    const IdentPart *best = nullptr;
+    int bestRank = 0;
     for (const IdentPart &p : library.identParts) {
         if (p.digit != digit || (p.wireMinMm && wireOdMm < *p.wireMinMm) || (p.wireMaxMm && wireOdMm > *p.wireMaxMm))
             continue;
-        if (!p.approximate)
-            return &p;
-        if (!unchecked)
-            unchecked = &p;
+        const int rank = (library.fromFile.idents.contains({p.digit, p.partNumber}) ? 2 : 0) + (p.approximate ? 0 : 1);
+        if (!best || rank > bestRank) {
+            best = &p;
+            bestRank = rank;
+        }
     }
-    return unchecked;
+    return best;
 }
 
 std::vector<IdentMarker> identMarkers(const Library &library, const Wire &wire, const QString &digits)

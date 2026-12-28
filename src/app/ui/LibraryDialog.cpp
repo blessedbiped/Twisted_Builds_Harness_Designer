@@ -670,39 +670,6 @@ QString pinKindName(PinPartKind kind)
     return {};
 }
 
-// Whether `library` already has the entry (by id, or part number for parts).
-bool hasEntry(const Library &library, const std::variant<WireType, Sleeving, ConnectorPart, PinPart, BootPart, IdentPart, CoaxPart> &entry)
-{
-    struct Visitor
-    {
-        const Library &library;
-        bool operator()(const WireType &t) const { return library.wireType(t.id); }
-        bool operator()(const Sleeving &s) const { return library.sleeving(s.id); }
-        bool operator()(const ConnectorPart &p) const { return library.connectorPart(p.partNumber); }
-        bool operator()(const PinPart &p) const { return library.pinPart(p.kind, p.partNumber); }
-        bool operator()(const BootPart &p) const { return library.bootPart(p.partNumber); }
-        bool operator()(const CoaxPart &p) const { return library.coaxPart(p.partNumber); }
-        bool operator()(const IdentPart &p) const { return library.identPart(p.digit, p.partNumber); }
-    };
-    return std::visit(Visitor{library}, entry);
-}
-
-void addEntry(Library &library, const std::variant<WireType, Sleeving, ConnectorPart, PinPart, BootPart, IdentPart, CoaxPart> &entry)
-{
-    struct Visitor
-    {
-        Library &library;
-        void operator()(const WireType &t) const { library.wireTypes.push_back(t); }
-        void operator()(const Sleeving &s) const { library.sleevings.push_back(s); }
-        void operator()(const ConnectorPart &p) const { library.connectorParts.push_back(p); }
-        void operator()(const PinPart &p) const { library.pinParts.push_back(p); }
-        void operator()(const BootPart &p) const { library.bootParts.push_back(p); }
-        void operator()(const CoaxPart &p) const { library.coaxParts.push_back(p); }
-        void operator()(const IdentPart &p) const { library.identParts.push_back(p); }
-    };
-    std::visit(Visitor{library}, entry);
-}
-
 } // namespace
 
 namespace {
@@ -765,9 +732,9 @@ void LibraryDialog::setOtherLibraries(const std::vector<OtherLibrary> &others, c
     m_otherEntries.clear();
     Library listed; // what is already on the tab, so an entry in two libraries shows once
     auto offer = [&](const OtherEntry &entry, const QString &library) {
-        if (hasEntry(m_library, entry) || hasEntry(listed, entry))
+        if (findEntry(m_library, entry) || findEntry(listed, entry))
             return;
-        addEntry(listed, entry);
+        putEntry(listed, entry);
         addOtherRow(entry, library);
     };
     for (const OtherLibrary &other : others) {
@@ -874,10 +841,10 @@ bool LibraryDialog::copyOtherEntries(QList<int> rows)
         if (index < 0 || index >= int(m_otherEntries.size()))
             continue;
         const OtherEntry entry = m_otherEntries[size_t(index)];
-        addEntry(m_library, entry);
+        putEntry(m_library, entry);
         // As if it had always been here: copied unchanged it keeps its "approximate" flag
         // (accept() only clears that for entries changed against m_original).
-        addEntry(m_original, entry);
+        putEntry(m_original, entry);
         m_others->removeRow(row);
     }
     loadTypes();

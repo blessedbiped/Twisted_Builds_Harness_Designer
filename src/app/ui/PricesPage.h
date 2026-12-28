@@ -12,7 +12,7 @@ class QTableWidget;
 namespace tbh::app {
 
 // The parts library's Prices tab (#7): every part, wire gauge and sleeving size with a blank to
-// type what it costs. Prices stay in the library; harness files never carry them.
+// type what it costs. Prices stay in the library; only a copy saved for sharing carries them.
 class PricesPage : public QWidget
 {
     Q_OBJECT

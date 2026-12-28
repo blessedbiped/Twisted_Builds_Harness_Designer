@@ -6,11 +6,13 @@ add_library(tbh_core STATIC
     model/Fragment.h model/Fragment.cpp
     model/HarnessModel.h model/HarnessModel.cpp
     model/Library.h model/Library.cpp
+    model/FileParts.h model/FileParts.cpp
     model/PinLabels.h model/PinLabels.cpp
     model/Queries.h model/Queries.cpp
     bom/Bom.h bom/Bom.cpp
     bom/BomCsv.h bom/BomCsv.cpp
     bom/Cost.h bom/Cost.cpp
+    bom/SharedCopy.h bom/SharedCopy.cpp
     bom/BuildSheets.h bom/BuildSheets.cpp
     calc/Bundle.h calc/Bundle.cpp
     calc/Coax.h calc/Coax.cpp

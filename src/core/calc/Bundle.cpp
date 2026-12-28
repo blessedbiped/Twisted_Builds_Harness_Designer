@@ -165,6 +165,7 @@ SpliceCoveringPick spliceCoveringPart(const Harness &harness, const Library &lib
     // all are too loose: ShrinkTooLoose; none goes over: TooSmall).
     pick.automatic = true;
     pick.fit = SleevingFit::TooSmall;
+    bool fromFile = false; // the pick came with the harness file: before any other (Library::fromFile)
     for (const Sleeving &s : library.sleevings) {
         if (s.kind != SleevingKind::HeatShrink || (covering.autoPick == ShrinkPick::AdhesiveLined && !s.adhesiveLined)
             || (covering.autoPick == ShrinkPick::Standard && s.adhesiveLined))
@@ -172,8 +173,11 @@ SpliceCoveringPick spliceCoveringPart(const Harness &harness, const Library &lib
         const SleevingFit fit = check(s);
         if (fit == SleevingFit::ShrinkTooLoose && !pick.sleeving)
             pick.fit = SleevingFit::ShrinkTooLoose;
-        if (fit == SleevingFit::Fits && (!pick.sleeving || s.innerDiameterMm < pick.sleeving->innerDiameterMm)) {
+        const bool inFile = library.fromFile.sleevings.contains(s.id);
+        if (fit == SleevingFit::Fits
+            && (!pick.sleeving || (inFile != fromFile ? inFile : s.innerDiameterMm < pick.sleeving->innerDiameterMm))) {
             pick.sleeving = &s;
+            fromFile = inFile;
             pick.fit = SleevingFit::Fits;
         }
     }

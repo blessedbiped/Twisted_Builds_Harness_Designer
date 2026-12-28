@@ -47,7 +47,7 @@ run the `screenshots`/`screenshot` test functions in `tests/app`.
   Dale's answers (2026-12-26): flag notes point at anything on the layout (`Note::targetIds`, JSON `pointsAt`), the ident
   maximum is a preference (`Document::open` raises it for files that have more), prices and cost to build (`Library::prices`,
   `bom/Cost`, `ui/PricesPage`, BOM Cost tab -> `MainWindow::savePrice`, `PdfExportOptions::costSheet`; prices are library
-  only, never in a harness file). Bugs: #33 (`BomView::showNextFlagged`), #37, #38 (S-curve in `CableItem::follow`).
+  only, never in a harness file but a copy saved for sharing with them). Bugs: #33 (`BomView::showNextFlagged`), #37, #38 (S-curve in `CableItem::follow`).
   Wanted: ProWire micro ident numbers, and a check of the seeded ones. #36 declined by Dale. To decide with Dale: #31.
   **Next: tester feedback in stages, plan section 7**. Built: #39 (`PinoutRow::terminalPartNumber/sealPartNumber`), #40 (`PartCounter::addAtPin`), #34
   pre-made coax, #12 note text side, #29 ProWire seeds (approximate parts used last, `identPartFor`). #12 one balloon
@@ -57,6 +57,11 @@ run the `screenshots`/`screenshot` test functions in `tests/app`.
   Second round, plan section 8: #41 Pinouts tab (`bom/PinoutView`, read-only, `MainWindow::Page::Pinouts`,
   `SchematicView::showPin`) and connector photos in the file (`Connector::picture`, `connectorPicture()`), #42 (`TableColumns::fitColumns`), #43 (undrawn `CableItem` is hidden), #34 override
   (`setLengthOverride`, pre-made leads too), #12 notes wrap (`kNoteLines`).
+  Sharing (plan section 9): the parts embedded in the file go before the user's library
+  (`harnessLibrary()` in `model/FileParts`, `Library::fromFile` for automatic picks, `embeddedAfterEdits`
+  when the user edits the library), Edit > Parts in This Harness (`ui/FilePartsDialog`, `applyFilePartActions`,
+  `numberedCopy` for "X (1)"), File > Save Copy for Sharing (`bom/SharedCopy`, `ui/ShareCopyDialog`; the only
+  way prices get into a file).
   Not verified: pointing squares on a real printer (balloons printed fine for Dale), CI, Windows/macOS packages with Qt SVG.
 - **v0.1.3 merged to `main` and tagged** (built on branch `v.0.1.3_work`; release notes in `CHANGELOG.md`). Released early by
   Dale's choice (2026-12-23). Plan and decisions are in `docs/V0.1.3_PLAN.md`; standing rules in `docs/REQUIREMENTS.md`

@@ -2,11 +2,10 @@
 #pragma once
 
 #include "io/SupplierCsv.h"
-#include "model/Harness.h"
+#include "model/FileParts.h"
 
 #include <QDialog>
 
-#include <variant>
 #include <vector>
 
 class QLineEdit;
@@ -88,7 +87,7 @@ private:
     PricesPage *m_prices; // filled when its tab is shown
     QTabWidget *m_tabs;
 
-    using OtherEntry = std::variant<WireType, Sleeving, ConnectorPart, PinPart, BootPart, IdentPart, CoaxPart>;
+    using OtherEntry = LibraryEntry;
     void addOtherRow(const OtherEntry &entry, const QString &library);
     // Takes the edits on every tab into m_library; false (with the reason) if one is invalid.
     bool storeAll(QString *error);

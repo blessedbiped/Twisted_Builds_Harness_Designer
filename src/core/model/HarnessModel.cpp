@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "model/HarnessModel.h"
 
-#include "model/Library.h"
+#include "model/FileParts.h"
 
 #include <algorithm>
 
@@ -57,14 +57,14 @@ HarnessModel::HarnessModel(QObject *parent)
 void HarnessModel::reset(Harness harness)
 {
     m_harness = std::move(harness);
-    m_library = mergeLibraries(m_userLibrary, m_harness.library);
+    m_library = harnessLibrary(m_userLibrary, m_harness.library);
     emit harnessReset();
 }
 
 void HarnessModel::setUserLibrary(Library library)
 {
     m_userLibrary = std::move(library);
-    m_library = mergeLibraries(m_userLibrary, m_harness.library);
+    m_library = harnessLibrary(m_userLibrary, m_harness.library);
     emit libraryChanged();
 }
 
@@ -73,7 +73,7 @@ void HarnessModel::setEmbeddedLibrary(Library library)
     if (m_harness.library == library)
         return;
     m_harness.library = std::move(library);
-    m_library = mergeLibraries(m_userLibrary, m_harness.library);
+    m_library = harnessLibrary(m_userLibrary, m_harness.library);
     emit libraryChanged();
 }
 

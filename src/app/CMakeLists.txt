@@ -43,6 +43,8 @@ add_library(tbh_app_lib STATIC
     ui/ConnectorPicture.h ui/ConnectorPicture.cpp
     ui/RevisionHistoryDialog.h ui/RevisionHistoryDialog.cpp
     ui/LibraryDialog.h ui/LibraryDialog.cpp
+    ui/FilePartsDialog.h ui/FilePartsDialog.cpp
+    ui/ShareCopyDialog.h ui/ShareCopyDialog.cpp
     ui/PricesPage.h ui/PricesPage.cpp
     ui/SupplierImportDialog.h ui/SupplierImportDialog.cpp
     ui/LibraryPartsPages.h ui/LibraryPartsPages.cpp

@@ -48,12 +48,12 @@ public:
     // Replace the whole harness (new/open). Not undoable.
     void reset(Harness harness);
 
-    // Library used for calculations: the user's library merged with the entries embedded
-    // in the harness (see mergeLibraries). Not part of the undo history.
+    // Library used for calculations: the entries embedded in the harness, then the user's
+    // library (see harnessLibrary). Not part of the undo history.
     const Library &library() const { return m_library; }
     const Library &userLibrary() const { return m_userLibrary; }
     void setUserLibrary(Library library);
-    // The parts embedded in the harness (Harness::library), used under the user's library.
+    // The parts embedded in the harness (Harness::library), used before the user's library.
     // Inserting an assembly brings the parts the user's libraries lack (#13); undoable
     // through SetEmbeddedLibraryCommand.
     void setEmbeddedLibrary(Library library);

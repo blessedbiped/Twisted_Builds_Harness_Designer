@@ -2,6 +2,7 @@
 #pragma once
 
 #include "PartWarnings.h"
+#include "bom/SharedCopy.h"
 #include "model/HarnessModel.h"
 
 #include <QObject>
@@ -39,6 +40,8 @@ public:
     void newHarness();
     bool open(const QString &path, QString *error);
     bool saveAs(const QString &path, QString *error);
+    // A copy to send to someone; the document stays as it is.
+    bool saveSharedCopy(const QString &path, const bom::SharedCopyOptions &options, QString *error) const;
     // #29: the preference for ident markers per wire end was changed from `before`. The open
     // harness follows it (one undo step), unless its own number is higher than the preference
     // was: then it came with the file and only goes up.

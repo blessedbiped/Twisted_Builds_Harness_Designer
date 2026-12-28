@@ -14,6 +14,20 @@
   that part number. No part number or library entry is needed. It is saved in the harness file, so
   whoever opens the file sees it.
 
+### Sharing harness files
+- **The file's parts are used**: a .tbh file carries the library parts its harness uses, and those now
+  go before the parts in your own library. Before, a part with the same number in the reader's library was
+  used instead, which could change diameters, sleeving, warnings and the BOM. *Auto* heat shrink and
+  ident markers also take the file's parts first. If you correct a part in your library, the harness you
+  have open gets it.
+- **Parts in This Harness** (Edit menu): when parts of an opened file differ from yours, a bar says how
+  many, with *Review...*. It shows both side by side. For each part, use the file's here only, use yours
+  in this harness, keep both (the file's is saved to your library as `DT04-2P (1)`, then `(2)`...), or
+  overwrite yours. Parts you don't have can be added, one by one or all at once.
+- **Save Copy for Sharing** (File menu): saves a separate file and leaves your own as it is. Choose
+  whether it has prices (off every time), notes, the author and revision history, crimp tools and
+  pictures. A normal save never has prices.
+
 ### Fixes from testing
 - **Cables of other sheets** ([#43](https://github.com/twisted-builds-llc/Twisted_Builds_Harness_Designer/issues/43)): a twisted or shielded cable left an invisible box on
   every other schematic sheet. It could be selected and deleted there unseen, and made *Zoom to Fit* and

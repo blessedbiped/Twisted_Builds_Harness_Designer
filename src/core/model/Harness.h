@@ -15,6 +15,7 @@
 
 #include <map>
 #include <optional>
+#include <set>
 #include <variant>
 #include <vector>
 
@@ -760,8 +761,8 @@ enum class PriceKind {
     Item,     // one unit of a BOM "Other items" row without a part number: its description
 };
 
-// A price the user typed or imported. Kept in the parts library only: harness files never
-// carry prices, so a file can be sent to anyone.
+// A price the user typed or imported. Kept in the parts library: a harness file has none, so it
+// can be sent to anyone, unless it is a copy saved to share them (bom::sharedCopy()).
 struct PartPrice {
     PriceKind kind = PriceKind::Part;
     QString key;
@@ -781,6 +782,15 @@ struct Library {
     std::vector<IdentPart> identParts;
     std::vector<CoaxPart> coaxParts;
     std::vector<PartPrice> prices; // one per kind and key; no entry = no price known
+    // Set by harnessLibrary() only, never saved: the entries that came with the harness file.
+    // Automatic choices (heat shrink on splices, ident markers) take these first, so a file
+    // comes out the same whatever else the reader's library has.
+    struct FromFile {
+        std::set<QString> sleevings;                // ids
+        std::set<std::pair<int, QString>> idents;   // digit, part number
+        bool operator==(const FromFile &) const = default;
+    };
+    FromFile fromFile;
 
     // nullptr: none. Empty keys have none.
     const PartPrice *price(PriceKind kind, const QString &key) const;

@@ -7,11 +7,10 @@
 
 namespace tbh {
 
-// Prices are not copied by usedLibraryEntries(): they never go into a harness file.
-// The user's entries plus embedded entries whose ids (part numbers for connector parts) the
-// user library lacks. The user's
-// own (verified) data wins; files from other machines still resolve their parts.
-Library mergeLibraries(const Library &user, const Library &embedded);
+// The entries of `user` plus those of `other` whose ids (part numbers for connector parts) it
+// lacks: the first wins. For the user's own several libraries; for the parts in a harness file
+// see harnessLibrary() (FileParts.h).
+Library mergeLibraries(const Library &user, const Library &other);
 
 // `theirs` with the edits made from `base` to `mine` applied: entries added or changed in
 // `mine` are added or replaced, those deleted from it are removed (where both changed the same
@@ -20,7 +19,7 @@ Library applyLibraryEdits(const Library &base, const Library &mine, const Librar
 
 // Entries of `library` referenced by the harness (wire types of its wires, sleeving of its
 // segments, connector parts by the part numbers on its connectors, pins and free ends), for
-// embedding on save.
+// embedding on save. Without prices.
 Library usedLibraryEntries(const Harness &harness, const Library &library);
 
 // How many openings a boot of `kind` has: 2 (connector boots, inline), 3 (T, Y) or at

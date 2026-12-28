@@ -106,6 +106,9 @@ private:
     void showAbout();
     void showSelectionStatus();
     void editLibrary();
+    // Edit > Parts in This Harness: the file's parts beside the user's library.
+    void showFileParts();
+    void saveSharedCopy();
     // Saves the library that is edited; false, with a message, when it cannot.
     bool saveLibrary(const Library &library);
     // A price typed on the BOM's Cost tab: saved to the parts library that is edited.
@@ -177,8 +180,16 @@ private:
     QLabel *m_autosaveStatus = nullptr; // "Autosaved 12:03" in the status bar
     QTabWidget *m_tabs = nullptr;
     // #32: over the pages when a file opens in other units than the user's preference.
+    QWidget *createPartsBar();
+    // Shows the bar if parts of the harness differ from the user's, unless they already have a
+    // numbered copy of the file's; hides it when none do.
+    void offerFileParts();
+    // The open harness uses what the user just changed in their library, `before` to `after`.
+    void useLibraryEdits(const Library &before, const Library &after);
     QWidget *createUnitsBar();
     void offerUnits();
+    QFrame *m_partsBar = nullptr; // parts of the opened file differ from the user's library
+    QLabel *m_partsText = nullptr;
     QFrame *m_unitsBar = nullptr;
     QLabel *m_unitsText = nullptr;
     QPushButton *m_unitsConvert = nullptr;

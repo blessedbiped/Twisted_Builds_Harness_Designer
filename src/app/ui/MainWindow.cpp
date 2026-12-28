@@ -1,4 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+#include "model/FileParts.h"
+#include "commands/HarnessCommands.h"
+#include "ui/ShareCopyDialog.h"
+#include "ui/FilePartsDialog.h"
 #include "ui/MainWindow.h"
 
 #include "Portable.h"
@@ -177,6 +181,7 @@ MainWindow::MainWindow(Theme *theme, QWidget *parent)
     centralLayout->setContentsMargins(0, 0, 0, 0);
     centralLayout->setSpacing(0);
     centralLayout->addWidget(createUnitsBar());
+    centralLayout->addWidget(createPartsBar());
     centralLayout->addWidget(m_tabs, 1);
     setCentralWidget(central);
     m_splitter = new QSplitter(Qt::Horizontal, this);
@@ -760,6 +765,9 @@ void MainWindow::createMenus()
     file->addSeparator();
     file->addAction(tr("&Save"), QKeySequence::Save, this, &MainWindow::save);
     file->addAction(tr("Save &As..."), QKeySequence::SaveAs, this, &MainWindow::saveAs);
+    QAction *shareCopy = file->addAction(tr("Save Copy for S&haring..."), this, &MainWindow::saveSharedCopy);
+    shareCopy->setObjectName(QStringLiteral("saveSharedCopyAction"));
+    shareCopy->setStatusTip(tr("Save a separate file to send to someone, choosing whether it has prices, notes and more"));
     file->addSeparator();
     file->addAction(tr("&Export BOM (CSV)..."), this, [this] { m_bom->exportCsv(); });
     QAction *exportPackage = file->addAction(tr("Export Build Package (&PDF)..."), QKeySequence(Qt::CTRL | Qt::Key_E), this,
@@ -873,6 +881,9 @@ void MainWindow::createMenus()
             action->setChecked(action->data().toInt() == int(m_document->model()->harness().info.units));
     });
     edit->addAction(tr("Parts &Library..."), this, &MainWindow::editLibrary);
+    QAction *harnessParts = edit->addAction(tr("Parts in This &Harness..."), this, &MainWindow::showFileParts);
+    harnessParts->setObjectName(QStringLiteral("filePartsAction"));
+    harnessParts->setStatusTip(tr("Compare the parts in this file with your library, and take them into it"));
     QAction *preferences = edit->addAction(tr("&Preferences..."), QKeySequence(Qt::CTRL | Qt::Key_Comma), this,
                                            [this] {
                                                PreferencesDialog dialog(this, &m_document->model()->library());
@@ -1275,8 +1286,90 @@ void MainWindow::editLibrary()
     }
     if (dialog.exec() != QDialog::Accepted)
         return;
+    const Library before = m_libraries.merged;
+    Library after = before;
+    for (const LibraryEntry &entry : libraryEntries(dialog.library()))
+        putEntry(after, entry);
+    for (const PartPrice &price : m_libraries.writable.prices)
+        after.clearPrice(price.kind, price.key);
+    for (const PartPrice &price : dialog.library().prices)
+        after.setPrice(price);
     if (saveLibrary(dialog.library()))
         reloadLibraries();
+    useLibraryEdits(before, after);
+}
+
+void MainWindow::useLibraryEdits(const Library &before, const Library &after)
+{
+    const Library &embedded = m_document->model()->harness().library;
+    Library edited = embeddedAfterEdits(embedded, before, after);
+    if (edited == embedded)
+        return;
+    auto *command = new SetEmbeddedLibraryCommand(m_document->model(), std::move(edited));
+    command->setText(tr("Use edited library parts"));
+    m_document->undoStack()->push(command);
+}
+
+void MainWindow::showFileParts()
+{
+    HarnessModel *model = m_document->model();
+    const std::vector<FilePart> parts = fileParts(model->harness(), model->library(), model->userLibrary());
+    const Library &embedded = model->harness().library;
+    FilePartsDialog dialog(parts, model->userLibrary(), int(embedded.prices.size()), model->harness().info.units, this);
+    if (dialog.exec() != QDialog::Accepted)
+        return;
+    Library library = m_libraries.writable;
+    Library harnessParts = embedded;
+    applyFilePartActions(parts, dialog.actions(), model->userLibrary(), &library, &harnessParts);
+    if (dialog.savePrices())
+        for (const PartPrice &price : embedded.prices)
+            library.setPrice(price);
+    if (library != m_libraries.writable && saveLibrary(library)) {
+        m_libraries = libraryStore::loadLibraries();
+        model->setUserLibrary(m_libraries.merged);
+        statusBar()->showMessage(tr("Your parts library is updated."), 5000);
+    }
+    if (harnessParts != model->harness().library) {
+        auto *command = new SetEmbeddedLibraryCommand(model, std::move(harnessParts));
+        command->setText(tr("Use my library's parts"));
+        m_document->undoStack()->push(command);
+    }
+    m_partsBar->hide(); // seen
+}
+
+QWidget *MainWindow::createPartsBar()
+{
+    m_partsBar = new QFrame(this);
+    m_partsBar->setObjectName(QStringLiteral("partsBar"));
+    m_partsBar->setFrameShape(QFrame::StyledPanel);
+    m_partsText = new QLabel(m_partsBar);
+    auto *review = new QPushButton(tr("Review..."), m_partsBar);
+    review->setObjectName(QStringLiteral("reviewFileParts"));
+    auto *close = new QPushButton(tr("Close"), m_partsBar);
+    auto *row = new QHBoxLayout(m_partsBar);
+    row->setContentsMargins(8, 3, 8, 3);
+    row->addWidget(m_partsText, 1);
+    row->addWidget(review);
+    row->addWidget(close);
+    m_partsBar->hide();
+    connect(review, &QPushButton::clicked, this, &MainWindow::showFileParts);
+    connect(close, &QPushButton::clicked, m_partsBar, &QWidget::hide);
+    connect(m_document->model(), &HarnessModel::harnessReset, m_partsBar, &QWidget::hide);
+    // The library changed under it: count again.
+    connect(m_document->model(), &HarnessModel::libraryChanged, this, [this] {
+        if (!m_partsBar->isHidden())
+            offerFileParts();
+    });
+    return m_partsBar;
+}
+
+void MainWindow::offerFileParts()
+{
+    const HarnessModel *model = m_document->model();
+    const std::vector<FilePart> parts = fileParts(model->harness(), model->library(), model->userLibrary());
+    const auto count = std::count_if(parts.begin(), parts.end(), [](const FilePart &p) { return p.differs() && p.savedAs.isEmpty(); });
+    m_partsText->setText(tr("%n part(s) in this file differ from your library. The file's are used.", nullptr, int(count)));
+    m_partsBar->setVisible(count > 0);
 }
 
 bool MainWindow::saveLibrary(const Library &library)
@@ -1299,6 +1392,14 @@ void MainWindow::savePrice(PriceKind kind, const QString &key, std::optional<dou
         library.setPrice({kind, key, *price, 1, QDate::currentDate().toString(Qt::ISODate)});
     else
         library.clearPrice(kind, key);
+    // One that came in the harness file (a copy saved for sharing) no longer hides it. Like the
+    // library, no undo step.
+    HarnessModel *model = m_document->model();
+    if (model->harness().library.price(kind, key)) {
+        Library embedded = model->harness().library;
+        embedded.clearPrice(kind, key);
+        model->setEmbeddedLibrary(std::move(embedded));
+    }
     if (library == m_libraries.writable || !saveLibrary(library))
         return;
     // Not reloadLibraries(): a folder that is still missing was reported at startup, and again
@@ -1489,6 +1590,7 @@ bool MainWindow::openFile(const QString &path)
     addRecentFile(path);
     statusBar()->showMessage(tr("Opened %1").arg(QDir::toNativeSeparators(path)), 5000);
     offerUnits();
+    offerFileParts();
     return true;
 }
 
@@ -1731,6 +1833,37 @@ bool MainWindow::saveTo(const QString &path)
     addRecentFile(path);
     statusBar()->showMessage(tr("Saved %1").arg(QDir::toNativeSeparators(path)), 5000);
     return true;
+}
+
+void MainWindow::saveSharedCopy()
+{
+    const HarnessModel *model = m_document->model();
+    const Harness &harness = model->harness();
+    const size_t parts = libraryEntries(usedLibraryEntries(harness, model->library())).size();
+    ShareCopyDialog dialog(int(parts), int(bom::usedPrices(harness, model->library()).size()), this);
+    if (dialog.exec() != QDialog::Accepted)
+        return;
+    const QString suffix = QLatin1Char('.') + io::kFileExtension;
+    const QFileInfo own(m_document->filePath());
+    const QString folder = m_document->filePath().isEmpty() ? fileFolders::harnessFolder() : own.absolutePath();
+    const QString name = m_document->filePath().isEmpty() ? tr("harness") : own.completeBaseName();
+    QString path = QFileDialog::getSaveFileName(this, tr("Save Copy for Sharing"),
+                                                folder + u'/' + tr("%1 - shared").arg(name) + suffix, fileFilter());
+    if (path.isEmpty())
+        return;
+    if (!path.endsWith(suffix, Qt::CaseInsensitive))
+        path += suffix;
+    // It may leave things out: never over the harness itself.
+    if (!m_document->filePath().isEmpty() && (QFileInfo(path) == own || path == m_document->filePath())) {
+        QMessageBox::warning(this, tr("Save Copy for Sharing"), tr("That is the harness you have open. Give the copy another name."));
+        return;
+    }
+    QString error;
+    if (!m_document->saveSharedCopy(path, dialog.options(), &error)) {
+        QMessageBox::critical(this, tr("Save failed"), error);
+        return;
+    }
+    statusBar()->showMessage(tr("Saved a copy for sharing: %1").arg(QDir::toNativeSeparators(path)), 8000);
 }
 
 bool MainWindow::maybeSave()
