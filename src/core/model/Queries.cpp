@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "model/Queries.h"
 
+#include "model/Contacts.h"
 #include "model/PinLabels.h"
 
 #include <QCoreApplication>
@@ -416,7 +417,7 @@ QString describeWireEnd(const Harness &harness, const WireEnd &end)
                 continue;
             for (const Pin &p : c.pins) {
                 if (p.id == pinRef->pinId)
-                    return QStringLiteral("%1 : %2").arg(c.label, p.label);
+                    return QStringLiteral("%1 : %2").arg(c.label, pinName(p));
             }
             return QStringLiteral("%1 : ?").arg(c.label);
         }
@@ -558,6 +559,11 @@ std::optional<WireEnd> findWireEnd(const Harness &harness, const QString &text)
         if (key(choice.text) == wanted)
             return choice.end;
     }
+    // A cavity named without the line, "J1 : 5": the first line of its contact.
+    for (const Connector &c : harness.connectors)
+        for (const Pin &p : c.pins)
+            if (!p.line.isEmpty() && !p.sameContact && key(c.label + u':' + p.label) == wanted)
+                return PinRef{c.id, p.id};
     return std::nullopt;
 }
 
@@ -726,19 +732,30 @@ QString shownPinsText(const Connector &connector, const QStringList &pinIds)
     const QSet<QString> ids(pinIds.begin(), pinIds.end());
     QStringList items;
     const auto &pins = connector.pins;
-    for (size_t i = 0; i < pins.size();) {
-        if (!ids.contains(pins[i].id)) {
+    // By cavity; of a contact only some lines of which are listed, the lines by name.
+    const std::vector<PinSpan> spans = cavities(pins);
+    auto listed = [&](const PinSpan &span) {
+        size_t count = 0;
+        for (size_t k = span.first; k < span.first + span.count; ++k)
+            count += ids.contains(pins[k].id) ? 1 : 0;
+        return count;
+    };
+    for (size_t i = 0; i < spans.size();) {
+        if (listed(spans[i]) < spans[i].count) {
+            for (size_t k = spans[i].first; k < spans[i].first + spans[i].count; ++k)
+                if (ids.contains(pins[k].id))
+                    items << pinName(pins[k]);
             ++i;
             continue;
         }
-        size_t end = i; // last pin of the run
-        while (end + 1 < pins.size() && ids.contains(pins[end + 1].id))
+        size_t end = i; // last cavity of the run
+        while (end + 1 < spans.size() && listed(spans[end + 1]) == spans[end + 1].count)
             ++end;
         if (end - i >= 2) {
-            items << pins[i].label + u'-' + pins[end].label;
+            items << pins[spans[i].first].label + u'-' + pins[spans[end].first].label;
         } else {
             for (size_t k = i; k <= end; ++k)
-                items << pins[k].label;
+                items << pins[spans[k].first].label;
         }
         i = end + 1;
     }
@@ -758,12 +775,23 @@ std::optional<QStringList> parseShownPins(const Connector &connector, const QStr
         return -1;
     };
     std::vector<bool> shown(pins.size(), false);
+    auto show = [&](int index) { // the whole cavity
+        const PinSpan span = cavityAt(pins, size_t(index));
+        std::fill_n(shown.begin() + std::ptrdiff_t(span.first), span.count, true);
+    };
     for (const QString &raw : text.split(u',')) {
         const QString item = raw.trimmed();
         if (item.isEmpty())
             continue;
         if (const int i = indexOf(item); i >= 0) {
-            shown[size_t(i)] = true;
+            show(i);
+            continue;
+        }
+        const auto line = std::find_if(pins.begin(), pins.end(), [&](const Pin &p) {
+            return !p.line.isEmpty() && pinName(p).compare(item, Qt::CaseInsensitive) == 0;
+        });
+        if (line != pins.end()) {
+            shown[size_t(line - pins.begin())] = true;
             continue;
         }
         // "A-B" between two pin labels (labels may hold dashes: try every split).
@@ -774,7 +802,7 @@ std::optional<QStringList> parseShownPins(const Connector &connector, const QStr
             if (a < 0 || b < 0)
                 continue;
             for (int k = std::min(a, b); k <= std::max(a, b); ++k)
-                shown[size_t(k)] = true;
+                show(k);
             done = true;
         }
         if (done)
@@ -788,7 +816,7 @@ std::optional<QStringList> parseShownPins(const Connector &connector, const QStr
                     *error = Tr::tr("%1 has no pin %2.").arg(connector.label, label);
                     return std::nullopt;
                 }
-                shown[size_t(i)] = true;
+                show(i);
             }
             continue;
         }

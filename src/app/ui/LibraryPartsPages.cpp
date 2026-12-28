@@ -3,6 +3,7 @@
 
 #include "bom/WireColorDelegate.h"
 #include "calc/Idents.h"
+#include "model/Contacts.h"
 #include "model/Library.h"
 #include "model/PinLabels.h"
 #include "model/Queries.h"
@@ -481,7 +482,7 @@ PinPartsPage::PinPartsPage(QWidget *parent)
     m_filter->setAccessibleName(tr("Filter terminals, seals and plugs"));
     m_table->setAccessibleName(tr("Terminals, seals and plugs"));
     m_table->setHorizontalHeaderLabels({tr("Kind"), tr("Part number"), tr("Manufacturer"), tr("Description"),
-                                        tr("Contact size"), tr("Wire from"), tr("Wire to"),
+                                        tr("Contact size"), tr("Lines"), tr("Wire from"), tr("Wire to"),
                                         tr("Insulation Ø min (mm)"), tr("Insulation Ø max (mm)"), tr("Crimper"),
                                         tr("Locator"), tr("Extraction tool"), tr("Insertion tool"), QString()});
     for (int column : {Crimper, Locator, Extraction, Insertion})
@@ -491,6 +492,10 @@ PinPartsPage::PinPartsPage(QWidget *parent)
         tr("Contact (cavity) size the part is made for, e.g. \"16\" or \"22D\", for housings that mix sizes. "
            "A part that fits several sizes lists them all, e.g. \"12, 16\". "
            "Leave empty if it fits any cavity of its housings."));
+    m_table->horizontalHeaderItem(Lines)->setToolTip(
+        tr("For a contact that carries several lines in one cavity: their names, e.g. \"Center, Shield\" for a coax "
+           "contact or \"1-8, Shield\". A pin it is put on gets a row and a wire for each. Leave empty for an "
+           "ordinary contact."));
     m_table->horizontalHeaderItem(WireMin)->setToolTip(
         tr("Smallest and largest conductor the terminal takes, e.g. \"20 AWG\" and \"16 AWG\", or "
            "\"0.5 mm²\". A number without a unit is AWG. A part rated in both units takes both, "
@@ -503,7 +508,7 @@ PinPartsPage::PinPartsPage(QWidget *parent)
     // Keys follow the Column enum.
     TableColumns *columns = TableColumns::install(
         m_table, u"library/pinParts"_s,
-        {u"kind"_s, u"partNumber"_s, u"manufacturer"_s, u"description"_s, u"contactSize"_s, u"wireFrom"_s,
+        {u"kind"_s, u"partNumber"_s, u"manufacturer"_s, u"description"_s, u"contactSize"_s, u"lines"_s, u"wireFrom"_s,
          u"wireTo"_s, u"insulationMin"_s, u"insulationMax"_s, u"crimper"_s, u"locator"_s,
          u"extraction"_s, u"insertion"_s, u"approximate"_s});
     columns->setMenuName(Approximate, tr("Approximate"));
@@ -571,6 +576,7 @@ void PinPartsPage::addRow(const PinPart &p, int loaded)
     m_table->setItem(row, Manufacturer, new QTableWidgetItem(p.manufacturer));
     m_table->setItem(row, Description, new QTableWidgetItem(p.description));
     m_table->setItem(row, ContactSize, new QTableWidgetItem(p.contactSize));
+    m_table->setItem(row, Lines, new QTableWidgetItem(compressPinLabels(p.lines)));
     m_table->setItem(row, WireMin, new QTableWidgetItem(wireRatingText(p.wireMin, p.wireMinMm2)));
     m_table->setItem(row, WireMax, new QTableWidgetItem(wireRatingText(p.wireMax, p.wireMaxMm2)));
     m_table->setItem(row, InsulationMin, new QTableWidgetItem(number(p.insulationMinMm)));
@@ -623,6 +629,14 @@ bool PinPartsPage::store(std::vector<PinPart> *parts, QString *error)
             return false;
         }
         seen.insert(key);
+        QString lineError;
+        const auto lines = parseContactLines(text(Lines), &lineError);
+        if (!lines || (!lines->isEmpty() && p.kind != PinPartKind::Terminal)) {
+            *error = lines ? tr("%1: only a terminal carries lines.").arg(p.partNumber)
+                           : tr("%1, lines: %2").arg(p.partNumber, lineError);
+            return false;
+        }
+        p.lines = *lines;
         for (const auto &[column, gauge, mm2] :
              {std::tuple{WireMin, &p.wireMin, &p.wireMinMm2}, std::tuple{WireMax, &p.wireMax, &p.wireMaxMm2}}) {
             if (!parseWireRating(text(column), gauge, mm2)) {

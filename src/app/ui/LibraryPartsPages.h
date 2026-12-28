@@ -79,7 +79,7 @@ class PinPartsPage : public QWidget
     Q_OBJECT
 
 public:
-    enum Column { Kind, PartNumber, Manufacturer, Description, ContactSize, WireMin, WireMax, InsulationMin,
+    enum Column { Kind, PartNumber, Manufacturer, Description, ContactSize, Lines, WireMin, WireMax, InsulationMin,
                   InsulationMax, Crimper, Locator, Extraction, Insertion, Approximate, ColumnCount };
 
     explicit PinPartsPage(QWidget *parent = nullptr);

@@ -92,6 +92,12 @@
   line for it, and Problems lists a shield that goes nowhere, 75 Ω cable on a 50 Ω connector, or a
   connector made for another coax. **Harness files saved by 0.1.4 do not open in 0.1.3**, which would
   otherwise order the wrong parts for them.
+- **Several lines in one contact** ([#34](https://github.com/twisted-builds-llc/Twisted_Builds_Harness_Designer/issues/34)): for a coax contact in one cavity (center and shield), or one that
+  carries eight lines and a shield. Right-click a pin > *Lines in This Contact*, or list the lines of
+  the terminal in the parts library and pick it for the pin. The cavity then has a row per line, in one
+  color: "5 Center", "5 Shield". Each has its own wire and circuit, and a cable's shield lands on its
+  contact's shield by itself. The BOM orders one contact and one seal for the cavity. As many lines as
+  the contact has.
 - **A coax can be saved as a pre-made part**: the length typed on it counts for its shield too. Placing
   a pre-made part with a cable in it no longer orders the cable by length as well.
 - **Twisted cables no longer kink** ([#38](https://github.com/twisted-builds-llc/Twisted_Builds_Harness_Designer/issues/38)) where their two ends are almost level.

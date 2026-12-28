@@ -19,7 +19,7 @@ std::vector<CutLine> cutListInCuttingOrder(std::vector<CutLine> lines);
 // empty wireId.
 struct PinoutRow
 {
-    QString pin;     // pin label; empty for splices
+    QString pin;     // pinName(); empty for splices
     QString circuit; // pin circuit text
     bool cavityPlug = false;
     QString plugPartNumber;
@@ -28,6 +28,8 @@ struct PinoutRow
     QString terminalPartNumber;
     QString sealPartNumber;
     PinContact contact = PinContact::Separate;
+    // #34: another line of the contact on the row(s) above, which name its terminal and seal.
+    bool sameContact = false;
     bool crimped = false; // the end came crimped in a pre-made part
     QString wireId;  // empty: nothing on this pin
     QString circuitId;

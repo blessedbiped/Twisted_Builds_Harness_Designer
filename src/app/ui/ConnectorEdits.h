@@ -27,6 +27,9 @@ bool confirmWireRemoval(QWidget *parent, const Harness &harness, const std::vect
 bool changePinCount(QWidget *parent, Document *document, const QString &connectorId, int count);
 bool setPins(QWidget *parent, Document *document, const QString &connectorId, std::vector<Pin> pins,
              const QString &undoText);
+// #34: the contact in this pin's cavity carries `lines` (none = one, as most do). Pins added show
+// where the pin does, and a cable's loose shield there lands on a new shield line.
+bool setContactLines(QWidget *parent, Document *document, const PinRef &pin, const QStringList &lines);
 // Asks before deleting `selection` would delete wires that are not selected themselves.
 bool confirmItemRemoval(QWidget *parent, Document *document, const Selection &selection);
 

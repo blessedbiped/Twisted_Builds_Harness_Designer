@@ -6,11 +6,14 @@
 #include "Document.h"
 #include "commands/EditOps.h"
 #include "commands/UndoBatch.h"
+#include "model/Contacts.h"
 #include "model/Queries.h"
 
 #include <QCoreApplication>
 #include <QMessageBox>
 #include <QPushButton>
+
+#include <algorithm>
 
 namespace tbh::app {
 
@@ -62,6 +65,33 @@ bool setPins(QWidget *parent, Document *document, const QString &connectorId, st
     if (!confirmWireRemoval(parent, model->harness(), lost, Tr::tr("Removing these pins")))
         return false;
     document->undoStack()->push(setConnectorPins(model, connectorId, std::move(pins), undoText).release());
+    return true;
+}
+
+bool setContactLines(QWidget *parent, Document *document, const PinRef &pin, const QStringList &lines)
+{
+    HarnessModel *model = document->model();
+    const Connector *connector = model->find<Connector>(pin.connectorId);
+    if (!connector)
+        return false;
+    const Connector before = *connector;
+    const auto at = std::find_if(before.pins.begin(), before.pins.end(), [&](const Pin &p) { return p.id == pin.pinId; });
+    if (at == before.pins.end())
+        return false;
+    std::vector<Pin> pins = withContactLines(before.pins, size_t(at - before.pins.begin()), lines);
+    if (pins == before.pins)
+        return false;
+    if (pins.size() > size_t(kMaxPins)) {
+        QMessageBox::warning(parent, Tr::tr("Lines in This Contact"),
+                             Tr::tr("A connector can have at most %1 pins, counting every line.").arg(kMaxPins));
+        return false;
+    }
+    if (!confirmWireRemoval(parent, model->harness(), wiresLostByPinChange(model->harness(), before, pins),
+                            Tr::tr("Removing these lines")))
+        return false;
+    UndoBatch batch(document->undoStack(), Tr::tr("Set lines in contact"));
+    batch.push(setConnectorPins(model, before.id, std::move(pins), Tr::tr("Set lines in contact")));
+    batch.push(settleNewLines(model, before));
     return true;
 }
 

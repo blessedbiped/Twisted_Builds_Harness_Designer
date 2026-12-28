@@ -6,6 +6,7 @@
 #include "commands/EntityCommands.h"
 #include "commands/HarnessCommands.h"
 #include "model/Assembly.h"
+#include "model/Contacts.h"
 #include "model/Fragment.h"
 #include "model/Library.h"
 #include "model/PinLabels.h"
@@ -1136,9 +1137,26 @@ QString nextCableLabel(const Harness &harness, const QString &prefix)
 
 namespace {
 
-// Adds a shield wire for `cable` (not changed in the model here) and returns its id. In a coax or
-// shielded wire each end lands on a shell contact of the connector the conductor ends on; any
-// other end is a new bare end at `atA` / `atB`.
+// #34: whether every conductor of `cable` ends in the one contact, of several lines, that has this pin.
+bool inOneContact(const Harness &harness, const Cable &cable, const Connector &connector, const QString &pinId)
+{
+    const auto &pins = connector.pins;
+    const auto at = std::find_if(pins.begin(), pins.end(), [&](const Pin &p) { return p.id == pinId; });
+    if (at == pins.end())
+        return false;
+    const PinSpan contact = cavityAt(pins, size_t(at - pins.begin()));
+    QSet<QString> lines;
+    for (size_t i = contact.first; i < contact.first + contact.count; ++i)
+        lines.insert(pins[i].id);
+    const std::vector<QString> wires = wiresOnPins(harness, connector.id, lines);
+    return contact.count > 1 && std::all_of(cable.wireIds.begin(), cable.wireIds.end(), [&](const QString &id) {
+        return std::find(wires.begin(), wires.end(), id) != wires.end();
+    });
+}
+
+// Adds a shield wire for `cable` (not changed in the model here) and returns its id. An end lands on
+// the shield line of the contact all its conductors end in, or for a coax or shielded wire on the
+// connector's shell (shieldPinFor()); any other end is a new bare end at `atA` / `atB`.
 QString addShieldFor(HarnessModel *model, const Cable &cable, QPointF atA, QPointF atB, const QString &sheetId,
                      QUndoCommand *macro)
 {
@@ -1153,12 +1171,11 @@ QString addShieldFor(HarnessModel *model, const Cable &cable, QPointF atA, QPoin
     }
     auto shellAt = [&](const WireEnd &end) -> std::optional<PinRef> {
         const auto *pin = std::get_if<PinRef>(&end);
-        const Connector *c = pin && cable.singleConductor() ? model->find<Connector>(pin->connectorId) : nullptr;
-        if (c)
-            for (const Pin &p : c->pins)
-                if (p.contact == PinContact::Shell && p.id != pin->pinId)
-                    return PinRef{c->id, p.id};
-        return std::nullopt;
+        const Connector *c = pin ? model->find<Connector>(pin->connectorId) : nullptr;
+        if (!c || (!cable.singleConductor() && !inOneContact(model->harness(), cable, *c, pin->pinId)))
+            return std::nullopt;
+        const QString shell = shieldPinFor(*c, pin->pinId);
+        return shell.isEmpty() ? std::nullopt : std::optional(PinRef{c->id, shell});
     };
     for (const bool endB : {false, true}) {
         WireEnd &end = endB ? shield.endB : shield.endA;
@@ -1242,11 +1259,83 @@ std::unique_ptr<QUndoCommand> removeShieldWire(HarnessModel *model, const QStrin
     return command;
 }
 
+std::unique_ptr<QUndoCommand> settleNewLines(HarnessModel *model, const Connector &before)
+{
+    const Connector *current = model->find<Connector>(before.id);
+    if (!current)
+        return nullptr;
+    const Connector &c = *current;
+    QSet<QString> old;
+    for (const Pin &p : before.pins)
+        old.insert(p.id);
+    auto macro = std::make_unique<QUndoCommand>(Tr::tr("Set lines in contact"));
+    std::vector<PinSpan> grown; // contacts with an old pin and a new one
+    for (const PinSpan &span : cavities(c.pins)) {
+        size_t kept = 0;
+        for (size_t i = span.first; i < span.first + span.count; ++i)
+            kept += old.contains(c.pins[i].id) ? 1 : 0;
+        if (kept > 0 && kept < span.count)
+            grown.push_back(span);
+    }
+    if (const SchematicPlacement *placement = model->placement(c.id); placement && !placement->shownPins.empty()) {
+        SchematicPlacement updated = *placement;
+        for (auto &[sheet, shown] : updated.shownPins) {
+            for (const PinSpan &span : grown) {
+                QStringList added;
+                bool any = false;
+                for (size_t i = span.first; i < span.first + span.count; ++i) {
+                    any = any || shown.contains(c.pins[i].id);
+                    if (!old.contains(c.pins[i].id))
+                        added << c.pins[i].id;
+                }
+                if (any)
+                    shown << added;
+            }
+        }
+        if (!(updated == *placement))
+            new SetPlacementsCommand(model, {{c.id, updated}}, {}, macro.get());
+    }
+    const Harness &h = model->harness();
+    std::map<QString, Wire> landed;
+    QSet<QString> bare;
+    for (const Cable &cable : h.cables) {
+        const Wire *shield = model->find<Wire>(cable.shieldWireId);
+        const Wire *first = cable.wireIds.empty() ? nullptr : model->find<Wire>(cable.wireIds.front());
+        if (!shield || !first)
+            continue;
+        const QSet<QString> loose = bareEndsOnlyOn(model, shield->id);
+        for (const bool endB : {false, true}) {
+            const auto *pin = std::get_if<PinRef>(endB ? &first->endB : &first->endA);
+            const auto *end = std::get_if<FreeEndRef>(endB ? &shield->endB : &shield->endA);
+            if (!pin || pin->connectorId != c.id || !end || !loose.contains(end->freeEndId)
+                || !inOneContact(h, cable, c, pin->pinId))
+                continue;
+            const QString shell = shieldPinFor(c, pin->pinId);
+            if (shell.isEmpty() || old.contains(shell))
+                continue;
+            Wire &updated = landed.try_emplace(shield->id, *shield).first->second;
+            (endB ? updated.endB : updated.endA) = PinRef{c.id, shell};
+            (endB ? updated.leadB : updated.leadA) = WireLead::Auto;
+            updated.routeSegmentIds.clear();
+            bare.insert(end->freeEndId);
+        }
+    }
+    for (const auto &[id, wire] : landed)
+        new UpdateEntityCommand<Wire>(model, wire, {}, macro.get());
+    clearLayoutRefs(model, bare, macro.get());
+    for (auto it = h.freeEnds.rbegin(); it != h.freeEnds.rend(); ++it)
+        if (bare.contains(it->id))
+            new RemoveEntityCommand<FreeEnd>(model, it->id, {}, macro.get());
+    return macro->childCount() > 0 ? std::move(macro) : nullptr;
+}
+
 std::vector<Pin> resizedPins(const std::vector<Pin> &pins, int count)
 {
     count = std::clamp(count, kMinPins, kMaxPins);
-    std::vector<Pin> result(pins.begin(), pins.begin() + std::min<qsizetype>(count, qsizetype(pins.size())));
-    while (qsizetype(result.size()) < count) {
+    const std::vector<PinSpan> spans = cavities(pins);
+    const size_t kept = size_t(count) < spans.size() ? spans[size_t(count)].first : pins.size();
+    std::vector<Pin> result(pins.begin(), pins.begin() + std::ptrdiff_t(kept));
+    for (int n = int(spans.size()); n < count && result.size() < size_t(kMaxPins); ++n) {
         Pin pin;
         pin.id = newId();
         pin.label = result.empty() ? QStringLiteral("1") : nextPinLabel(result.back().label);

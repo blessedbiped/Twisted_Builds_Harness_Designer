@@ -142,6 +142,9 @@ public:
     // #34: one wire with its shield; `coax` a bought coax cable, else a shielded wire.
     bool makeShieldedWire(const QString &wireId, bool coax);
     // How a pin takes its wire (Pin::contact); one undo step.
+    // #34: the lines the contact in this pin's cavity carries: one, a coax's, or as typed.
+    void addContactLineActions(QMenu *menu, const PinRef &pin);
+    void askContactLines(const PinRef &pin, const QStringList &current);
     void setPinContact(const PinRef &pin, PinContact contact);
     // Gives a cable a shield wire with a loose (bare) end beside each end of its first
     // conductor, ready to be dragged onto a splice, eyelet or pin, and selects the wire.

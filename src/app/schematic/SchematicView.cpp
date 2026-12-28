@@ -9,12 +9,14 @@
 #include "calc/Highlight.h"
 #include "calc/WireLength.h"
 #include "commands/EditOps.h"
+#include "model/Contacts.h"
 #include "model/Library.h"
 #include "commands/EntityCommands.h"
 #include "commands/UndoBatch.h"
 #include "io/HarnessJson.h"
 #include "layout/LayoutItems.h"
 #include "model/Fragment.h"
+#include "model/PinLabels.h"
 #include "model/Queries.h"
 #include "schematic/SchematicScene.h"
 #include "ui/ConnectorEdits.h"
@@ -220,10 +222,10 @@ void SchematicView::mousePressEvent(QMouseEvent *event)
             toggleCollapsed(connector);
             return;
         case ConnectorItem::Part::Minus:
-            changePinCount(this, m_document, connector->id(), connector->rowCount() - 1);
+            changePinCount(this, m_document, connector->id(), connector->cavityCount() - 1);
             return;
         case ConnectorItem::Part::Plus:
-            changePinCount(this, m_document, connector->id(), connector->rowCount() + 1);
+            changePinCount(this, m_document, connector->id(), connector->cavityCount() + 1);
             return;
         case ConnectorItem::Part::Count:
             editPinCount(connector->id());
@@ -634,7 +636,7 @@ SchematicView::GroupDrop SchematicView::groupDrop(const QPointF &scenePos) const
         const MultiWirePlan plan = planToConnector(m_groupStarts, target.connector->id(), pinsFromDrop);
         if (!plan.fits()) {
             const QString label = target.connector->connector().label;
-            const QString pin = target.connector->connector().pins[size_t(target.row)].label;
+            const QString pin = pinName(target.connector->connector().pins[size_t(target.row)]);
             drop.why = plan.available < wires
                            ? tr("%1 has %2 pins from pin %3 down; %4 wires are selected. Nothing was drawn.")
                                  .arg(label)
@@ -989,7 +991,7 @@ void SchematicView::askShownPins(const QString &connectorId)
             this, tr("Pins on This Sheet"),
             tr("Pins of %1 to show on this sheet, e.g. \"1-25, 61\". Leave empty to show all %n pin(s). "
                "Wires on the other pins are drawn on a sheet that shows them.",
-               nullptr, int(connector->pins.size()))
+               nullptr, cavityCount(connector->pins))
                 .arg(connector->label),
             QLineEdit::Normal, text, &ok);
         if (!ok)
@@ -1034,7 +1036,10 @@ void SchematicView::editPinCell(const QString &connectorId, int row, int column)
                          continue;
                      QString &field = column == 0 ? p.label : p.circuitText;
                      if (field != value) {
-                         field = value;
+                         if (column == 0) // every line of the cavity
+                             setCavityLabel(updated.pins, size_t(&p - updated.pins.data()), value);
+                         else
+                             field = value;
                          m_document->undoStack()->push(
                              updateConnector(model, updated,
                                              column == 0 ? tr("Edit pin label") : tr("Edit circuit text"))
@@ -1097,7 +1102,7 @@ void SchematicView::editPinCount(const QString &connectorId)
     ConnectorItem *item = m_scene->connectorItem(connectorId);
     if (!item)
         return;
-    editText(item->mapRectToScene(item->countRect()), QString::number(item->rowCount()),
+    editText(item->mapRectToScene(item->countRect()), QString::number(item->cavityCount()),
              [this, connectorId](const QString &value, Nav) {
                  bool ok = false;
                  const int count = value.trimmed().toInt(&ok);
@@ -1716,7 +1721,7 @@ int SchematicView::find(const QString &text)
     const Connector &connector = m_scene->connectorItem(match.connectorId)->connector();
     QString found = match.row < 0
                         ? connector.label
-                        : tr("%1 : %2").arg(connector.label, connector.pins[size_t(match.row)].label);
+                        : tr("%1 : %2").arg(connector.label, pinName(connector.pins[size_t(match.row)]));
     if (schematic.sheets.size() > 1)
         found = tr("%1 (%2)").arg(found, sheetDisplayName(schematic, schematic.sheetIndex(match.sheetId)));
     emit statusMessage(tr("Match %1 of %2: %3").arg(m_searchIndex + 1).arg(count).arg(found));
@@ -1892,8 +1897,9 @@ void SchematicView::contextMenuEvent(QContextMenuEvent *event)
     if (target.connector && target.row >= 0 && target.row < target.connector->rowCount()) {
         const Connector &c = target.connector->connector();
         const PinRef pin{c.id, c.pins[size_t(target.row)].id};
-        menu.addAction(tr("Connect Pin %1 To...").arg(c.pins[size_t(target.row)].label), this,
+        menu.addAction(tr("Connect Pin %1 To...").arg(pinName(c.pins[size_t(target.row)])), this,
                        [this, pin] { connectPinByName(pin); });
+        const PinSpan cavity = cavityAt(c.pins, size_t(target.row));
         QMenu *contact = menu.addMenu(tr("Pin %1 Contact").arg(c.pins[size_t(target.row)].label));
         auto *group = new QActionGroup(contact);
         const std::pair<PinContact, QString> contacts[] = {
@@ -1903,9 +1909,11 @@ void SchematicView::contextMenuEvent(QContextMenuEvent *event)
         for (const auto &[kind, label] : contacts) {
             QAction *action = contact->addAction(label, this, [this, pin, kind] { setPinContact(pin, kind); });
             action->setCheckable(true);
-            action->setChecked(c.pins[size_t(target.row)].contact == kind);
+            action->setChecked(cavityContact(c.pins, cavity) == kind);
+            action->setEnabled(kind != PinContact::Shell || cavity.count == 1);
             group->addAction(action);
         }
+        addContactLineActions(menu.addMenu(tr("Lines in This Contact")), pin);
         menu.addSeparator();
     }
     if (item && item->type() == ConnectorItemType) {
@@ -2207,16 +2215,70 @@ bool SchematicView::makeShieldedWire(const QString &wireId, bool coax)
     return true;
 }
 
+void SchematicView::addContactLineActions(QMenu *menu, const PinRef &pin)
+{
+    const Connector *c = m_document->model()->find<Connector>(pin.connectorId);
+    if (!c)
+        return;
+    const auto at = std::find_if(c->pins.begin(), c->pins.end(), [&](const Pin &p) { return p.id == pin.pinId; });
+    if (at == c->pins.end())
+        return;
+    const QStringList lines = contactLines(c->pins, cavityAt(c->pins, size_t(at - c->pins.begin())));
+    menu->setEnabled(!c->premade.isSet()); // its contacts came with it
+    auto *group = new QActionGroup(menu);
+    auto add = [&](const QString &text, const QStringList &wanted, bool checked) {
+        // Once the menu has closed: it may ask before deleting wires.
+        QAction *action = menu->addAction(text, this, [this, pin, wanted] {
+            QTimer::singleShot(0, this, [this, pin, wanted] { setContactLines(this, m_document, pin, wanted); });
+        });
+        action->setCheckable(true);
+        action->setChecked(checked);
+        group->addAction(action);
+    };
+    const QStringList coax = coaxContactLines();
+    add(tr("&One"), {}, lines.isEmpty());
+    add(tr("&Coax: Center and Shield"), coax, lines == coax);
+    if (!lines.isEmpty() && lines != coax)
+        add(compressPinLabels(lines), lines, true);
+    menu->addAction(tr("O&ther..."), this, [this, pin, lines] {
+        QTimer::singleShot(0, this, [this, pin, lines] { askContactLines(pin, lines); });
+    });
+}
+
+void SchematicView::askContactLines(const PinRef &pin, const QStringList &current)
+{
+    QString text = compressPinLabels(current);
+    for (;;) {
+        bool ok = false;
+        text = QInputDialog::getText(this, tr("Lines in This Contact"),
+                                     tr("The lines this contact carries, e.g. \"1-8, Shield\" or \"Center, Shield\". "
+                                        "Each gets its own row and wire; a cable's shield lands on the line named "
+                                        "Shield. Leave empty for an ordinary contact."),
+                                     QLineEdit::Normal, text, &ok);
+        if (!ok)
+            return;
+        QString error;
+        if (const auto lines = parseContactLines(text, &error)) {
+            setContactLines(this, m_document, pin, *lines);
+            return;
+        }
+        QMessageBox::warning(this, tr("Lines in This Contact"), error);
+    }
+}
+
 void SchematicView::setPinContact(const PinRef &pin, PinContact contact)
 {
     const Connector *current = m_document->model()->find<Connector>(pin.connectorId);
     if (!current)
         return;
     Connector updated = *current;
-    for (Pin &p : updated.pins) {
-        if (p.id == pin.pinId)
-            p.contact = contact;
-    }
+    const auto at = std::find_if(updated.pins.begin(), updated.pins.end(), [&](const Pin &p) { return p.id == pin.pinId; });
+    if (at == updated.pins.end())
+        return;
+    const PinSpan cavity = cavityAt(updated.pins, size_t(at - updated.pins.begin()));
+    for (size_t i = cavity.first; i < cavity.first + cavity.count; ++i)
+        if (cavity.count == 1 || updated.pins[i].contact != PinContact::Shell) // a shield line stays one
+            updated.pins[i].contact = contact;
     if (updated != *current)
         m_document->undoStack()->push(
             new UpdateEntityCommand<Connector>(m_document->model(), std::move(updated), tr("Change pin contact")));

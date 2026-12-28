@@ -2,9 +2,11 @@
 #include "calc/PartFit.h"
 
 #include "calc/Bundle.h"
-
+#include "calc/Coax.h"
 #include "calc/WireLength.h"
+#include "model/Contacts.h"
 #include "model/Library.h"
+#include "model/PinLabels.h"
 #include "model/Queries.h"
 
 #include <QCoreApplication>
@@ -267,13 +269,40 @@ void addPartProblems(const Harness &harness, const Library &library, std::vector
                                     wireName(*wires.front()), millimeters(*od)));
     };
 
+    // The one cable every wire of a contact with several lines is in, if its jacket is known.
+    auto checkJacket = [&](const QString &itemId, const QString &where, const PinPart &part, const Connector &c,
+                           const PinSpan &contact) {
+        const Cable *cable = nullptr;
+        for (size_t i = contact.first; i < contact.first + contact.count; ++i) {
+            for (const Wire *w : wiresAt.value(c.id + u'/' + c.pins[i].id)) {
+                const auto in = std::find_if(harness.cables.begin(), harness.cables.end(), [&](const Cable &o) {
+                    return o.contains(w->id) || o.shieldWireId == w->id;
+                });
+                if (in == harness.cables.end() || (cable && cable != &*in))
+                    return;
+                cable = &*in;
+            }
+        }
+        const std::optional<double> od = cable ? cableJacketMm(library, *cable) : std::nullopt;
+        if (!od)
+            return;
+        const Fit fit = insulationFit(part, *od);
+        if (fit == Fit::TooSmall || fit == Fit::TooLarge)
+            report(itemId, Tr::tr("%1: %2 %3 takes insulation %4; the jacket of cable %5 is %6.")
+                               .arg(where, kindName(part.kind), part.partNumber, diameterRangeText(part),
+                                    cable->label.isEmpty() ? Tr::tr("(unlabeled)") : cable->label, millimeters(*od)));
+    };
+
     for (const Connector &c : harness.connectors) {
         const ConnectorPart *housing = library.connectorPart(c.partNumber);
-        for (size_t pinIndex = 0; pinIndex < c.pins.size(); ++pinIndex) {
-            const Pin &pin = c.pins[pinIndex];
-            const QString where = describeWireEnd(harness, PinRef{c.id, pin.id});
+        const std::vector<PinSpan> spans = cavities(c.pins);
+        for (size_t cavity = 0; cavity < spans.size(); ++cavity) {
+            const Pin &pin = c.pins[spans[cavity].first]; // holds the cavity's parts
+            const bool lines = spans[cavity].count > 1;
+            const QString where = lines ? QStringLiteral("%1 : %2").arg(c.label, pin.label)
+                                        : describeWireEnd(harness, PinRef{c.id, pin.id});
             const std::vector<const Wire *> wires = wiresAt.value(c.id + u'/' + pin.id);
-            const QString cavitySize = housing ? housing->cavitySizeFor(pin.label, int(pinIndex)) : QString();
+            const QString cavitySize = housing ? housing->cavitySizeFor(pin.label, int(cavity)) : QString();
             for (const auto &[kind, number] : {std::pair{PinPartKind::Terminal, &pin.terminalPartNumber},
                                                std::pair{PinPartKind::Seal, &pin.sealPartNumber},
                                                std::pair{PinPartKind::Plug, &pin.plugPartNumber}}) {
@@ -293,6 +322,26 @@ void addPartProblems(const Harness &harness, const Library &library, std::vector
                     report(c.id, Tr::tr("%1: %2 %3 is size %4; cavity %5 of housing %6 takes size %7.")
                                      .arg(where, kindName(kind), partNumber, part->contactSize, pin.label,
                                           housing->partNumber, cavitySize));
+                if (kind == PinPartKind::Terminal && part->lines.size() > 1
+                    && part->lines.size() != qsizetype(spans[cavity].count))
+                    report(c.id, Tr::tr("%1: terminal %2 has %3 lines (%4); the pin is set up for %5.")
+                                     .arg(where, partNumber)
+                                     .arg(part->lines.size())
+                                     .arg(compressPinLabels(part->lines))
+                                     .arg(spans[cavity].count));
+                if (lines) {
+                    // Each wire in it is crimped on its own, but for the shield; what goes through
+                    // the back of it is the cable's jacket.
+                    for (size_t i = spans[cavity].first; i < spans[cavity].first + spans[cavity].count; ++i) {
+                        const Pin &line = c.pins[i];
+                        if (kind == PinPartKind::Terminal && line.contact != PinContact::Shell)
+                            checkSize(c.id, describeWireEnd(harness, PinRef{c.id, line.id}), *part,
+                                      wiresAt.value(c.id + u'/' + line.id));
+                    }
+                    if (kind != PinPartKind::Plug)
+                        checkJacket(c.id, where, *part, c, spans[cavity]);
+                    continue;
+                }
                 if (kind == PinPartKind::Terminal)
                     checkSize(c.id, where, *part, wires);
                 if (kind != PinPartKind::Plug)

@@ -3,6 +3,7 @@
 
 #include "bom/Cost.h"
 #include "io/CsvRecords.h"
+#include "model/Contacts.h"
 #include "model/Library.h"
 #include "model/PinLabels.h"
 #include "model/Queries.h"
@@ -265,6 +266,15 @@ PartsCsv readPartsCsv(const QByteArray &data)
         part.manufacturer = cell("manufacturer");
         part.description = cell("description");
         part.contactSize = cell("contactsize");
+        if (part.kind == PinPartKind::Terminal) {
+            QString error;
+            const auto lines = parseContactLines(cell("lines"), &error);
+            if (!lines) {
+                problem(Tr::tr("%1: lines: %2").arg(partNumber, error));
+                continue;
+            }
+            part.lines = *lines;
+        }
         auto either = [&](const char *key, const char *other) {
             const QString text = cell(key);
             return text.isEmpty() ? cell(other) : text;
@@ -342,10 +352,11 @@ bool isPartsCsv(const QByteArray &data)
 QByteArray partsCsvTemplate()
 {
     return QByteArrayLiteral(
-        "Type,Part number,Manufacturer,Description,Family,Contacts,Cavities,Terminals,Seals,Plugs,Wire from,Wire to,Insulation min (mm),Insulation max (mm),Boot kind,Material,Adhesive,Openings,Fits connectors,Contact size,Accessories,Crimper,Locator,Extraction tool,Insertion tool,Digit,Color,Size,Price\r\n"
+        "Type,Part number,Manufacturer,Description,Family,Contacts,Cavities,Terminals,Seals,Plugs,Wire from,Wire to,Insulation min (mm),Insulation max (mm),Boot kind,Material,Adhesive,Openings,Fits connectors,Contact size,Accessories,Crimper,Locator,Extraction tool,Insertion tool,Digit,Color,Size,Price,Lines\r\n"
         "housing,EXAMPLE-H4,Example Co,4-way plug,Example series,female,1-4,EXAMPLE-T1;EXAMPLE-T2,EXAMPLE-S1,EXAMPLE-P1,,,,,,,,,,16: 1-2; 12: 3-4,Wedgelock: EXAMPLE-W4; TPA: EXAMPLE-TPA x2,,,,,,,,2.40\r\n"
         "terminal,EXAMPLE-T1,Example Co,Socket,,,,,,,20 AWG / 0.5 mm2,16 AWG / 1.5 mm2,1.4,3.0,,,,,,16,,EXAMPLE-CRIMPER,EXAMPLE-LOCATOR,EXAMPLE-EXTRACTOR,,,,,0.21\r\n"
         "terminal,EXAMPLE-T2,Example Co,Socket,,,,,,,0.75 mm2,1.5 mm2,,,,,,,,12\r\n"
+        "terminal,EXAMPLE-T3,Example Co,Coax socket,,,,,,,28 AWG,24 AWG,,,,,,,,,,,,,,,,,,\"Center, Shield\"\r\n"
         "seal,EXAMPLE-S1,Example Co,Wire seal,,,,,,,,,1.4,2.1,,,,,,\r\n"
         "plug,EXAMPLE-P1,Example Co,Cavity plug,,,,,,,,,,,,,,,,\r\n"
         "boot,EXAMPLE-B1,Example Co,Straight boot,Example boots,,,,,,,,,,straight,Polyolefin,none,A 25.4/11.4; B 12.7/4.3,EXAMPLE-H4,\r\n"
@@ -404,6 +415,8 @@ void mergeImportedParts(Library &library, const PartsCsv &imported, int *added, 
         PinPart merged = part;
         if (exists && merged.tools.isEmpty())
             merged.tools = library.pinPart(part.kind, part.partNumber)->tools;
+        if (exists && merged.lines.isEmpty()) // nor the lines of its contact
+            merged.lines = library.pinPart(part.kind, part.partNumber)->lines;
         putLast(library.pinParts, std::move(merged), [](const PinPart &a, const PinPart &b) {
             return a.kind == b.kind && a.partNumber == b.partNumber;
         });

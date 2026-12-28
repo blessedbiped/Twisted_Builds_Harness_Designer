@@ -2,6 +2,7 @@
 #include "bom/BuildSheets.h"
 
 #include "calc/Idents.h"
+#include "model/Contacts.h"
 #include "model/Queries.h"
 
 #include <QCoreApplication>
@@ -118,37 +119,52 @@ std::vector<PinoutTable> pinoutTables(const Harness &harness)
             table.strainReliefPartNumber.clear();
             table.bootPartNumber.clear();
         }
-        for (const Pin &p : c.pins) {
-            const PinRef ref{c.id, p.id};
-            const size_t before = table.rows.size();
-            for (const Wire &w : harness.wires) {
-                if (w.factory)
-                    continue;
-                for (const bool atEndA : {true, false}) {
-                    const auto *end = std::get_if<PinRef>(atEndA ? &w.endA : &w.endB);
-                    if (end && *end == ref)
-                        table.rows.push_back(wireRow(harness, w, atEndA));
+        for (const PinSpan &cavity : cavities(c.pins)) {
+            const Pin &parts = c.pins[cavity.first]; // holds the cavity's terminal and seal
+            const size_t contactFrom = table.rows.size();
+            for (size_t pinIndex = cavity.first; pinIndex < cavity.first + cavity.count; ++pinIndex) {
+                const Pin &p = c.pins[pinIndex];
+                const PinRef ref{c.id, p.id};
+                const size_t before = table.rows.size();
+                for (const Wire &w : harness.wires) {
+                    if (w.factory)
+                        continue;
+                    for (const bool atEndA : {true, false}) {
+                        const auto *end = std::get_if<PinRef>(atEndA ? &w.endA : &w.endB);
+                        if (end && *end == ref)
+                            table.rows.push_back(wireRow(harness, w, atEndA));
+                    }
+                }
+                if (table.rows.size() == before) {
+                    if (c.factory)
+                        continue; // only the add-on wires of a factory connector are built
+                    table.rows.emplace_back();
+                }
+                for (size_t i = before; i < table.rows.size(); ++i) {
+                    table.rows[i].pin = pinName(p);
+                    table.rows[i].pinId = p.id;
+                    table.rows[i].circuit = p.circuitText;
+                    table.rows[i].cavityPlug = p.isCavityPlug;
+                    table.rows[i].plugPartNumber = p.plugPartNumber;
+                    table.rows[i].notes = p.notes.trimmed();
+                    const bool wired = !table.rows[i].wireId.isEmpty();
+                    if (wired) {
+                        table.rows[i].terminalPartNumber = p.terminalPartNumber.trimmed();
+                        table.rows[i].contact = p.contact;
+                    }
+                    if (wired || p.isCavityPlug)
+                        table.rows[i].sealPartNumber = p.sealPartNumber.trimmed();
                 }
             }
-            if (table.rows.size() == before) {
-                if (c.factory)
-                    continue; // only the add-on wires of a factory connector are built
-                table.rows.emplace_back();
-            }
-            for (size_t i = before; i < table.rows.size(); ++i) {
-                table.rows[i].pin = p.label;
-                table.rows[i].pinId = p.id;
-                table.rows[i].circuit = p.circuitText;
-                table.rows[i].cavityPlug = p.isCavityPlug;
-                table.rows[i].plugPartNumber = p.plugPartNumber;
-                table.rows[i].notes = p.notes.trimmed();
-                const bool wired = !table.rows[i].wireId.isEmpty();
-                if (wired) {
-                    table.rows[i].terminalPartNumber = p.terminalPartNumber.trimmed();
-                    table.rows[i].contact = p.contact;
+            const auto from = table.rows.begin() + std::ptrdiff_t(contactFrom);
+            if (cavity.count > 1 && std::any_of(from, table.rows.end(), [](const PinoutRow &r) { return !r.wireId.isEmpty(); })) {
+                // One contact: named once, on its first row, wired or not.
+                for (auto row = from; row != table.rows.end(); ++row) {
+                    row->sameContact = row != from;
+                    row->contact = cavityContact(c.pins, cavity);
+                    row->terminalPartNumber = row == from ? parts.terminalPartNumber.trimmed() : QString();
+                    row->sealPartNumber = row == from ? parts.sealPartNumber.trimmed() : QString();
                 }
-                if (wired || p.isCavityPlug)
-                    table.rows[i].sealPartNumber = p.sealPartNumber.trimmed();
             }
         }
         if (!c.factory || !table.rows.empty())

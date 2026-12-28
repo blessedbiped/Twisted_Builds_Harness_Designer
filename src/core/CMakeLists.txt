@@ -6,6 +6,7 @@ add_library(tbh_core STATIC
     model/Fragment.h model/Fragment.cpp
     model/HarnessModel.h model/HarnessModel.cpp
     model/Library.h model/Library.cpp
+    model/Contacts.h model/Contacts.cpp
     model/FileParts.h model/FileParts.cpp
     model/PinLabels.h model/PinLabels.cpp
     model/Queries.h model/Queries.cpp

@@ -147,6 +147,8 @@ QStringList pinoutPartTexts(const bom::PinoutTable &table)
 // #39: the contact for a wire end, or why there is none to crimp.
 QString pinoutTerminalText(const bom::PinoutRow &row)
 {
+    if (row.sameContact)
+        return Tr::tr("Same contact");
     if (row.crimped)
         return row.terminalPartNumber.isEmpty() ? Tr::tr("Already crimped")
                                                 : Tr::tr("%1 (already crimped)").arg(row.terminalPartNumber);

@@ -48,7 +48,7 @@
 <context>
     <name>tbh::app::ConnectorEdits</name>
     <message numerus="yes">
-        <location filename="../src/app/ui/ConnectorEdits.cpp" line="43"/>
+        <location filename="../src/app/ui/ConnectorEdits.cpp" line="46"/>
         <source>...and %n more</source>
         <translation>
             <numerusform>...and %n more</numerusform>
@@ -56,7 +56,7 @@
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/app/ui/ConnectorEdits.cpp" line="46"/>
+        <location filename="../src/app/ui/ConnectorEdits.cpp" line="49"/>
         <source>%1 also deletes %n wire(s):</source>
         <translation>
             <numerusform>%1 also deletes %n wire:</numerusform>
@@ -67,7 +67,7 @@
 <context>
     <name>tbh::app::ConnectorPartsPage</name>
     <message numerus="yes">
-        <location filename="../src/app/ui/LibraryPartsPages.cpp" line="300"/>
+        <location filename="../src/app/ui/LibraryPartsPages.cpp" line="301"/>
         <source>%n cavity(s)</source>
         <translation>
             <numerusform>%n cavity</numerusform>
@@ -125,7 +125,7 @@
 <context>
     <name>tbh::app::MainWindow</name>
     <message numerus="yes">
-        <location filename="../src/app/ui/MainWindow.cpp" line="1371"/>
+        <location filename="../src/app/ui/MainWindow.cpp" line="1372"/>
         <source>%n part(s) in this file differ from your library. The file&apos;s are used.</source>
         <translation>
             <numerusform>%n part in this file differs from your library. The file&apos;s is used.</numerusform>
@@ -133,7 +133,7 @@
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/app/ui/MainWindow.cpp" line="1536"/>
+        <location filename="../src/app/ui/MainWindow.cpp" line="1537"/>
         <source>%n item(s) selected</source>
         <translation>
             <numerusform>%n item selected</numerusform>
@@ -141,7 +141,7 @@
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/app/ui/MainWindow.cpp" line="1768"/>
+        <location filename="../src/app/ui/MainWindow.cpp" line="1769"/>
         <source>Sent %n sheet(s) to the printer.</source>
         <translation>
             <numerusform>Sent %n sheet to the printer.</numerusform>
@@ -149,7 +149,7 @@
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/app/ui/MainWindow.cpp" line="1823"/>
+        <location filename="../src/app/ui/MainWindow.cpp" line="1824"/>
         <source>Exported %n sheet(s) to %1</source>
         <translation>
             <numerusform>Exported %n sheet to %1</numerusform>
@@ -157,7 +157,7 @@
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/app/ui/MainWindow.cpp" line="1936"/>
+        <location filename="../src/app/ui/MainWindow.cpp" line="1937"/>
         <source>%1 - %n pin(s)</source>
         <translation>
             <numerusform>%1 - %n pin</numerusform>
@@ -219,7 +219,7 @@
 <context>
     <name>tbh::app::SchematicView</name>
     <message numerus="yes">
-        <location filename="../src/app/schematic/SchematicView.cpp" line="990"/>
+        <location filename="../src/app/schematic/SchematicView.cpp" line="992"/>
         <source>Pins of %1 to show on this sheet, e.g. &quot;1-25, 61&quot;. Leave empty to show all %n pin(s). Wires on the other pins are drawn on a sheet that shows them.</source>
         <translation>
             <numerusform>Pins of %1 to show on this sheet, e.g. &quot;1-25, 61&quot;. Leave empty to show its %n pin. Wires on the other pins are drawn on a sheet that shows them.</numerusform>

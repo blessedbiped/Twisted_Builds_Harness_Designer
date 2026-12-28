@@ -224,7 +224,13 @@ std::unique_ptr<QUndoCommand> addShieldWire(HarnessModel *model, const QString &
 // Deletes the cable's shield wire, and its bare ends no other wire uses. Null without one.
 std::unique_ptr<QUndoCommand> removeShieldWire(HarnessModel *model, const QString &cableId);
 
+// #34: after setConnectorPins() or updateConnector() gave contacts of `before` more lines: shows the
+// new lines on the sheets that show their pin, and lands the bare end a cable's shield has there on
+// the contact's new shield line. Null when there is nothing to do.
+std::unique_ptr<QUndoCommand> settleNewLines(HarnessModel *model, const Connector &before);
+
 // Pins with `count` entries: existing pins are kept, new pins get nextPinLabel() labels.
+// `count` is in cavities: all lines of a contact go together.
 std::vector<Pin> resizedPins(const std::vector<Pin> &pins, int count);
 
 // ---- Schematic sheets ----

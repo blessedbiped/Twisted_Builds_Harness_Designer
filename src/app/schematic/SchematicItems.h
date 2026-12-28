@@ -4,6 +4,7 @@
 // Graphics items of the schematic editor. Items hold a copy of the model data they draw;
 // SchematicScene keeps them in sync. Items never modify the model.
 
+#include "model/Contacts.h"
 #include "model/Harness.h"
 #include "ui/Twist.h"
 
@@ -87,7 +88,8 @@ public:
     void setShownPins(const std::optional<QStringList> &pinIds);
     bool isFiltered() const { return m_shownPins.has_value(); }
 
-    int rowCount() const { return int(m_connector.pins.size()); }
+    int rowCount() const { return int(m_connector.pins.size()); } // every line of a contact is a row
+    int cavityCount() const { return tbh::cavityCount(m_connector.pins); }
     // Rows on this sheet (all rows unless filtered), whether scrolled into view or not.
     int shownRowCount() const { return int(m_slots.size()); }
     // True if the row is listed on this sheet (it may still be scrolled out of view).
@@ -148,6 +150,8 @@ private:
     QRectF plusRect() const;
     QRectF collapseRect() const;
     bool rowMatches(int row) const;
+    // The color the lines of one contact share; invalid for an ordinary pin.
+    QColor contactTint(int row) const;
     // Position of a row among the shown rows as drawn, or -1 if not listed on this sheet.
     int slotOfRow(int row) const;
     void rebuildSlots();

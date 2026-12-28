@@ -2,10 +2,11 @@
 #include "bom/Bom.h"
 
 #include "calc/Bundle.h"
+#include "calc/Coax.h"
 #include "calc/Idents.h"
 #include "calc/Protection.h"
-#include "calc/Coax.h"
 #include "calc/WireLength.h"
+#include "model/Contacts.h"
 #include "model/Queries.h"
 
 #include <QCoreApplication>
@@ -121,7 +122,10 @@ public:
             it = used.end() - 1;
             line.references.append(QString()); // filled in by take()
         }
-        it->pinIds.append(pin.id);
+        const auto &pins = connector.pins;
+        const PinSpan span = cavityAt(pins, size_t(&pin - pins.data()));
+        for (size_t i = span.first; i < span.first + span.count; ++i)
+            it->pinIds.append(pins[i].id); // named as the cavity
     }
 
     std::vector<PartLine> take()
@@ -604,8 +608,26 @@ Bom buildBom(const Harness &harness, const Library &library)
         }
     }
     // #34: an RF connector's center contact and body come with it, unless a part is named.
-    auto needsTerminal = [](const Pin &p) {
-        return p.contact == PinContact::Separate || !p.terminalPartNumber.trimmed().isEmpty();
+    auto needsTerminal = [](const Connector &c, const PinSpan &cavity) {
+        return cavityContact(c.pins, cavity) == PinContact::Separate
+               || !c.pins[cavity.first].terminalPartNumber.trimmed().isEmpty();
+    };
+    // A contact with several lines is one contact, crimped when every wired line of it is.
+    struct CavityUse
+    {
+        bool wired = false;
+        bool crimped = true;
+    };
+    auto useOf = [&](const Connector &c, const PinSpan &cavity) {
+        CavityUse use;
+        for (size_t i = cavity.first; i < cavity.first + cavity.count; ++i) {
+            const QString key = c.id + QLatin1Char('/') + c.pins[i].id;
+            if (!wiredPins.contains(key))
+                continue;
+            use.wired = true;
+            use.crimped = use.crimped && suppliedCrimped(key);
+        }
+        return use;
     };
     // #12: each line a connector needs is a place at it, once.
     auto placeAt = [&](const Connector &c, PartCategory category, const QString &partNumber) {
@@ -634,11 +656,12 @@ Bom buildBom(const Harness &harness, const Library &library)
     for (const Connector &c : harness.connectors) {
         if (c.factory) {
             // The housing is already there; add-on wires in its cavities still need terminals.
-            for (const Pin &p : c.pins) {
-                if (p.isCavityPlug || !wiredPins.contains(c.id + QLatin1Char('/') + p.id)
-                    || suppliedCrimped(c.id + QLatin1Char('/') + p.id))
+            for (const PinSpan &cavity : cavities(c.pins)) {
+                const Pin &p = c.pins[cavity.first];
+                const CavityUse use = useOf(c, cavity);
+                if (p.isCavityPlug || !use.wired || use.crimped)
                     continue;
-                if (needsTerminal(p))
+                if (needsTerminal(c, cavity))
                     addAtPin(PartCategory::Terminal, p.terminalPartNumber, c, p);
                 if (!p.sealPartNumber.trimmed().isEmpty())
                     addAtPin(PartCategory::Seal, p.sealPartNumber, c, p);
@@ -673,7 +696,8 @@ Bom buildBom(const Harness &harness, const Library &library)
             for (const HousingAccessory &a : housing->accessories)
                 addOn(PartCategory::Accessory, a.partNumber, a.name, c, a.quantity);
         }
-        for (const Pin &p : c.pins) {
+        for (const PinSpan &cavity : cavities(c.pins)) {
+            const Pin &p = c.pins[cavity.first];
             if (p.isCavityPlug) {
                 if (premade && includes.cavityPlugs)
                     continue;
@@ -682,13 +706,13 @@ Bom buildBom(const Harness &harness, const Library &library)
                     addAtPin(PartCategory::Seal, p.sealPartNumber, c, p);
                 continue;
             }
-            const QString key = c.id + QLatin1Char('/') + p.id;
-            if (!wiredPins.contains(key))
+            const CavityUse use = useOf(c, cavity);
+            if (!use.wired)
                 continue;
             // A crimped end comes with its contact; its seal comes with the pigtail only when
             // the pigtail includes its seals (an untagged housing: as before, with the contact).
-            const bool crimped = suppliedCrimped(key);
-            if (!crimped && needsTerminal(p))
+            const bool crimped = use.crimped;
+            if (!crimped && needsTerminal(c, cavity))
                 addAtPin(PartCategory::Terminal, p.terminalPartNumber, c, p);
             if (!p.sealPartNumber.trimmed().isEmpty() && !(crimped && (!premade || includes.seals)))
                 addAtPin(PartCategory::Seal, p.sealPartNumber, c, p);

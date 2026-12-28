@@ -305,6 +305,8 @@ Pin readPin(ObjectReader r)
     pin.isCavityPlug = r.boolean("isCavityPlug", false);
     pin.plugPartNumber = r.string("plugPartNumber");
     pin.contact = r.enumValue("contact", kPinContacts, PinContact::Separate);
+    pin.line = r.string("line").trimmed();
+    pin.sameContact = r.boolean("sameContact", false);
     pin.notes = r.string("notes");
     pin.extra = r.extra();
     return pin;
@@ -410,6 +412,8 @@ Connector readConnector(ObjectReader r, QHash<QString, QString> &pictureOf)
     for (qsizetype i = 0; i < pins.size(); ++i) {
         const QString context = indexed(pinsContext, i);
         c.pins.push_back(readPin(ObjectReader(requireObject(pins[i], context), context)));
+        if (c.pins.size() < 2 || c.pins[c.pins.size() - 2].line.isEmpty() || c.pins.back().line.isEmpty())
+            c.pins.back().sameContact = false; // no contact to be a line of
     }
     c.extra = r.extra();
     return c;
@@ -890,6 +894,12 @@ QJsonObject writePin(const Pin &p)
         o.remove(u"contact");
     else
         o[u"contact"] = enumToString(kPinContacts, p.contact);
+    o.remove(u"line");
+    if (!p.line.isEmpty())
+        o[u"line"] = p.line;
+    o.remove(u"sameContact");
+    if (p.sameContact)
+        o[u"sameContact"] = true;
     o[u"notes"] = p.notes;
     return o;
 }
@@ -1432,6 +1442,7 @@ Library readLibrary(ObjectReader r)
         p.insulationMinMm = pr.optionalNumber("insulationMinMm");
         p.insulationMaxMm = pr.optionalNumber("insulationMaxMm");
         p.contactSize = pr.string("contactSize").trimmed();
+        p.lines = strings(pr, "lines");
         if (pr.has("tools")) {
             ObjectReader tools(pr.object("tools"), context + QStringLiteral(".tools"));
             p.tools = {tools.string("crimper"), tools.string("locator"), tools.string("extraction"),
@@ -1665,6 +1676,10 @@ QJsonObject writeLibrary(const Library &library)
             o.remove(u"contactSize");
         else
             o[u"contactSize"] = p.contactSize;
+        if (p.lines.isEmpty())
+            o.remove(u"lines");
+        else
+            o[u"lines"] = QJsonArray::fromStringList(p.lines);
         o.remove(u"tools");
         if (!p.tools.isEmpty()) {
             QJsonObject tools;

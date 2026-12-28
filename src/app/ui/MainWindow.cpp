@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+#include "model/Contacts.h"
 #include "model/FileParts.h"
 #include "commands/HarnessCommands.h"
 #include "ui/ShareCopyDialog.h"
@@ -1933,7 +1934,7 @@ void MainWindow::refreshProjectTree()
 
     auto *connectors = new QTreeWidgetItem(root, {tr("Connectors (%1)").arg(h.connectors.size())});
     for (const Connector &c : h.connectors) {
-        auto *item = new QTreeWidgetItem(connectors, {tr("%1 - %n pin(s)", nullptr, int(c.pins.size())).arg(c.label)});
+        auto *item = new QTreeWidgetItem(connectors, {tr("%1 - %n pin(s)", nullptr, cavityCount(c.pins)).arg(c.label)});
         item->setData(0, Qt::UserRole, c.id);
         item->setToolTip(0, tr("Double-click to show it on the schematic"));
     }

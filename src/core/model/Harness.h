@@ -170,6 +170,10 @@ struct Pin {
     QString notes;
     QJsonObject extra;
     PinContact contact = PinContact::Separate;
+    // #34: a line of a contact that carries several ("Center", "Shield", "3"); empty = an ordinary
+    // pin. `sameContact`: in the same contact as the pin before it. See model/Contacts.h.
+    QString line;
+    bool sameContact = false;
 
     bool operator==(const Pin &) const = default;
 };
@@ -622,6 +626,9 @@ struct PinPart {
     // Housings such as the Deutsch HDP or MIL-DTL-38999 mix sizes; see
     // ConnectorPart::cavitySizes. Empty = not specified (fits any cavity).
     QString contactSize;
+    // Terminals: the lines a contact with several has ("Center", "Shield"), so a pin it is put on
+    // gets them (#34). Empty = one, like most.
+    QStringList lines;
     // Tools to fit and remove it, as the shop names them (#27); each may be empty.
     struct Tools {
         QString crimper;
@@ -691,7 +698,7 @@ struct ConnectorPart {
     const QStringList &parts(PinPartKind kind) const;
     // Contact size of the cavity a connector pin sits in: the cavity labeled like the pin,
     // else the cavity at the pin's position `pinIndex`. Empty = not specified.
-    QString cavitySizeFor(const QString &pinLabel, int pinIndex) const;
+    QString cavitySizeFor(const QString &pinLabel, int cavityIndex) const;
     bool operator==(const ConnectorPart &) const = default;
 };
 

@@ -75,6 +75,9 @@ public:
     const Harness &harness() const;
     // #16 D12-3: Terminal and Seal cells of a placed pre-made connector (not editable).
     bool fixedByPremade(int column) const;
+    // #34: a contact, seal or plug cell that cannot be edited here: the cavity's are on its
+    // contact's first line, and a contact with lines is no plugged cavity.
+    bool fixedByContact(const Connector &connector, int row, int column) const;
 
 signals:
     // Typed Wired names that match no pin, splice or free end (nothing was changed).

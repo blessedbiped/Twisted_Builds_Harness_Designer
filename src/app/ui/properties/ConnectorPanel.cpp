@@ -8,6 +8,7 @@
 #include "commands/EditOps.h"
 #include "commands/EntityCommands.h"
 #include "commands/UndoBatch.h"
+#include "model/Contacts.h"
 #include "model/Queries.h"
 #include "ui/ConnectorEdits.h"
 #include "ui/PictureField.h"
@@ -137,6 +138,7 @@ QVariant PinTableModel::data(const QModelIndex &index, int role) const
     if (!c || index.row() >= int(c->pins.size()))
         return {};
     const Pin &pin = c->pins[size_t(index.row())];
+    const Pin &first = c->pins[cavityAt(c->pins, size_t(index.row())).first]; // holds the cavity's parts
     if (index.column() == Plug) {
         if (role == Qt::CheckStateRole)
             return pin.isCavityPlug ? Qt::Checked : Qt::Unchecked;
@@ -145,11 +147,15 @@ QVariant PinTableModel::data(const QModelIndex &index, int role) const
     if (role == Qt::DecorationRole || role == Qt::ToolTipRole || role == Qt::ForegroundRole) {
         const QStringList warnings = partWarnings(index.row(), index.column());
         const bool partColumn = index.column() == Terminal || index.column() == Seal || index.column() == PlugPart;
+        if (role == Qt::ToolTipRole && partColumn && pin.sameContact)
+            return tr("In the same contact as %1; change it there.").arg(pinName(first));
         if (warnings.isEmpty() && role == Qt::ToolTipRole && partColumn) {
             // Mixed-size housings: say which contact size this cavity takes.
             if (const QString size = cavitySize(index.row()); !size.isEmpty())
                 return tr("Cavity %1 takes size %2 contacts.").arg(pin.label, size);
         }
+        if (role == Qt::ForegroundRole && partColumn && pin.sameContact)
+            return QGuiApplication::palette().color(QPalette::Disabled, QPalette::Text);
         if (warnings.isEmpty())
             return {};
         if (role == Qt::ToolTipRole)
@@ -161,16 +167,16 @@ QVariant PinTableModel::data(const QModelIndex &index, int role) const
     if (role != Qt::DisplayRole && role != Qt::EditRole)
         return {};
     switch (index.column()) {
-    case Label:
-        return pin.label;
+    case Label: // editing it renames the cavity, every line of it
+        return role == Qt::EditRole ? pin.label : pinName(pin);
     case Circuit:
         return pin.circuitText;
     case Wired:
         return pinConnectionsText(m_document->model()->harness(), PinRef{c->id, pin.id});
     case Terminal:
-        return pin.terminalPartNumber;
+        return first.terminalPartNumber;
     case Seal:
-        return pin.sealPartNumber;
+        return first.sealPartNumber;
     case PlugPart:
         return pin.plugPartNumber;
     case Notes:
@@ -191,6 +197,18 @@ bool PinTableModel::fixedByPremade(int column) const
         return false;
     const Connector *c = m_document->model()->find<Connector>(m_connectorId);
     return c && c->premade.isSet();
+}
+
+bool PinTableModel::fixedByContact(const Connector &connector, int row, int column) const
+{
+    if (column != Terminal && column != Seal && column != Plug && column != PlugPart)
+        return false;
+    const auto &pins = connector.pins;
+    if (row < 0 || row >= int(pins.size()))
+        return false;
+    if (column == Plug || column == PlugPart)
+        return cavityAt(pins, size_t(row)).count > 1;
+    return pins[size_t(row)].sameContact;
 }
 
 QString PinTableModel::cellText(const QModelIndex &index) const
@@ -257,7 +275,8 @@ bool PinTableModel::setCellTexts(const std::vector<std::pair<QModelIndex, QStrin
     Connector updated = *current;
     PinConnections connections;
     for (const auto &[index, text] : cells) {
-        if (!index.isValid() || index.row() >= int(updated.pins.size()) || fixedByPremade(index.column()))
+        if (!index.isValid() || index.row() >= int(updated.pins.size()) || fixedByPremade(index.column())
+            || fixedByContact(updated, index.row(), index.column()))
             continue;
         Pin &pin = updated.pins[size_t(index.row())];
         if (index.column() == Wired) {
@@ -265,6 +284,8 @@ bool PinTableModel::setCellTexts(const std::vector<std::pair<QModelIndex, QStrin
                 connections.emplace_back(PinRef{updated.id, pin.id}, text);
         } else {
             applyText(pin, index.column(), text);
+            if (index.column() == Label)
+                setCavityLabel(updated.pins, size_t(index.row()), text);
         }
     }
     if (!connections.empty()) {
@@ -275,10 +296,24 @@ bool PinTableModel::setCellTexts(const std::vector<std::pair<QModelIndex, QStrin
             return false;
         }
     }
+    // #34: a contact the library gives several lines, put on an ordinary pin, brings them along.
+    // From the last pin up, so the rows before it keep their place.
+    const Connector before = *current;
+    for (size_t row = before.pins.size(); row-- > 0;) {
+        const Pin &pin = updated.pins[row];
+        const PinPart *part = pin.terminalPartNumber.trimmed() != before.pins[row].terminalPartNumber.trimmed()
+                                  ? m_document->model()->library().pinPart(PinPartKind::Terminal, pin.terminalPartNumber)
+                                  : nullptr;
+        if (part && part->lines.size() > 1 && !pin.isCavityPlug && cavityAt(updated.pins, row).count == 1
+            && updated.pins.size() + size_t(part->lines.size()) - 1 <= size_t(kMaxPins))
+            updated.pins = withContactLines(updated.pins, row, part->lines);
+    }
     UndoBatch batch(m_document->undoStack(), cells.size() == 1 ? tr("Edit pin") : tr("Edit pins"));
     // The connector first: new wires may then fill empty circuit text on its pins.
     batch.push(updateConnector(m_document->model(), updated, tr("Edit pin")));
     applyPinConnections(m_document, connections, batch);
+    if (updated.pins.size() > before.pins.size())
+        batch.push(settleNewLines(m_document->model(), before));
     return batch.pushedAny();
 }
 
@@ -294,7 +329,7 @@ QString PinTableModel::cavitySize(int row) const
     const ConnectorPart *housing = c ? m_document->model()->library().connectorPart(c->partNumber) : nullptr;
     if (!housing || row < 0 || row >= int(c->pins.size()))
         return {};
-    return housing->cavitySizeFor(c->pins[size_t(row)].label, row);
+    return housing->cavitySizeFor(c->pins[size_t(row)].label, cavityIndex(c->pins, size_t(row)));
 }
 
 std::vector<PartChoice> PinTableModel::partChoices(int column, int row) const
@@ -335,6 +370,9 @@ Qt::ItemFlags PinTableModel::flags(const QModelIndex &index) const
 {
     // #16 D12-3: the contacts and seals of a placed pre-made part come with it.
     if (fixedByPremade(index.column()))
+        return Qt::ItemIsEnabled | Qt::ItemIsSelectable;
+    if (const Connector *c = m_document->model()->find<Connector>(m_connectorId);
+        c && fixedByContact(*c, index.row(), index.column()))
         return Qt::ItemIsEnabled | Qt::ItemIsSelectable;
     if (index.column() == Plug)
         return Qt::ItemIsEnabled | Qt::ItemIsSelectable | Qt::ItemIsUserCheckable;
@@ -973,7 +1011,7 @@ void ConnectorPanel::refresh()
     m_description->setText(c->description);
     m_gender->setCurrentIndex(m_gender->findData(int(c->gender)));
     m_notes->setTextIfDifferent(c->notes);
-    m_pinCount->setValue(int(c->pins.size()));
+    m_pinCount->setValue(cavityCount(c->pins));
     const SchematicPlacement *p = m_document->model()->placement(m_id);
     m_collapsed->setChecked(p && p->collapsed);
     m_visibleRows->setValue(p ? p->maxVisibleRows : 0);
@@ -1070,8 +1108,7 @@ void ConnectorPanel::applyHousing(Connector edited, const ConnectorPart &housing
         edited.gender = housing.gender;
     edited.pins = current->pins;
     std::vector<Pin> pins = resizedPins(current->pins, int(housing.cavityLabels.size()));
-    for (size_t i = 0; i < pins.size(); ++i)
-        pins[i].label = housing.cavityLabels[qsizetype(i)];
+    setCavityLabels(pins, housing.cavityLabels);
     const auto lost = wiresLostByPinChange(model->harness(), *current, pins);
     if (!confirmWireRemoval(this, model->harness(), lost, tr("Using housing %1").arg(housing.partNumber))) {
         refresh(); // back to the connector as it is
@@ -1139,15 +1176,14 @@ void ConnectorPanel::openPatternDialog()
     const Connector *c = m_document->model()->find<Connector>(m_id);
     if (!c)
         return;
-    PinPatternDialog dialog(int(c->pins.size()), this);
+    PinPatternDialog dialog(cavityCount(c->pins), this);
     if (dialog.exec() != QDialog::Accepted)
         return;
     const QStringList labels = dialog.labels();
     std::vector<Pin> pins = c->pins;
     if (dialog.resizeToFit())
         pins = resizedPins(pins, int(labels.size()));
-    for (qsizetype i = 0; i < labels.size() && i < qsizetype(pins.size()); ++i)
-        pins[size_t(i)].label = labels[i];
+    setCavityLabels(pins, labels);
     setPins(this, m_document, m_id, std::move(pins), tr("Apply pin labels"));
 }
 

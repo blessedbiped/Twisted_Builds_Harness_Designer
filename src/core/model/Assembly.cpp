@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "model/Assembly.h"
 
+#include "model/Contacts.h"
 #include "model/Fragment.h"
 
 #include <QCoreApplication>
@@ -13,7 +14,7 @@ AssemblyContents assemblyContents(const Harness &assembly)
     AssemblyContents contents;
     contents.connectors = int(assembly.connectors.size());
     for (const Connector &c : assembly.connectors)
-        contents.pins += int(c.pins.size());
+        contents.pins += cavityCount(c.pins);
     contents.splices = int(assembly.splices.size());
     contents.wires = int(assembly.wires.size());
     return contents;

@@ -267,6 +267,7 @@ void PinoutView::showTable()
         QString texts[ColumnCount];
         texts[Pin] = p.pin;
         texts[Circuit] = p.circuit;
+        texts[Terminal] = pinoutTerminalText(p); // empty on a pin with nothing on it
         texts[Seal] = p.sealPartNumber;
         texts[Notes] = p.notes;
         if (wired) {
@@ -276,7 +277,6 @@ void PinoutView::showTable()
             texts[Gauge] = gaugeText(p.gauge);
             texts[Cable] = pinoutCableText(p);
             texts[GoesTo] = p.otherEnd;
-            texts[Terminal] = pinoutTerminalText(p);
             texts[Idents] = p.idents;
         } else {
             if (p.circuit.isEmpty())

@@ -18,6 +18,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <iterator>
 
 namespace tbh::app {
 
@@ -418,12 +419,26 @@ void ConnectorItem::setSearchText(const QString &text)
     update();
 }
 
+QColor ConnectorItem::contactTint(int row) const
+{
+    const PinSpan contact = cavityAt(m_connector.pins, size_t(row));
+    if (contact.count < 2)
+        return {};
+    // In turn, so contacts next to each other tell apart.
+    static const QColor tints[] = {QColor(0x2a, 0x9d, 0x8f), QColor(0xe0, 0x8e, 0x2b), QColor(0x7b, 0x6c, 0xd9),
+                                   QColor(0xc9, 0x5d, 0x8a)};
+    int before = 0; // contacts with lines above this one
+    for (size_t i = 0; i < contact.first; ++i)
+        before += !m_connector.pins[i].line.isEmpty() && !m_connector.pins[i].sameContact ? 1 : 0;
+    return tints[size_t(before) % std::size(tints)];
+}
+
 bool ConnectorItem::rowMatches(int row) const
 {
     if (m_search.isEmpty())
         return false;
     const Pin &pin = m_connector.pins[size_t(row)];
-    return pin.label.contains(m_search, Qt::CaseInsensitive)
+    return pinName(pin).contains(m_search, Qt::CaseInsensitive)
            || pin.circuitText.contains(m_search, Qt::CaseInsensitive);
 }
 
@@ -515,7 +530,10 @@ void ConnectorItem::paint(QPainter *painter, const QStyleOptionGraphicsItem *opt
             subtitle = subtitle.isEmpty() ? Tr::tr("Factory") : Tr::tr("Factory - %1").arg(subtitle);
         if (isFiltered()) {
             // Only some pins on this sheet (Schematic Pins > Pins on This Sheet).
-            const QString shown = Tr::tr("%1 of %2 pins").arg(shownRowCount()).arg(rowCount());
+            QSet<int> cavitiesShown;
+            for (const int row : m_slots)
+                cavitiesShown.insert(cavityIndex(m_connector.pins, size_t(row)));
+            const QString shown = Tr::tr("%1 of %2 pins").arg(cavitiesShown.size()).arg(cavityCount());
             subtitle = subtitle.isEmpty() ? shown : subtitle + QStringLiteral("  ·  ") + shown;
         }
         drawFittedText(painter, QRectF(24, 26, kWidth - 24 - controlsRoom - markRoom, 16), Qt::AlignLeft | Qt::AlignVCenter,
@@ -550,7 +568,7 @@ void ConnectorItem::paint(QPainter *painter, const QStyleOptionGraphicsItem *opt
             painter->setBrush(base);
             painter->drawRect(countRect());
             painter->setPen(text);
-            painter->drawText(countRect(), Qt::AlignCenter, QString::number(rowCount()));
+            painter->drawText(countRect(), Qt::AlignCenter, QString::number(cavityCount()));
         }
     }
     if (hasPartWarnings())
@@ -581,6 +599,8 @@ void ConnectorItem::paint(QPainter *painter, const QStyleOptionGraphicsItem *opt
                 const int row = m_slots[size_t(first + v)];
                 const QRectF r(0, kHeaderHeight + v * kRowHeight, kWidth, kRowHeight);
                 QColor fill = ((first + v) % 2) ? alternate : base;
+                if (const QColor tint = contactTint(row); tint.isValid()) // #34: one color per contact
+                    fill = mix(base, tint, 0.28);
                 if (rowMatches(row))
                     fill = match;
                 if (row == m_hoverRow)
@@ -605,10 +625,10 @@ void ConnectorItem::paint(QPainter *painter, const QStyleOptionGraphicsItem *opt
                 const QColor rowText = (m_relatedActive && !related) ? mix(text, base, 0.6) : text;
                 painter->setPen(rowText);
                 drawFittedText(painter, QRectF(6, r.top(), kLabelColumn - 10, kRowHeight), Qt::AlignLeft | Qt::AlignVCenter,
-                               pin.label, printing);
+                               pinName(pin), printing);
                 const QString circuit = pin.isCavityPlug && pin.circuitText.isEmpty()
                                             ? QApplication::translate("tbh::app::ConnectorItem", "(plug)")
-                                        : pin.contact == PinContact::Shell && pin.circuitText.isEmpty()
+                                        : pin.contact == PinContact::Shell && pin.line.isEmpty() && pin.circuitText.isEmpty()
                                             ? QApplication::translate("tbh::app::ConnectorItem", "(shell)")
                                             : pin.circuitText;
                 const bool warned = m_partWarnings.contains(pin.id);
@@ -618,6 +638,11 @@ void ConnectorItem::paint(QPainter *painter, const QStyleOptionGraphicsItem *opt
                                Qt::AlignLeft | Qt::AlignVCenter, circuit, printing);
                 if (warned)
                     drawWarningMark(painter, partWarningRect(row), pal);
+            }
+            // #34: the lines of a contact, joined by a bar at their left edge.
+            for (int v = from; v <= to; ++v) {
+                if (const QColor tint = contactTint(m_slots[size_t(first + v)]); tint.isValid())
+                    painter->fillRect(QRectF(1, kHeaderHeight + v * kRowHeight, 3, kRowHeight), tint);
             }
             // Where pins not on this sheet are left out between two rows: a dashed break.
             if (isFiltered()) {

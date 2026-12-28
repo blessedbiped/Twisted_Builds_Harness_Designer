@@ -147,7 +147,8 @@ private slots:
         QVERIFY(bad.connectorParts.empty());
         QCOMPARE(bad.problems.size(), 1);
         QVERIFY2(bad.problems[0].contains(u"H2: accessories"_s), qPrintable(bad.problems[0]));
-        QCOMPARE(parts.pinParts.size(), size_t(4));
+        QCOMPARE(parts.pinParts.size(), size_t(5));
+        QCOMPARE(parts.pinParts[2].lines, (QStringList{u"Center"_s, u"Shield"_s}));
         QCOMPARE(parts.pinParts[1].wireMax, std::optional<Gauge>(Gauge{1.5, GaugeSystem::Mm2}));
         // EXAMPLE-T1 is dual-rated: "20 AWG / 0.5 mm2" to "16 AWG / 1.5 mm2".
         QCOMPARE(parts.pinParts[0].wireMin, std::optional<Gauge>(Gauge{20, GaugeSystem::Awg}));

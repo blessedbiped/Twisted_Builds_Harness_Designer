@@ -191,6 +191,12 @@ Loading fails with a message if:
   otherwise): the pin takes a terminal of its own, its contact comes with the connector (no
   terminal is asked for or counted, unless one is typed), or it is the shell, where a coax's or
   cable's shield lands (likewise).
+- Contacts with several lines (schema 6, #34: a coax contact's center and shield, an 8-line contact).
+  Each line is a pin of its own, one after the other, with `line`, its name (`"Center"`, `"Shield"`,
+  `"3"`), and the cavity's `label`; every one but the first has `sameContact` `true`. Both keys are
+  written only when set. `sameContact` is ignored on a pin that does not follow another line. The first
+  one holds the cavity's terminal and seal; the BOM counts them once. The line a shield lands on has
+  `contact` `shell`. There is no limit on the lines.
 - `isCavityPlug`: the cavity is fitted with a blind plug; `plugPartNumber` is that plug
   (schema 3). The BOM counts plugs from `plugPartNumber` and, if set, a seal from
   `sealPartNumber`.
@@ -619,6 +625,8 @@ with new ids; embedded parts the user's libraries lack are added to the drawing'
 - `tools` (optional, v0.1.4, pin parts, #27; no schema bump): the shop's tools for the part, e.g.
   `{ "crimper": "AF8", "locator": "TH474", "extraction": "0411-204-1605", "insertion": "..." }`, all
   free text, each written only when given. Omitted when there are none. Older versions keep it.
+- `lines` (optional, schema 6, terminals, #34): the names of the lines the contact carries, e.g.
+  `["Center", "Shield"]`; a pin it is put on gets a pin for each. Omitted for an ordinary contact.
 - `contactSize` (optional, v0.1.2, pin parts): the contact size the part is made for, e.g.
   `"16"` or `"22D"`. Omitted when not specified (fits any cavity). Sizes compare ignoring case,
   spaces and a leading "size" ("Size 16" = "16"). Since v0.1.3 a part that fits several sizes
@@ -781,7 +789,8 @@ supports are refused, never silently downgraded.
 - **5** (v0.1.2): `protectionLayers` on layout segments. Nothing to migrate; the bump keeps
   older versions, which would keep the layers unread, from printing a BOM without their
   sleeving and from dropping the library entries they use on save.
-- **6** (v0.1.4): cables of one wire (`coax`, shielded wires) and pin `contact`. Nothing to migrate;
+- **6** (v0.1.4): cables of one wire (`coax`, shielded wires), pin `contact`, and contacts with
+  several lines (pin `line`, `sameContact`). Nothing to migrate;
   the bump keeps older versions from calling a coax file damaged, and from asking for terminals on
   shells.
 
@@ -803,6 +812,7 @@ semicolon separated, quotes allowed, UTF-8. *Save CSV Template...* writes an exa
 | Wire from, Wire to | terminals | `20 AWG`, `0.5 mm2`; no unit = AWG |
 | Insulation min, Insulation max | terminals, seals, ident markers | outer diameter in mm |
 | Crimper, Locator, Extraction tool, Insertion tool | terminals, seals, plugs | text (v0.1.4). Left empty, a replaced part keeps the tools it has |
+| Lines | terminals | the lines of a contact that carries several: `"Center, Shield"`, `"1-8, Shield"` (quoted; v0.1.4). Left empty, a replaced part keeps those it has |
 | Digit, Color, Size | ident markers | the digit, 0 to 9 (required); a color code such as `RED`; text (v0.1.4) |
 | Boot kind | boots | `straight` (default), `45`, `90`, `t`, `y`, `multi-leg` or `inline` |
 | Material, Adhesive | boots | text |

@@ -62,6 +62,9 @@ run the `screenshots`/`screenshot` test functions in `tests/app`.
   when the user edits the library), Edit > Parts in This Harness (`ui/FilePartsDialog`, `applyFilePartActions`,
   `numberedCopy` for "X (1)"), File > Save Copy for Sharing (`bom/SharedCopy`, `ui/ShareCopyDialog`; the only
   way prices get into a file).
+  #34 several lines in one contact (plan section 10): each line is a `Pin` with `line`/`sameContact`
+  (`model/Contacts`; the first holds the terminal and seal). Anything per cavity uses `cavities()`, never
+  `pins.size()`; a pin's name is `pinName()`, not `label`. `PinPart::lines`, `setContactLines`, `settleNewLines`.
   Not verified: pointing squares on a real printer (balloons printed fine for Dale), CI, Windows/macOS packages with Qt SVG.
 - **v0.1.3 merged to `main` and tagged** (built on branch `v.0.1.3_work`; release notes in `CHANGELOG.md`). Released early by
   Dale's choice (2026-12-23). Plan and decisions are in `docs/V0.1.3_PLAN.md`; standing rules in `docs/REQUIREMENTS.md`

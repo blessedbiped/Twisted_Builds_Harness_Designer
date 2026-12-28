@@ -61,11 +61,11 @@ const QStringList &ConnectorPart::parts(PinPartKind kind) const
     return terminals;
 }
 
-QString ConnectorPart::cavitySizeFor(const QString &pinLabel, int pinIndex) const
+QString ConnectorPart::cavitySizeFor(const QString &pinLabel, int cavityIndex) const
 {
     qsizetype cavity = cavityLabels.indexOf(pinLabel);
     if (cavity < 0)
-        cavity = pinIndex;
+        cavity = cavityIndex;
     return cavity >= 0 && cavity < cavitySizes.size() ? cavitySizes[cavity].trimmed() : QString();
 }
 

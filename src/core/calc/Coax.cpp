@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "calc/Coax.h"
 
+#include "model/Contacts.h"
+
 #include <QCoreApplication>
 #include <QHash>
 
@@ -98,11 +100,17 @@ void addCoaxProblems(const Harness &harness, const Library &library, std::vector
             if (!c)
                 continue;
             const QString label = c->label.isEmpty() ? Tr::tr("(unlabeled)") : c->label;
-            auto isShell = [](const Pin &p) { return p.contact == PinContact::Shell; };
-            const bool hasShell = std::any_of(c->pins.begin(), c->pins.end(), isShell);
+            // Where it should land: this contact's shield line, else the connector's shell.
+            const QString shell = shieldPinFor(*c, std::get<PinRef>(*end).pinId);
+            const auto shellPin = std::find_if(c->pins.begin(), c->pins.end(), [&](const Pin &p) { return p.id == shell; });
+            const bool hasShell = shellPin != c->pins.end();
             const bool landed = shield && std::ranges::any_of(std::array{&shield->endA, &shield->endB}, [&](const WireEnd *e) {
                 const auto *pin = std::get_if<PinRef>(e);
-                return pin && pin->connectorId == c->id;
+                if (!pin || pin->connectorId != c->id)
+                    return false;
+                // Any pin will do, but not a line of another coax's contact.
+                const auto at = std::find_if(c->pins.begin(), c->pins.end(), [&](const Pin &p) { return p.id == pin->pinId; });
+                return !hasShell || shellPin->line.isEmpty() || pin->pinId == shell || at == c->pins.end() || at->line.isEmpty();
             });
             if (hasShell && shield && !landed && !nowhere)
                 add(Problem::Kind::ShieldNotConnected,

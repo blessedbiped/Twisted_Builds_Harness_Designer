@@ -154,6 +154,7 @@ struct Fields
         add(Tr::tr("Wire size, mm2"), range(number(p.wireMinMm2), number(p.wireMaxMm2)));
         add(Tr::tr("Insulation"), range(size(p.insulationMinMm), size(p.insulationMaxMm)));
         add(Tr::tr("Contact size"), p.contactSize);
+        add(Tr::tr("Lines"), p.lines);
         add(Tr::tr("Crimper"), p.tools.crimper);
         add(Tr::tr("Locator"), p.tools.locator);
         add(Tr::tr("Extraction tool"), p.tools.extraction);
