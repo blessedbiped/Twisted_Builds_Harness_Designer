@@ -95,7 +95,7 @@ QByteArray prepared(const QImage &source, QString *error)
         if (!jpeg.isEmpty() && jpeg.size() <= kMaxBytes)
             return jpeg;
     }
-    *error = Tr::tr("The picture is too large to keep in the library.");
+    *error = Tr::tr("The picture is too large to keep.");
     return {};
 }
 

@@ -20,6 +20,30 @@
 
 namespace tbh::app {
 
+QByteArray choosePicture(QWidget *parent, const QString &title)
+{
+    const QString path = QFileDialog::getOpenFileName(parent, title, fileFolders::pictureFolder(),
+                                                      PictureField::tr("Pictures (*.png *.jpg *.jpeg *.svg)"));
+    if (path.isEmpty())
+        return {};
+    fileFolders::rememberPicture(path);
+    QFile file(path);
+    QString error = file.open(QIODevice::ReadOnly) ? QString() : file.errorString();
+    const QByteArray picture = error.isEmpty() ? partImage::prepared(file.readAll(), &error) : QByteArray();
+    if (picture.isEmpty())
+        QMessageBox::warning(parent, title, error);
+    return picture;
+}
+
+QByteArray pastedPicture(QWidget *parent, const QString &title)
+{
+    QString error;
+    const QByteArray picture = partImage::prepared(QGuiApplication::clipboard()->image(), &error);
+    if (picture.isEmpty())
+        QMessageBox::warning(parent, title, error);
+    return picture;
+}
+
 PictureField::PictureField(const QString &title, const QString &toolTip, int previewHeight, QWidget *parent)
     : QWidget(parent)
     , m_title(title)
@@ -64,27 +88,13 @@ void PictureField::setPicture(const QByteArray &picture)
 
 void PictureField::choose()
 {
-    const QString path = QFileDialog::getOpenFileName(this, m_title, fileFolders::pictureFolder(),
-                                                      tr("Pictures (*.png *.jpg *.jpeg *.svg)"));
-    if (path.isEmpty())
-        return;
-    fileFolders::rememberPicture(path);
-    QFile file(path);
-    QString error = file.open(QIODevice::ReadOnly) ? QString() : file.errorString();
-    const QByteArray picture = error.isEmpty() ? partImage::prepared(file.readAll(), &error) : QByteArray();
-    if (picture.isEmpty())
-        QMessageBox::warning(this, m_title, error);
-    else
+    if (const QByteArray picture = choosePicture(this, m_title); !picture.isEmpty())
         setPicture(picture);
 }
 
 void PictureField::paste()
 {
-    QString error;
-    const QByteArray picture = partImage::prepared(QGuiApplication::clipboard()->image(), &error);
-    if (picture.isEmpty())
-        QMessageBox::warning(this, m_title, error);
-    else
+    if (const QByteArray picture = pastedPicture(this, m_title); !picture.isEmpty())
         setPicture(picture);
 }
 

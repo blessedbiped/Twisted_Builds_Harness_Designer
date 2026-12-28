@@ -190,6 +190,9 @@ struct Connector {
     bool schematicReverseRows = false;        // schematic shows the last pin at the top
     QJsonObject extra;
     PremadeTag premade; // #16: its housing came with this pre-made part (not counted again)
+    // #41: a photo added in the harness, bytes as ConnectorPart::viewImage; empty = none. What to
+    // show is connectorPicture().
+    QByteArray picture;
 
     bool operator==(const Connector &) const = default;
 };

@@ -166,12 +166,12 @@ private slots:
         auto *stacked = window.findChild<QAction *>(u"splitStackedAction"_s);
         QVERIFY(split && stacked);
 
-        // Off by default: Schematic, Layout, BOM tabs.
+        // Off by default: Schematic, Layout, Pinouts, BOM tabs.
         QVERIFY(!split->isChecked());
-        QCOMPARE(tabs->count(), 3);
+        QCOMPARE(tabs->count(), 4);
 
         split->trigger();
-        QCOMPARE(tabs->count(), 2); // "Schematic + Layout", BOM
+        QCOMPARE(tabs->count(), 3); // "Schematic + Layout", Pinouts, BOM
         auto *splitter = qobject_cast<QSplitter *>(tabs->currentWidget());
         QVERIFY(splitter);
         QCOMPARE(splitter->orientation(), Qt::Horizontal);
@@ -225,7 +225,7 @@ private slots:
 
         // Back to tabs; the layout stays the shown editor.
         split->trigger();
-        QCOMPARE(tabs->count(), 3);
+        QCOMPARE(tabs->count(), 4);
         QVERIFY(tabs->currentWidget()->isAncestorOf(layout));
         QSettings().clear();
     }

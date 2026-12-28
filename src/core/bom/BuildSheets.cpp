@@ -109,6 +109,7 @@ std::vector<PinoutTable> pinoutTables(const Harness &harness)
     for (const Connector &c : harness.connectors) {
         PinoutTable table{c.label, c.partNumber, c.description, {}, c.backshellPartNumber,
                           c.strainReliefPartNumber, c.bootPartNumber.trimmed()};
+        table.itemId = c.id;
         table.notes = c.notes.trimmed();
         table.premade = c.premade.isSet();
         table.premadePartNumber = c.premade.partNumber;
@@ -136,6 +137,7 @@ std::vector<PinoutTable> pinoutTables(const Harness &harness)
             }
             for (size_t i = before; i < table.rows.size(); ++i) {
                 table.rows[i].pin = p.label;
+                table.rows[i].pinId = p.id;
                 table.rows[i].circuit = p.circuitText;
                 table.rows[i].cavityPlug = p.isCavityPlug;
                 table.rows[i].plugPartNumber = p.plugPartNumber;
@@ -154,6 +156,8 @@ std::vector<PinoutTable> pinoutTables(const Harness &harness)
     }
     for (const Splice &s : harness.splices) {
         PinoutTable table{s.label, s.partNumber, Tr::tr("Splice"), {}};
+        table.itemId = s.id;
+        table.splice = true;
         for (const Wire &w : harness.wires) {
             if (w.factory)
                 continue;
@@ -205,14 +209,19 @@ std::vector<ConnectorView> connectorViews(const Harness &harness, const Library 
     };
     std::vector<ConnectorView> views;
     for (const Connector &c : harness.connectors) {
-        const ConnectorPart *part = library.connectorPart(c.partNumber.trimmed());
-        if (!part || part->viewImage.isEmpty() || (c.factory && !hasAddOnWire(c)))
+        const QString partNumber = c.partNumber.trimmed();
+        const QByteArray picture = connectorPicture(harness, library, c);
+        if (picture.isEmpty() || (c.factory && !hasAddOnWire(c)))
             continue;
-        const auto it = std::find_if(views.begin(), views.end(), [&](const ConnectorView &v) { return v.part == part; });
-        if (it != views.end())
+        const auto it = std::find_if(views.begin(), views.end(), [&](const ConnectorView &v) {
+            return v.partNumber == partNumber && v.picture == picture;
+        });
+        if (it != views.end()) {
             it->connectors << c.label;
-        else
-            views.push_back({part, {c.label}});
+            continue;
+        }
+        const ConnectorPart *part = library.connectorPart(partNumber);
+        views.push_back({partNumber, picture, part ? part->viewImageScale : 100, {c.label}});
     }
     return views;
 }

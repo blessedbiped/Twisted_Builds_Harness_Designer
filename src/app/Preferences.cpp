@@ -34,6 +34,8 @@ constexpr auto kCompanyNameKey = "preferences/companyName";
 constexpr auto kWireColorDisplayKey = "preferences/wireColorDisplay";
 constexpr auto kBomTextSizeKey = "preferences/bomTextSize";
 constexpr auto kBomWindowTextSizeKey = "preferences/bomWindowTextSize";
+constexpr auto kPinoutTextSizeKey = "preferences/pinoutTextSize";
+constexpr auto kPinoutWindowTextSizeKey = "preferences/pinoutWindowTextSize";
 
 int textSize(const char *key)
 {
@@ -232,6 +234,26 @@ int bomWindowTextSize()
 void setBomWindowTextSize(int points)
 {
     setTextSize(kBomWindowTextSizeKey, points);
+}
+
+int pinoutTextSize()
+{
+    return textSize(kPinoutTextSizeKey);
+}
+
+void setPinoutTextSize(int points)
+{
+    setTextSize(kPinoutTextSizeKey, points);
+}
+
+int pinoutWindowTextSize()
+{
+    return textSize(kPinoutWindowTextSizeKey);
+}
+
+void setPinoutWindowTextSize(int points)
+{
+    setTextSize(kPinoutWindowTextSizeKey, points);
 }
 
 bool wheelPans()

@@ -384,7 +384,8 @@ void writePremadeTag(QJsonObject &o, const PremadeTag &tag)
         o.remove(u"premade");
 }
 
-Connector readConnector(ObjectReader r)
+// `pictureOf`: connectors that have the picture of another, by id.
+Connector readConnector(ObjectReader r, QHash<QString, QString> &pictureOf)
 {
     Connector c;
     c.id = r.id();
@@ -401,6 +402,9 @@ Connector readConnector(ObjectReader r)
     c.schematicPinSide = r.enumValue("schematicPinSide", kPinSides, PinSide::Both);
     c.schematicReverseRows = r.boolean("schematicReverseRows", false);
     c.premade = readPremadeTag(r);
+    c.picture = QByteArray::fromBase64(r.string("picture").toLatin1());
+    if (const QString of = r.string("pictureOf"); !of.isEmpty())
+        pictureOf.insert(c.id, of);
     const QJsonArray pins = r.array("pins");
     const QString pinsContext = r.context() + QStringLiteral(".pins");
     for (qsizetype i = 0; i < pins.size(); ++i) {
@@ -890,7 +894,7 @@ QJsonObject writePin(const Pin &p)
     return o;
 }
 
-QJsonObject writeConnector(const Connector &c)
+QJsonObject writeConnector(const Connector &c, const std::vector<Connector> &all)
 {
     QJsonObject o = c.extra;
     o[u"id"] = c.id;
@@ -919,6 +923,16 @@ QJsonObject writeConnector(const Connector &c)
     else
         o.remove(u"schematicReverseRows");
     writePremadeTag(o, c.premade);
+    // The bytes once, however many connectors have the picture.
+    o.remove(u"picture");
+    o.remove(u"pictureOf");
+    if (!c.picture.isEmpty()) {
+        const auto first = std::find_if(all.begin(), all.end(), [&](const Connector &x) { return x.picture == c.picture; });
+        if (first == all.end() || first->id == c.id)
+            o[u"picture"] = QString::fromLatin1(c.picture.toBase64());
+        else
+            o[u"pictureOf"] = first->id;
+    }
     QJsonArray pins;
     for (const Pin &p : c.pins)
         pins.append(writePin(p));
@@ -1869,7 +1883,8 @@ ZipEntries serializeHarness(const Harness &h)
     harness[u"settings"] = writeSettings(h.settings);
     entries[QString(kHarnessEntry)] = QJsonDocument(harness).toJson(QJsonDocument::Indented);
 
-    entries[QString(kConnectorsEntry)] = toJsonArrayBytes(h.connectors, writeConnector);
+    entries[QString(kConnectorsEntry)] = toJsonArrayBytes(
+        h.connectors, [&h](const Connector &c) { return writeConnector(c, h.connectors); });
     entries[QString(kWiresEntry)] = toJsonArrayBytes(h.wires, writeWire);
     entries[QString(kCablesEntry)] = toJsonArrayBytes(h.cables, writeCable);
     entries[QString(kSplicesEntry)] = toJsonArrayBytes(h.splices, writeSplice);
@@ -1965,8 +1980,17 @@ std::optional<Harness> deserializeHarness(const ZipEntries &entries, QString *er
         h.settings = readSettings(ObjectReader(r.object("settings"), QStringLiteral("settings")));
         h.extra = r.extra();
 
+        QHash<QString, QString> pictureOf;
         h.connectors = readArray<Connector>(entryArray(entries, kConnectorsEntry),
-                                            QStringLiteral("connectors"), readConnector);
+                                            QStringLiteral("connectors"),
+                                            [&pictureOf](ObjectReader r) { return readConnector(r, pictureOf); });
+        // One whose connector is gone (deleted in an older version) is no error: no picture.
+        for (Connector &c : h.connectors) {
+            const auto of = std::find_if(h.connectors.begin(), h.connectors.end(),
+                                         [&](const Connector &x) { return x.id == pictureOf.value(c.id); });
+            if (c.picture.isEmpty() && of != h.connectors.end())
+                c.picture = of->picture;
+        }
         h.wires = readArray<Wire>(entryArray(entries, kWiresEntry), QStringLiteral("wires"), readWire);
         h.cables = readArray<Cable>(entryArray(entries, kCablesEntry), QStringLiteral("cables"), readCable);
         h.splices = readArray<Splice>(entryArray(entries, kSplicesEntry), QStringLiteral("splices"),

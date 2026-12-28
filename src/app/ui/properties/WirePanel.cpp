@@ -252,7 +252,11 @@ WirePanel::WirePanel(Document *document, QWidget *parent)
                 return;
             }
         }
-        apply([&](Wire &w) { w.lengthOverrideMm = mm; }, tr("Set length override"));
+        auto command = setLengthOverride(m_document->model(), m_ids, mm);
+        if (command->childCount() > 0)
+            m_document->undoStack()->push(command.release());
+        else
+            refresh(); // e.g. a pre-made lead always has a length: shown again
     });
     connect(m_trimTo, &QLineEdit::editingFinished, this, [this] {
         if (!m_trimTo->isModified())
@@ -350,8 +354,12 @@ void WirePanel::refreshLength(const std::vector<Wire> &wires)
         const WireLengthText text = describeWireLength(h, wires.front(), calc::wireLength(h, graph, wires.front()));
         m_length->setText(text.headline);
         m_lengthDetail->setText(text.detail);
+        m_length->setToolTip(text.calculated);
+        m_lengthDetail->setToolTip(text.calculated);
         return;
     }
+    m_length->setToolTip({});
+    m_lengthDetail->setToolTip({});
     double total = 0;
     int unknown = 0;
     for (const Wire &w : wires) {
@@ -455,7 +463,8 @@ void WirePanel::refresh()
 
     const Units units = h.info.units;
     m_overrideUnits->setText(unitsSymbol(units));
-    // #16 D12-3: a lead of a pre-made part: its wire and supplied length are read-only.
+    // #16 D12-3: a lead of a pre-made part: its wire is read-only. Its length is not (Dale,
+    // 2026-12-27): parts come out longer or shorter than listed.
     QStringList suppliers;
     for (const Wire &w : wires)
         if (w.premade.isSet() && !suppliers.contains(w.premade.partNumber))
@@ -465,8 +474,9 @@ void WirePanel::refresh()
     m_suppliedBy->setText(tr("Supplied by %1").arg(suppliers.join(tr(", "))));
     for (QWidget *w : std::initializer_list<QWidget *>{m_base, m_stripe, m_baseCustom, m_stripeCustom, m_gauge, m_wireType})
         w->setEnabled(!supplied);
-    m_lengthOverride->setReadOnly(supplied);
-    m_lengthOverride->setToolTip(supplied ? tr("The supplied length of the pre-made lead") : QString());
+    m_lengthOverride->setToolTip(supplied ? tr("The length this lead came with. Type another for this lead alone, e.g. "
+                                               "one ordered or measured longer; other copies of the part keep theirs.")
+                                          : tr("The length to cut, in place of the calculated one. For this wire only."));
     // Trim to: only supplied wires with a bare end are trimmed.
     const bool trimmable = std::all_of(wires.begin(), wires.end(), [](const Wire &w) {
         return w.premade.isSet() && (!w.crimpA || !w.crimpB);

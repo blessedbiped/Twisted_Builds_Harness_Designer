@@ -90,8 +90,9 @@ struct Column
     QString header;
     qreal weight; // share of the table width
     Qt::Alignment align = Qt::AlignLeft;
-    // Notes (Phase 11): text too long for the cell prints in full under the table, the cell
-    // reading "see note N" (fitNotes()), never cut short.
+    // Notes (Phase 11): text too long for one line wraps in its cell, up to kNoteLines lines;
+    // longer still, it prints in full under the table, the cell reading "see note N"
+    // (fitNotes()), never cut short.
     bool footnotes = false;
     // Long text wraps (#12, item 5b): the row grows a line for each extra line of the
     // longest cell instead of cutting the text short (fitNotes()).
@@ -440,7 +441,10 @@ QStringList wrapText(const QString &text, const QFontMetricsF &metrics, qreal wi
     return lines;
 }
 
-// Phase 11 (#12): in the columns marked `footnotes`, a cell too long for its width becomes
+// Lines a note may take in its own cell.
+constexpr qsizetype kNoteLines = 3;
+
+// Phase 11 (#12): in the columns marked `footnotes`, a cell too long for kNoteLines lines becomes
 // "see note N" and its text is listed in full under the table, numbered; that list and the
 // block's own notes are wrapped into its footer. `width`: the table's width on the sheet.
 void fitNotes(std::vector<TableBlock> &blocks, QPainter &p, qreal width)
@@ -479,10 +483,15 @@ void fitNotes(std::vector<TableBlock> &blocks, QPainter &p, qreal width)
             if (!block.columns[c].footnotes || total <= 0)
                 continue;
             const qreal room = width * block.columns[c].weight / total - 2 * pad;
-            for (std::vector<Cell> &row : block.rows) {
-                Cell &cell = row[c];
+            for (size_t r = 0; r < block.rows.size(); ++r) {
+                Cell &cell = block.rows[r][c];
                 if (metrics.horizontalAdvance(cell.text) <= room)
                     continue;
+                if (const QStringList lines = wrapText(cell.text, metrics, room); lines.size() <= kNoteLines) {
+                    cell.text = lines.join(u'\n');
+                    block.rowLines[r] = std::max(block.rowLines[r], int(lines.size()));
+                    continue;
+                }
                 footnotes << QStringLiteral("%1. %2").arg(footnotes.size() + 1).arg(cell.text);
                 cell.text = Tr::tr("see note %1").arg(footnotes.size());
             }
@@ -539,8 +548,8 @@ TableBlock cutListBlock(const Harness &harness, const Library &library, const QS
     const auto lines = bom::cutListInCuttingOrder(bom::buildBom(harness, library).cutList);
     int number = 0;
     for (const bom::CutLine &c : lines) {
-        // Status and the pins' notes (Phase 11); fitNotes() moves any that does not fit (also
-        // "Manual length" alone on Letter) under the table.
+        // Status and the pins' notes (Phase 11); fitNotes() wraps them, and moves
+        // the longest under the table.
         const QString note = bom::cutLineNote(c, Tr::tr("Not routed"), Tr::tr("A branch has no length"),
                                               Tr::tr("Manual length"));
         const std::vector<Cell> cells = {checkboxCell(),
@@ -674,25 +683,6 @@ std::vector<TableBlock> cableBlocks(const Harness &harness, const Library &libra
     return {block};
 }
 
-// #39: the contact for a wire end, or why there is none to crimp.
-QString pinoutTerminalText(const bom::PinoutRow &row)
-{
-    if (row.crimped)
-        return row.terminalPartNumber.isEmpty() ? Tr::tr("Already crimped")
-                                                : Tr::tr("%1 (already crimped)").arg(row.terminalPartNumber);
-    if (!row.terminalPartNumber.isEmpty())
-        return row.terminalPartNumber;
-    switch (row.contact) {
-    case PinContact::Included:
-        return Tr::tr("With connector");
-    case PinContact::Shell:
-        return Tr::tr("Shell");
-    case PinContact::Separate:
-        break;
-    }
-    return {};
-}
-
 std::vector<TableBlock> pinoutBlocks(const Harness &harness, const Library &library)
 {
     // Long circuit text, wire names and far ends wrap (item 5b).
@@ -708,19 +698,7 @@ std::vector<TableBlock> pinoutBlocks(const Harness &harness, const Library &libr
     for (const bom::PinoutTable &table : bom::pinoutTables(harness)) {
         TableBlock block;
         QStringList heading{table.title};
-        if (!table.partNumber.isEmpty())
-            heading << table.partNumber;
-        if (!table.description.isEmpty())
-            heading << table.description;
-        if (!table.backshellPartNumber.isEmpty())
-            heading << Tr::tr("backshell %1").arg(table.backshellPartNumber);
-        if (!table.strainReliefPartNumber.isEmpty())
-            heading << Tr::tr("strain relief %1").arg(table.strainReliefPartNumber);
-        if (!table.bootPartNumber.isEmpty())
-            heading << Tr::tr("boot %1").arg(table.bootPartNumber);
-        if (table.premade) // #16: the housing came with a pigtail
-            heading << (table.premadePartNumber.isEmpty() ? Tr::tr("Pre-made")
-                                                          : Tr::tr("Pre-made: %1").arg(table.premadePartNumber));
+        heading << pinoutPartTexts(table);
         block.heading = heading.join(QStringLiteral(" — "));
         block.columns = columns;
         // Phase 11 (#12): pin notes in a Notes column, in the tables that have any; the
@@ -758,17 +736,12 @@ std::vector<TableBlock> pinoutBlocks(const Harness &harness, const Library &libr
             std::vector<Cell> row;
             if (r.wireId.isEmpty()) {
                 row = {textCell(r.pin), textCell(r.circuit), Cell(), textCell(QStringLiteral("—")), Cell(), Cell(),
-                       Cell(), textCell(!r.cavityPlug ? Tr::tr("Empty")
-                                : r.plugPartNumber.isEmpty()
-                                    ? Tr::tr("Cavity plug")
-                                    : Tr::tr("Cavity plug %1").arg(r.plugPartNumber))};
+                       Cell(), textCell(r.cavityPlug ? pinoutPlugText(r) : Tr::tr("Empty"))};
             } else {
                 row = {textCell(r.pin), textCell(r.circuit), textCell(r.circuitId), textCell(r.wireName),
                        colorCell(r.baseColor, r.stripeColor),
                        textCell(gaugeText(r.gauge)),
-                       textCell(r.shield && !r.cables.isEmpty() ? Tr::tr("%1 shield").arg(r.cables.front())
-                                                                : r.cables.join(QStringLiteral(", "))),
-                       textCell(r.otherEnd)};
+                       textCell(pinoutCableText(r)), textCell(r.otherEnd)};
             }
             if (terminals)
                 row.push_back(textCell(pinoutTerminalText(r)));
@@ -1022,10 +995,10 @@ std::vector<std::vector<ViewTile>> connectorViewPages(const Harness &harness, co
     std::vector<bom::ConnectorView> views;
     std::vector<QSizeF> sizes;
     for (bom::ConnectorView &view : bom::connectorViews(harness, library)) {
-        const QSizeF size = partImage::size(view.part->viewImage);
+        const QSizeF size = partImage::size(view.picture);
         if (size.isEmpty())
             continue; // cannot be read
-        const qreal side = kViewSide * view.part->viewImageScale / 100.0 / std::sqrt(size.width() * size.height());
+        const qreal side = kViewSide * view.scale / 100.0 / std::sqrt(size.width() * size.height());
         // One too large for the page is made to fit by itself, not by shrinking its neighbors.
         const qreal most = std::min(area.width() / size.width(), (area.height() - kViewLabelHeight) / size.height());
         sizes.push_back(size * std::min(side, most));
@@ -1036,7 +1009,7 @@ std::vector<std::vector<ViewTile>> connectorViewPages(const Harness &harness, co
         std::vector<QRectF> tiles;
         bool enlarged = false; // a picture here is to print larger: do not shrink it again
         for (size_t count = 1; first + count <= views.size(); ++count) {
-            enlarged = enlarged || views[first + count - 1].part->viewImageScale > 100;
+            enlarged = enlarged || views[first + count - 1].scale > 100;
             const std::vector<QSizeF> some(sizes.begin() + qsizetype(first), sizes.begin() + qsizetype(first + count));
             std::vector<QRectF> next = tileInRows(some, area, kViewGap, kViewLabelHeight, 1.0);
             if (count > 1 && next[0].width() < (enlarged ? 0.999 : kViewSmallest) * some[0].width())
@@ -1056,7 +1029,7 @@ void drawConnectorViews(QPainter &p, const std::vector<ViewTile> &tiles, const Q
 {
     for (size_t i = 0; i < tiles.size(); ++i) {
         const QRectF target = tiles[i].rect.translated(area.topLeft());
-        partImage::paint(p, target, tiles[i].view.part->viewImage);
+        partImage::paint(p, target, tiles[i].view.picture);
         // The text may run on to the next picture, or to the page edge.
         const bool lastInRow = i + 1 == tiles.size() || tiles[i + 1].rect.left() <= tiles[i].rect.left();
         const qreal room = (lastInRow ? area.right() : area.left() + tiles[i + 1].rect.left() - pt(6)) - target.left();
@@ -1068,7 +1041,7 @@ void drawConnectorViews(QPainter &p, const std::vector<ViewTile> &tiles, const Q
                        QFontMetricsF(p.font(), p.device()).elidedText(text, Qt::ElideRight, room));
         };
         line(0, font(9, true), kInk, tiles[i].view.connectors.join(QStringLiteral(", ")));
-        line(pt(11), font(8), kCaption, tiles[i].view.part->partNumber);
+        line(pt(11), font(8), kCaption, tiles[i].view.partNumber);
     }
 }
 

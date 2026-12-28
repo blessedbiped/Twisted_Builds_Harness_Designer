@@ -820,4 +820,18 @@ QStringList wiredPinIds(const Harness &harness, const Connector &connector)
     return ids;
 }
 
+QByteArray connectorPicture(const Harness &harness, const Library &library, const Connector &connector)
+{
+    if (!connector.picture.isEmpty())
+        return connector.picture;
+    const QString partNumber = connector.partNumber.trimmed();
+    if (partNumber.isEmpty())
+        return {};
+    for (const Connector &c : harness.connectors)
+        if (!c.picture.isEmpty() && c.partNumber.trimmed() == partNumber)
+            return c.picture;
+    const ConnectorPart *part = library.connectorPart(partNumber);
+    return part ? part->viewImage : QByteArray();
+}
+
 } // namespace tbh

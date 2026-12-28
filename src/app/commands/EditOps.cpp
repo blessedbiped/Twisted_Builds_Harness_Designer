@@ -490,6 +490,76 @@ std::unique_ptr<QUndoCommand> updateWires(HarnessModel *model, const std::vector
     return macro;
 }
 
+std::unique_ptr<QUndoCommand> setConnectorPicture(HarnessModel *model, const QString &connectorId,
+                                                  const QByteArray &picture)
+{
+    const Connector *connector = model->find<Connector>(connectorId);
+    if (!connector)
+        return nullptr;
+    const QString partNumber = connector->partNumber.trimmed();
+    auto macro = std::make_unique<QUndoCommand>(
+        picture.isEmpty() ? QCoreApplication::translate("tbh::app", "Remove connector picture")
+                          : QCoreApplication::translate("tbh::app", "Set connector picture"));
+    for (const Connector &c : model->harness().connectors) {
+        if ((c.id != connectorId && (partNumber.isEmpty() || c.partNumber.trimmed() != partNumber))
+            || c.picture == picture)
+            continue;
+        Connector updated = c;
+        updated.picture = picture;
+        new UpdateEntityCommand<Connector>(model, updated, {}, macro.get());
+    }
+    return macro->childCount() > 0 ? std::move(macro) : nullptr;
+}
+
+std::unique_ptr<QUndoCommand> setLengthOverride(HarnessModel *model, const QSet<QString> &wireIds,
+                                                std::optional<double> mm)
+{
+    const Harness &h = model->harness();
+    std::vector<Wire> wires;
+    QSet<QString> changed; // the wires, and the shields that are as long as them
+    for (const Wire &w : h.wires) {
+        if (!wireIds.contains(w.id) || (!mm && w.premade.isSet()))
+            continue;
+        wires.push_back(w);
+        wires.back().lengthOverrideMm = mm;
+        changed.insert(w.id);
+    }
+    for (const Cable &c : h.cables) {
+        if (!c.singleConductor() || !c.shielded() || !changed.contains(c.wireIds.front())
+            || changed.contains(c.shieldWireId))
+            continue;
+        changed.insert(c.shieldWireId);
+        // Saved with a pre-made part, the shield has a copy of its center's length.
+        if (const Wire *shield = model->find<Wire>(c.shieldWireId); shield && shield->premade.isSet() && mm) {
+            wires.push_back(*shield);
+            wires.back().lengthOverrideMm = mm;
+        }
+    }
+    auto macro = updateWires(model, wires, QCoreApplication::translate("tbh::app", "Set length override"));
+    if (!mm || *mm <= 0)
+        return macro;
+    // The layout still blank there: the typed length, if no other wire would get it too.
+    const calc::LayoutGraph graph(h);
+    const auto usage = calc::wiresBySegment(h, graph);
+    QSet<QString> filled;
+    for (const Wire &w : wires) {
+        const calc::Route route = graph.route(w);
+        if (route.status != calc::RouteStatus::Ok || route.segmentIds.size() != 1)
+            continue;
+        const QString id = route.segmentIds.front();
+        const LayoutSegment *segment = model->find<LayoutSegment>(id);
+        const std::vector<QString> users = usage.value(id);
+        if (!segment || segment->lengthMm > 0 || filled.contains(id)
+            || !std::all_of(users.begin(), users.end(), [&](const QString &user) { return changed.contains(user); }))
+            continue;
+        LayoutSegment updated = *segment;
+        updated.lengthMm = *mm;
+        new UpdateEntityCommand<LayoutSegment>(model, updated, {}, macro.get());
+        filled.insert(id);
+    }
+    return macro;
+}
+
 std::unique_ptr<QUndoCommand> detachPremadeCopy(HarnessModel *model, const PremadeTag &tag)
 {
     Harness detached = model->harness();

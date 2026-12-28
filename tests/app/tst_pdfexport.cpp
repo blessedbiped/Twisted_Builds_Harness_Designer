@@ -1768,8 +1768,8 @@ private slots:
             return cut;
         };
         // Release build (Windows fonts): whether "Manual length" fits its cell depends on the
-        // font, so either it prints whole in its cell, or the cell reads "see note N" and
-        // "N. Manual length" prints below. Never cut short.
+        // font, so it prints whole in its cell on one line or two. Never cut short, and never
+        // moved below the table (#12).
         const Harness sample = bomSample(); // w4 has a manual length
         for (PrintContent content : {PrintContent::BuildPackage, PrintContent::CutList}) {
             const QStringList cut = cutPages(sample, content);
@@ -1777,7 +1777,8 @@ private slots:
             for (const QString &t : cut)
                 QVERIFY2(!t.endsWith(u"\u2026"_s), qPrintable(t));
             QVERIFY(cut.contains(u"Circuit"_s));
-            QVERIFY(cut.contains(u"Manual length"_s) || (cut.contains(u"see note 1"_s) && cut.contains(u"1. Manual length"_s)));
+            QVERIFY(cut.contains(u"Manual length"_s) || (cut.contains(u"Manual"_s) && cut.contains(u"length"_s)));
+            QVERIFY(!cut.contains(u"see note 1"_s));
         }
         // The numbered-note path, forced: w4's status plus a 200-character pin note on its end
         // ECU 3 is too long for the Note cell in any font.

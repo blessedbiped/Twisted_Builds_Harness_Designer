@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+#include "model/Queries.h"
 #include "io/FileFormat.h"
 #include "io/HarnessJson.h"
 #include "model/Library.h"
@@ -692,6 +693,45 @@ private slots:
         Harness h = sampleHarness();
         h.connectors[0].partNumber = u"H1"_s;
         QCOMPARE(usedLibraryEntries(h, library).connectorParts.at(0).viewImage, library.connectorParts[0].viewImage);
+    }
+
+    // #41: a connector's photo goes with the file, its bytes once.
+    void connectorPictures()
+    {
+        Harness h = sampleHarness();
+        QVERIFY(h.connectors.size() >= 2);
+        QVERIFY(!io::serializeHarness(h).at(u"connectors.json"_s).contains("picture"));
+        const QByteArray photo = QByteArray::fromHex("89504e470d0a1a0a00ff");
+        h.connectors[0].picture = h.connectors[1].picture = photo;
+        auto entries = io::serializeHarness(h);
+        QCOMPARE(entries.at(u"connectors.json"_s).count(photo.toBase64()), 1);
+        QString error;
+        auto read = io::deserializeHarness(entries, &error);
+        QVERIFY2(read, qPrintable(error));
+        QCOMPARE(read->connectors, h.connectors);
+        // The connector that carried it is gone: no picture, no error.
+        entries[u"connectors.json"_s].replace("\"pictureOf\": \"" + h.connectors[0].id.toUtf8(), "\"pictureOf\": \"gone");
+        read = io::deserializeHarness(entries, &error);
+        QVERIFY2(read, qPrintable(error));
+        QVERIFY(read->connectors[1].picture.isEmpty());
+
+        // Which one shows: its own, one of its part number, the library's.
+        h.connectors[0].partNumber = u"H1"_s;
+        h.connectors[1].partNumber = u" H1"_s;
+        h.connectors[1].picture.clear();
+        Library library;
+        ConnectorPart housing;
+        housing.partNumber = u"H1"_s;
+        library.connectorParts = {housing};
+        Library embedded = library;
+        embedded.connectorParts[0].viewImage = "library";
+        QCOMPARE(connectorPicture(h, embedded, h.connectors[1]), photo);
+        h.connectors[0].picture.clear();
+        QCOMPARE(connectorPicture(h, embedded, h.connectors[1]), QByteArray("library"));
+        // The reader's own library has the part, without a picture: the file's shows.
+        QCOMPARE(mergeLibraries(library, embedded).connectorPart(u"H1"_s)->viewImage, QByteArray("library"));
+        h.connectors[1].partNumber.clear();
+        QVERIFY(connectorPicture(h, embedded, h.connectors[1]).isEmpty());
     }
 
     // #21: written only when there is a history, read back in order.

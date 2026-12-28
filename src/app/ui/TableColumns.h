@@ -51,6 +51,11 @@ public:
     // after the table fits its columns to their contents.
     void applyWidths();
 
+    // Fits every column to its contents, `textColumn` (descriptions) to at least 8 and at most
+    // 30 lines of text wide, then applies remembered widths. Every column stays draggable (#42),
+    // which one with QHeaderView::Stretch is not.
+    void fitColumns(int textColumn);
+
     // The header's right-click menu for column `logical` (-1: not on a column).
     QMenu *createMenu(int logical, QWidget *parent);
 

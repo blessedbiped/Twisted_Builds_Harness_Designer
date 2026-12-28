@@ -498,7 +498,6 @@ PinPartsPage::PinPartsPage(QWidget *parent)
     m_table->horizontalHeaderItem(WireMax)->setToolTip(m_table->horizontalHeaderItem(WireMin)->toolTip());
     m_table->horizontalHeaderItem(InsulationMin)->setToolTip(tr("Insulation outer diameter range the "
                                                                 "terminal or seal takes."));
-    m_table->horizontalHeader()->setSectionResizeMode(Description, QHeaderView::Stretch);
     m_table->verticalHeader()->hide();
     m_table->setSelectionBehavior(QAbstractItemView::SelectRows);
     // Keys follow the Column enum.
@@ -548,9 +547,8 @@ void PinPartsPage::load(const std::vector<PinPart> &parts)
     for (size_t i = 0; i < m_loaded.size(); ++i)
         addRow(m_loaded[i], int(i));
     applyFilter();
-    m_table->resizeColumnsToContents();
+    TableColumns::find(m_table)->fitColumns(Description);
     m_table->resizeRowsToContents();
-    TableColumns::find(m_table)->applyWidths();
 }
 
 void PinPartsPage::addRow(const PinPart &p, int loaded)
@@ -983,7 +981,6 @@ IdentPartsPage::IdentPartsPage(QWidget *parent)
     for (int column : {WireMin, WireMax})
         m_table->horizontalHeaderItem(column)->setToolTip(tr("Insulation outer diameters the marker goes on. Empty: "
                                                              "no limit."));
-    m_table->horizontalHeader()->setSectionResizeMode(Description, QHeaderView::Stretch);
     m_table->verticalHeader()->hide();
     m_table->setSelectionBehavior(QAbstractItemView::SelectRows);
     m_table->setItemDelegateForColumn(Color, new WireColorDelegate(this));
@@ -1071,9 +1068,8 @@ void IdentPartsPage::load(const std::vector<IdentPart> &parts)
     for (size_t i = 0; i < m_loaded.size(); ++i)
         addRow(m_loaded[i], int(i));
     applyFilter();
-    m_table->resizeColumnsToContents();
+    TableColumns::find(m_table)->fitColumns(Description);
     m_table->resizeRowsToContents();
-    TableColumns::find(m_table)->applyWidths();
 }
 
 void IdentPartsPage::addRow(const IdentPart &p, int loaded)
@@ -1182,7 +1178,6 @@ CoaxPartsPage::CoaxPartsPage(QWidget *parent)
     m_table->setHorizontalHeaderLabels({tr("Part number"), tr("Manufacturer"), tr("Description"), tr("Impedance (Ω)"),
                                         tr("Outer Ø (mm)"), tr("Center"), QString()});
     m_table->horizontalHeaderItem(CenterGauge)->setToolTip(tr("Center conductor, e.g. \"20 AWG\" or \"0.5 mm²\"."));
-    m_table->horizontalHeader()->setSectionResizeMode(Description, QHeaderView::Stretch);
     m_table->verticalHeader()->hide();
     m_table->setSelectionBehavior(QAbstractItemView::SelectRows);
     TableColumns *columns = TableColumns::install(
@@ -1228,9 +1223,8 @@ void CoaxPartsPage::load(const std::vector<CoaxPart> &parts)
     for (size_t i = 0; i < m_loaded.size(); ++i)
         addRow(m_loaded[i], int(i));
     applyFilter();
-    m_table->resizeColumnsToContents();
+    TableColumns::find(m_table)->fitColumns(Description);
     m_table->resizeRowsToContents();
-    TableColumns::find(m_table)->applyWidths();
 }
 
 void CoaxPartsPage::addRow(const CoaxPart &p, int loaded)

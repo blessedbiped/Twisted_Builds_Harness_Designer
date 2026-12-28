@@ -39,6 +39,7 @@ tbh_add_test(tst_schematic SOURCES app/tst_schematic.cpp LIBS tbh_app_lib)
 tbh_add_test(tst_layout SOURCES app/tst_layout.cpp LIBS tbh_app_lib)
 tbh_add_test(tst_highlight SOURCES app/tst_highlight.cpp LIBS tbh_app_lib)
 tbh_add_test(tst_bomview SOURCES app/tst_bomview.cpp LIBS tbh_app_lib)
+tbh_add_test(tst_pinoutview SOURCES app/tst_pinoutview.cpp LIBS tbh_app_lib)
 tbh_add_test(tst_pdfexport SOURCES app/tst_pdfexport.cpp LIBS tbh_app_lib)
 # The example harness (S10): long names for the print layout checks.
 target_compile_definitions(tst_pdfexport PRIVATE TBH_EXAMPLES_DIR="${CMAKE_SOURCE_DIR}/example_harness")

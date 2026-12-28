@@ -985,8 +985,9 @@ void ConnectorPanel::refresh()
 void ConnectorPanel::refreshPicture()
 {
     const Connector *c = m_document->model()->find<Connector>(m_id);
-    const ConnectorPart *part = c ? m_document->model()->library().connectorPart(c->partNumber.trimmed()) : nullptr;
-    m_premadeRow->setRowVisible(m_picture, m_picture->setPicture(part ? part->viewImage : QByteArray()));
+    const HarnessModel *model = m_document->model();
+    m_premadeRow->setRowVisible(
+        m_picture, m_picture->setPicture(c ? connectorPicture(model->harness(), model->library(), *c) : QByteArray()));
 }
 
 void ConnectorPanel::setSchematicSheet(const QString &sheetId)

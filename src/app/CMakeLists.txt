@@ -4,6 +4,7 @@ add_library(tbh_app_lib STATIC
     Autosave.h Autosave.cpp
     Document.h Document.cpp
     bom/BomView.h bom/BomView.cpp
+    bom/PinoutView.h bom/PinoutView.cpp
     bom/WireColorDelegate.h bom/WireColorDelegate.cpp
     bom/CheckBoxDelegate.h bom/CheckBoxDelegate.cpp
     Highlighter.h Highlighter.cpp
@@ -39,6 +40,7 @@ add_library(tbh_app_lib STATIC
     ui/FileFolders.h ui/FileFolders.cpp
     ui/PartImage.h ui/PartImage.cpp
     ui/PictureField.h ui/PictureField.cpp
+    ui/ConnectorPicture.h ui/ConnectorPicture.cpp
     ui/RevisionHistoryDialog.h ui/RevisionHistoryDialog.cpp
     ui/LibraryDialog.h ui/LibraryDialog.cpp
     ui/PricesPage.h ui/PricesPage.cpp

@@ -40,6 +40,7 @@ struct PinoutRow
     bool shield = false; // the wire is a cable's shield
     QString idents;      // #29: the markers on this end of the wire, as digits
     QString notes;       // the pin's notes (pin table Notes), trimmed
+    QString pinId;       // empty for splices
 };
 
 struct PinoutTable
@@ -56,6 +57,8 @@ struct PinoutTable
     // with part numbers hidden; then premade is still true).
     bool premade = false;
     QString premadePartNumber;
+    QString itemId;      // the connector or splice
+    bool splice = false;
 };
 
 // Connectors (every pin, in pin order; each pin's wires in model order), then splices that
@@ -76,13 +79,15 @@ struct ToolingLine
 std::vector<ToolingLine> toolingLines(const Harness &harness, const Library &library);
 std::vector<ToolingLine> toolingLines(const Bom &bom, const Library &library);
 
-// The housings whose picture (#28, ConnectorPart::viewImage) belongs with the pinouts: one per
+// The connector pictures (#28, connectorPicture()) that belong with the pinouts: each once per
 // part number, in connector order, with the connectors that use it. Connectors without a
 // picture, and factory ones no add-on wire goes to, are left out.
 struct ConnectorView
 {
-    const ConnectorPart *part = nullptr; // in `library`
-    QStringList connectors;              // labels
+    QString partNumber; // may be empty
+    QByteArray picture;
+    int scale = 100; // percent, from the library (ConnectorPart::viewImageScale)
+    QStringList connectors; // labels
 };
 std::vector<ConnectorView> connectorViews(const Harness &harness, const Library &library);
 

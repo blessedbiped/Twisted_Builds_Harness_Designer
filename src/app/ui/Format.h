@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 
+#include "bom/BuildSheets.h"
 #include "calc/WireLength.h"
 #include "model/Harness.h"
 
@@ -22,9 +23,18 @@ struct WireLengthText
 {
     QString headline; // "810 mm", "Not routed" or "No length"
     QString detail;   // how the number was reached, or why there is none
+    QString calculated; // with an override: what it replaces, step by step (empty if unknown)
 };
 
 // Explains a calculated length in the harness units, step by step (plan 8.1).
 WireLengthText describeWireLength(const Harness &harness, const Wire &wire, const calc::WireLength &length);
+
+// Pinout wording, shared by the printed sheets and the Pinouts tab.
+// Part number, description, backshell and so on: the ones there are, in that order.
+QStringList pinoutPartTexts(const bom::PinoutTable &table);
+QString pinoutTerminalText(const bom::PinoutRow &row);
+// The plug in an unwired cavity.
+QString pinoutPlugText(const bom::PinoutRow &row);
+QString pinoutCableText(const bom::PinoutRow &row);
 
 } // namespace tbh::app

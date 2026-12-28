@@ -18,6 +18,7 @@
 #include "model/Queries.h"
 #include "schematic/SchematicScene.h"
 #include "ui/ConnectorEdits.h"
+#include "ui/ConnectorPicture.h"
 #include "ui/Format.h"
 
 #include <QActionGroup>
@@ -1735,6 +1736,39 @@ void SchematicView::showConnector(const QString &connectorId)
     centerOnRect(item->mapRectToScene(item->bodyRect()));
 }
 
+void SchematicView::showPin(const QString &itemId, const QString &pinId, const QString &wireId)
+{
+    const Schematic &schematic = m_document->model()->harness().schematic;
+    auto isOn = [&](const QString &sheetId) {
+        return schematic.isOnSheet(itemId, sheetId)
+               && (pinId.isEmpty() || schematic.isPinOnSheet(itemId, pinId, sheetId));
+    };
+    if (!isOn(m_scene->currentSheet())) {
+        const auto sheet = std::find_if(schematic.sheets.begin(), schematic.sheets.end(),
+                                        [&](const SchematicSheet &s) { return isOn(s.id); });
+        // A pin left off every sheet: its connector.
+        m_scene->setCurrentSheet(sheet != schematic.sheets.end() ? sheet->id : m_scene->sheetOf(itemId));
+    }
+    Selection selection;
+    if (!wireId.isEmpty())
+        selection.wires.insert(wireId);
+    else if (m_scene->connectorItem(itemId))
+        selection.connectors.insert(itemId);
+    m_selection->setSelection(selection);
+    if (ConnectorItem *item = m_scene->connectorItem(itemId)) {
+        const int row = item->rowOfPin(pinId);
+        QRectF rect;
+        if (row >= 0 && !item->isCollapsed()) {
+            item->ensureRowVisible(row);
+            m_scene->itemMoved(item);
+            rect = item->rowRect(row);
+        }
+        centerOnRect(item->mapRectToScene(rect.isNull() ? item->bodyRect() : rect));
+    } else if (PlacedItem *splice = m_scene->placedItem(itemId)) {
+        centerOnRect(splice->sceneBoundingRect());
+    }
+}
+
 // ---- sheets ------------------------------------------------------------------------
 
 void SchematicView::goToOtherSheet(const QString &wireId)
@@ -1874,8 +1908,11 @@ void SchematicView::contextMenuEvent(QContextMenuEvent *event)
         }
         menu.addSeparator();
     }
-    if (item && item->type() == ConnectorItemType)
-        addPinLayoutActions(menu.addMenu(tr("Schematic Pins")), static_cast<ConnectorItem *>(item)->id());
+    if (item && item->type() == ConnectorItemType) {
+        const QString connectorId = static_cast<ConnectorItem *>(item)->id();
+        addPinLayoutActions(menu.addMenu(tr("Schematic Pins")), connectorId);
+        addConnectorPictureActions(menu.addMenu(tr("Connector Picture")), m_document, connectorId, this);
+    }
     const QPointF scenePos = mapToScene(event->pos());
     if (item && item->type() == WireItemType) {
         const QString wireId = static_cast<WireItem *>(item)->id();

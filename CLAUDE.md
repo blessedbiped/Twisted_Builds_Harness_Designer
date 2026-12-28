@@ -54,6 +54,9 @@ run the `screenshots`/`screenshot` test functions in `tests/app`.
   per spot listing every BOM item there (`Target::numbers`, `balloonText`, `placeAt` in `buildBom`). Layout names
   can be dragged (`LayoutNode::labelOffset`, `LayoutView::labelAt`). #27 Tools tab (`BomView::m_tools`), #28 print scale (`ConnectorPart::viewImageScale`)
   and the picture in connector Properties (`PictureView`).
+  Second round, plan section 8: #41 Pinouts tab (`bom/PinoutView`, read-only, `MainWindow::Page::Pinouts`,
+  `SchematicView::showPin`) and connector photos in the file (`Connector::picture`, `connectorPicture()`), #42 (`TableColumns::fitColumns`), #43 (undrawn `CableItem` is hidden), #34 override
+  (`setLengthOverride`, pre-made leads too), #12 notes wrap (`kNoteLines`).
   Not verified: pointing squares on a real printer (balloons printed fine for Dale), CI, Windows/macOS packages with Qt SVG.
 - **v0.1.3 merged to `main` and tagged** (built on branch `v.0.1.3_work`; release notes in `CHANGELOG.md`). Released early by
   Dale's choice (2026-12-23). Plan and decisions are in `docs/V0.1.3_PLAN.md`; standing rules in `docs/REQUIREMENTS.md`

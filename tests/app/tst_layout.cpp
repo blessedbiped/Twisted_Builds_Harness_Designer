@@ -539,6 +539,14 @@ private slots:
         inches.info.units = Units::Inches;
         // 810 mm / 25.4 = 31.889... in
         QCOMPARE(describeWireLength(inches, h.wires[0], l).headline, u"31.89 in"_s);
+        // #34, 1000 mm typed. Nothing of the calculation (808.5 mm) beside it, only in the tip.
+        Harness set = h;
+        set.wires[0].lengthOverrideMm = 1000;
+        const WireLengthText typed =
+            describeWireLength(set, set.wires[0], calc::wireLength(set, calc::LayoutGraph(set), set.wires[0]));
+        QCOMPARE(typed.headline, u"1,000 mm (override)"_s);
+        QVERIFY2(!typed.detail.contains(u"808.5"_s) && !typed.detail.contains(u"750"_s), qPrintable(typed.detail));
+        QVERIFY2(typed.calculated.contains(u"808.5 mm"_s), qPrintable(typed.calculated));
     }
 
     void drawSegmentAndTypeLength()

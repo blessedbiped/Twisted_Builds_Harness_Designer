@@ -1888,6 +1888,13 @@ void CableItem::updateShape()
         m_shape.addRect(tagRect(m_tubeLabel));
     }
     m_shape.setFillRule(Qt::WindingFill);
+    // #43: nothing drawn (its wires are on other sheets): hidden, or an empty box at the origin
+    // would count when fitting this sheet, and be selected and deleted from it unseen.
+    setVisible(!m_shape.isEmpty());
+    if (m_shape.isEmpty()) {
+        m_bounds = QRectF();
+        return;
+    }
     m_bounds = m_shape.boundingRect().adjusted(-4, -4, 4, 4);
     if (m_bundle) {
         // Strands spread out to the leads beyond the stroke.

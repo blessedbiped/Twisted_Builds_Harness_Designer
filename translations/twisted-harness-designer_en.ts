@@ -4,8 +4,8 @@
 <context>
     <name>tbh::app::BomView</name>
     <message numerus="yes">
-        <location filename="../src/app/bom/BomView.cpp" line="494"/>
-        <location filename="../src/app/bom/BomView.cpp" line="609"/>
+        <location filename="../src/app/bom/BomView.cpp" line="513"/>
+        <location filename="../src/app/bom/BomView.cpp" line="628"/>
         <source>%n piece(s) without a length: not included</source>
         <translation>
             <numerusform>%n piece without a length: not included</numerusform>
@@ -13,7 +13,7 @@
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/app/bom/BomView.cpp" line="689"/>
+        <location filename="../src/app/bom/BomView.cpp" line="717"/>
         <source>%n line(s) need attention</source>
         <translation>
             <numerusform>%n line needs attention</numerusform>
@@ -21,7 +21,7 @@
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/app/bom/BomView.cpp" line="693"/>
+        <location filename="../src/app/bom/BomView.cpp" line="721"/>
         <source>%n line(s) need attention (marked with a warning).</source>
         <translation>
             <numerusform>%n line needs attention (marked with a warning).</numerusform>
@@ -29,7 +29,7 @@
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/app/bom/BomView.cpp" line="792"/>
+        <location filename="../src/app/bom/BomView.cpp" line="820"/>
         <source>%1 of %n wire(s) cut.</source>
         <translation>
             <numerusform>%1 of %n wire cut.</numerusform>
@@ -37,7 +37,7 @@
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/app/bom/BomView.cpp" line="794"/>
+        <location filename="../src/app/bom/BomView.cpp" line="822"/>
         <source>%n cut wire(s) changed length since they were cut (marked with a warning).</source>
         <translation>
             <numerusform>%n cut wire changed length since it was cut (marked with a warning).</numerusform>
@@ -67,7 +67,7 @@
 <context>
     <name>tbh::app::ConnectorPartsPage</name>
     <message numerus="yes">
-        <location filename="../src/app/ui/LibraryPartsPages.cpp" line="284"/>
+        <location filename="../src/app/ui/LibraryPartsPages.cpp" line="300"/>
         <source>%n cavity(s)</source>
         <translation>
             <numerusform>%n cavity</numerusform>
@@ -90,7 +90,7 @@
 <context>
     <name>tbh::app::MainWindow</name>
     <message numerus="yes">
-        <location filename="../src/app/ui/MainWindow.cpp" line="1408"/>
+        <location filename="../src/app/ui/MainWindow.cpp" line="1435"/>
         <source>%n item(s) selected</source>
         <translation>
             <numerusform>%n item selected</numerusform>
@@ -98,7 +98,7 @@
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/app/ui/MainWindow.cpp" line="1639"/>
+        <location filename="../src/app/ui/MainWindow.cpp" line="1666"/>
         <source>Sent %n sheet(s) to the printer.</source>
         <translation>
             <numerusform>Sent %n sheet to the printer.</numerusform>
@@ -106,7 +106,7 @@
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/app/ui/MainWindow.cpp" line="1694"/>
+        <location filename="../src/app/ui/MainWindow.cpp" line="1721"/>
         <source>Exported %n sheet(s) to %1</source>
         <translation>
             <numerusform>Exported %n sheet to %1</numerusform>
@@ -114,7 +114,7 @@
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/app/ui/MainWindow.cpp" line="1776"/>
+        <location filename="../src/app/ui/MainWindow.cpp" line="1803"/>
         <source>%1 - %n pin(s)</source>
         <translation>
             <numerusform>%1 - %n pin</numerusform>
@@ -130,6 +130,33 @@
         <translation>
             <numerusform>%n label: %1</numerusform>
             <numerusform>%n labels: %1</numerusform>
+        </translation>
+    </message>
+</context>
+<context>
+    <name>tbh::app::PinoutView</name>
+    <message numerus="yes">
+        <location filename="../src/app/bom/PinoutView.cpp" line="210"/>
+        <source>%n connector(s)</source>
+        <translation>
+            <numerusform>%n connector</numerusform>
+            <numerusform>%n connectors</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../src/app/bom/PinoutView.cpp" line="212"/>
+        <source>%n splice(s)</source>
+        <translation>
+            <numerusform>%n splice</numerusform>
+            <numerusform>%n splices</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../src/app/bom/PinoutView.cpp" line="213"/>
+        <source>%1 of %n pin(s) wired</source>
+        <translation>
+            <numerusform>%1 of %n pin wired</numerusform>
+            <numerusform>%1 of %n pins wired</numerusform>
         </translation>
     </message>
 </context>
@@ -238,7 +265,7 @@
 <context>
     <name>tbh::app::WirePanel</name>
     <message numerus="yes">
-        <location filename="../src/app/ui/properties/WirePanel.cpp" line="365"/>
+        <location filename="../src/app/ui/properties/WirePanel.cpp" line="373"/>
         <source>%n selected wire(s) without a length and not counted.</source>
         <translation>
             <numerusform>%n selected wire has no length and is not counted.</numerusform>
@@ -246,7 +273,7 @@
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/app/ui/properties/WirePanel.cpp" line="415"/>
+        <location filename="../src/app/ui/properties/WirePanel.cpp" line="423"/>
         <source>%n wires selected</source>
         <translation>
             <numerusform>%n wire selected</numerusform>

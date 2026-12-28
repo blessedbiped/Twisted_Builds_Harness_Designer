@@ -75,6 +75,11 @@ inline constexpr int kMinBomTextSize = 8;
 inline constexpr int kMaxBomTextSize = 48;
 int bomTextSize();
 void setBomTextSize(int points);
+// The Pinouts tab's, in the main window and in a window of its own.
+int pinoutTextSize();
+void setPinoutTextSize(int points);
+int pinoutWindowTextSize();
+void setPinoutWindowTextSize(int points);
 int bomWindowTextSize();
 void setBomWindowTextSize(int points);
 

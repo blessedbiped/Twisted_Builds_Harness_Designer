@@ -204,4 +204,8 @@ std::optional<QStringList> parseShownPins(const Connector &connector, const QStr
 // Ids of the pins with at least one wire on them, in pin order.
 QStringList wiredPinIds(const Harness &harness, const Connector &connector);
 
+// The connector's picture: its own, else that of another connector with its part number, else
+// the library's for the housing. Empty = none.
+QByteArray connectorPicture(const Harness &harness, const Library &library, const Connector &connector);
+
 } // namespace tbh

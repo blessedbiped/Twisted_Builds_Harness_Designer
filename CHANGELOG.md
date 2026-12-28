@@ -2,6 +2,30 @@
 
 ## 0.1.4 (in progress)
 
+### Pinouts tab
+- **Pinouts on screen** ([#41](https://github.com/twisted-builds-llc/Twisted_Builds_Harness_Designer/issues/41)): a *Pinouts* tab between Layout and BOM. Pick a connector
+  or splice to see its picture, part and every pin with its circuit, wire, color, terminal and where it
+  goes, as the pinout sheets print them. It follows the schematic as you edit; pins with nothing wired
+  are gray, with N/A. Double-click a row to go to that wire on the schematic. Like the other pages it
+  can go in a window of its own.
+- **Add a photo of a connector** ([#41](https://github.com/twisted-builds-llc/Twisted_Builds_Harness_Designer/issues/41)): *Add Picture* on the Pinouts tab, or right-click the
+  connector on the schematic > *Connector Picture*, takes a file or a pasted picture. One is enough:
+  it shows on the tab, in Properties and on the printed Connector Views sheet, for every connector with
+  that part number. No part number or library entry is needed. It is saved in the harness file, so
+  whoever opens the file sees it.
+
+### Fixes from testing
+- **Cables of other sheets** ([#43](https://github.com/twisted-builds-llc/Twisted_Builds_Harness_Designer/issues/43)): a twisted or shielded cable left an invisible box on
+  every other schematic sheet. It could be selected and deleted there unseen, and made *Zoom to Fit* and
+  the printed sheet smaller.
+- **Library columns can be dragged** ([#42](https://github.com/twisted-builds-llc/Twisted_Builds_Harness_Designer/issues/42)): the Description column in the parts library
+  and the Prices tab, and the Type column of the sleeving, could not be resized.
+- **Length override** ([#34](https://github.com/twisted-builds-llc/Twisted_Builds_Harness_Designer/issues/34)): it no longer shows the calculation it replaces beside it
+  (hold the mouse over it to see that). Leads of a pre-made part take one too, for that copy alone. Typed
+  on the only wire of a layout segment without a length, it fills that in as well.
+- **Notes stay in their cell** ([#12](https://github.com/twisted-builds-llc/Twisted_Builds_Harness_Designer/issues/12)): in the printed cut list and pinouts a note wraps,
+  and only one of more than three lines moves below the table.
+
 ### Printing and PDF export
 - **BOM balloons** ([#12](https://github.com/twisted-builds-llc/Twisted_Builds_Harness_Designer/issues/12)): tick *with item balloons* beside *Bill of materials* in the
   export options and the printed BOM gets an *Item* column, with the same numbers in balloons at the

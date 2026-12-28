@@ -85,6 +85,10 @@ public:
     int find(const QString &text);
     // Selects the connector and centers on it, on this sheet if it is here, else on its own.
     void showConnector(const QString &connectorId);
+    // Selects the wire (without one, the connector) and centers on the pin it goes to, on this
+    // sheet if the pin is here, else on the first that has it. `itemId`: a connector, or a splice
+    // (`pinId` empty).
+    void showPin(const QString &itemId, const QString &pinId, const QString &wireId);
     // Moves the selected connectors, splices, free ends and notes to another sheet.
     void moveSelectionToSheet(const QString &sheetId);
     // Fills `menu` with one action per sheet (moves the selection there) and "New Sheet".

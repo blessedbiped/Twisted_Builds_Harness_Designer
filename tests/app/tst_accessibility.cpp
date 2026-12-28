@@ -128,6 +128,8 @@ private slots:
         selection->setSelection(Selection{{}, {}, {}, {}, {u"n2"_s}, {}, {}, {}});
         check("layout node");
         tabs->setCurrentIndex(2);
+        check("Pinouts");
+        tabs->setCurrentIndex(3);
         check("BOM");
     }
 

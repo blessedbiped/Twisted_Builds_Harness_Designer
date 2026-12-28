@@ -13,6 +13,11 @@ class QPushButton;
 
 namespace tbh::app {
 
+// A picture from a file the user picks, or from the clipboard, as stored (partImage::prepared()).
+// Empty if there is none; what is wrong with it is shown.
+QByteArray choosePicture(QWidget *parent, const QString &title);
+QByteArray pastedPicture(QWidget *parent, const QString &title);
+
 class PictureField : public QWidget
 {
     Q_OBJECT

@@ -67,7 +67,6 @@ PricesPage::PricesPage(QWidget *parent)
                                         tr("Min. quantity"), tr("Price from")});
     m_table->horizontalHeaderItem(MinQuantity)->setToolTip(tr("The price is for buying at least this many"));
     m_table->horizontalHeaderItem(Date)->setToolTip(tr("When the price was typed or imported"));
-    m_table->horizontalHeader()->setSectionResizeMode(Description, QHeaderView::Stretch);
     m_table->verticalHeader()->hide();
     TableColumns::install(m_table, u"library/prices"_s,
                           {u"type"_s, u"part"_s, u"description"_s, u"price"_s, u"per"_s, u"minQuantity"_s, u"date"_s});
@@ -147,8 +146,7 @@ void PricesPage::load(const Library &library)
     }
     m_filling = false;
     applyFilter();
-    m_table->resizeColumnsToContents();
-    TableColumns::find(m_table)->applyWidths();
+    TableColumns::find(m_table)->fitColumns(Description);
 }
 
 void PricesPage::addRow(PriceKind kind, const QString &key, const QString &kindText, const QString &name, const QString &description)

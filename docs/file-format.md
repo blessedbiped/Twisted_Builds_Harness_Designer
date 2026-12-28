@@ -182,6 +182,10 @@ Loading fails with a message if:
 - `schematicReverseRows` (v0.1.2, optional, default `false`, written only when `true`): the
   schematic lists the pins bottom to top (last pin at the top). The array order is unchanged.
   Both keys are additive (no schema bump); older versions keep them unread.
+- `picture` (v0.1.4, optional, #41; no schema bump): a photo of the connector added in the harness,
+  bytes in base64 as the library's `viewImage`, and shown in its place. Written once: other
+  connectors with the same picture have `pictureOf`, the id of the one that carries it (one that is
+  missing means no picture). Older versions keep both.
 - Pin order in the array is the display order. Pin `label` is free text.
 - Pin `contact` (schema 6, `separate` | `included` | `shell`, default `separate`, written only
   otherwise): the pin takes a terminal of its own, its contact comes with the connector (no

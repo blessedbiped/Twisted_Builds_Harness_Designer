@@ -488,6 +488,19 @@ private slots:
         // Wire ODs, sleeving, terminals/seals/plugs, ident markers, coax, prices (the boot openings table is left alone).
         QCOMPARE(arranged, 6);
     }
+
+    // #42: every column of the library's tables can be dragged wider, descriptions too.
+    void libraryColumnsCanBeDragged()
+    {
+        LibraryDialog dialog(bomLibrary());
+        for (QTableView *table : dialog.findChildren<QTableView *>()) {
+            if (!TableColumns::find(table))
+                continue;
+            for (int c = 0; c < table->model()->columnCount(); ++c)
+                QVERIFY2(table->horizontalHeader()->sectionResizeMode(c) == QHeaderView::Interactive,
+                         qPrintable(u"%1 column %2"_s.arg(table->objectName()).arg(c)));
+        }
+    }
 };
 
 QTEST_MAIN(TestTableColumns)

@@ -1298,6 +1298,41 @@ private slots:
         QCOMPARE(f.selection.selection().cables, QSet<QString>{u"pair"_s});
     }
 
+    // #43: a cable whose wires are on another sheet leaves nothing behind on this one: not in the
+    // drawing's bounds (zoom to fit, print), nor under a selection box around the origin, from
+    // where Delete took the cables of the other sheet.
+    void cablesLeaveNothingOnOtherSheets()
+    {
+        for (const bool coax : {false, true}) {
+            Fixture f;
+            Harness h = placedSample();
+            h.cables = {testing::cable(u"pair"_s, u"TP1"_s, coax ? std::vector{u"w1"_s} : std::vector{u"w1"_s, u"w4"_s})};
+            h.cables[0].coax = coax;
+            if (coax)
+                h.cables[0].source = CableSource::Bought;
+            f.reset(h);
+            const CableItem *cable = f.scene()->cableItem(u"pair"_s);
+            QVERIFY(cable->isVisible());
+            QString second;
+            f.document.undoStack()->push(addSheet(f.model(), &second).release());
+            f.scene()->setCurrentSheet(second);
+            QVERIFY(!cable->isVisible());
+            QVERIFY(cable->boundingRect().isNull());
+            for (const QGraphicsItem *item : f.scene()->items())
+                QVERIFY(!item->isVisible());
+            QPainterPath box;
+            box.addRect(QRectF(-200, -200, 400, 400));
+            f.scene()->setSelectionArea(box);
+            QVERIFY(f.selection.selection().isEmpty());
+            f.view.deleteSelection();
+            QCOMPARE(f.model()->harness().cables.size(), size_t(1));
+            // Back on its own sheet it is drawn again.
+            f.scene()->setCurrentSheet(kDefaultSheetId);
+            QVERIFY(cable->isVisible());
+            QVERIFY(!cable->boundingRect().isEmpty());
+        }
+    }
+
     // Inserted twice without moving the view: side by side, on the grid.
     void insertedAssembliesDoNotStack()
     {

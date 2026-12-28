@@ -252,6 +252,16 @@ void TableColumns::applyWidths()
     m_restoring = false;
 }
 
+void TableColumns::fitColumns(int textColumn)
+{
+    m_table->resizeColumnsToContents();
+    if (!m_table->isColumnHidden(textColumn)) {
+        const int line = qRound(fontHeight());
+        m_table->setColumnWidth(textColumn, std::clamp(m_table->columnWidth(textColumn), 8 * line, 30 * line));
+    }
+    applyWidths();
+}
+
 QMenu *TableColumns::createMenu(int logical, QWidget *parent)
 {
     auto *menu = new QMenu(parent);

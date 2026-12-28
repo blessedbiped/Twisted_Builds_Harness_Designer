@@ -158,7 +158,6 @@ LibraryDialog::LibraryDialog(const Library &library, QWidget *parent)
     m_sleevings->setHorizontalHeaderLabels(
         {tr("Type"), tr("Kind"), tr("Size label"), tr("Inside Ø (mm)"), tr("Recovered Ø (mm)"), tr("Adhesive-lined"),
          QString()});
-    m_sleevings->horizontalHeader()->setSectionResizeMode(SlFamily, QHeaderView::Stretch);
     m_sleevings->verticalHeader()->hide();
     TableColumns::install(m_sleevings, QStringLiteral("library/sleeving"),
                           {QStringLiteral("type"), QStringLiteral("kind"), QStringLiteral("size"),
@@ -491,11 +490,11 @@ void LibraryDialog::loadSleevings()
     for (const Sleeving &s : m_library.sleevings)
         addSleevingRow(s);
     // Wide enough for the longest kind ("Braided, non-expanding") and the headers.
-    m_sleevings->resizeColumnsToContents();
+    TableColumns *columns = TableColumns::find(m_sleevings);
+    columns->fitColumns(SlFamily);
     const std::unique_ptr<QComboBox> widest(kindCombo(SleevingKind::NonExpandingBraid));
     m_sleevings->setColumnWidth(SlKind, std::max(m_sleevings->columnWidth(SlKind), widest->sizeHint().width()));
-    if (TableColumns *columns = TableColumns::find(m_sleevings))
-        columns->applyWidths();
+    columns->applyWidths();
 }
 
 void LibraryDialog::addSleevingRow(const Sleeving &s)

@@ -10,6 +10,7 @@
 #include "Preferences.h"
 #include "ui/RecoveryDialog.h"
 #include "bom/BomView.h"
+#include "bom/PinoutView.h"
 #include "LibraryStore.h"
 #include "SelectionModel.h"
 #include "commands/EditOps.h"
@@ -89,7 +90,8 @@ constexpr auto kSplitViewKey = "view/split";
 constexpr auto kSplitStackedKey = "view/splitStacked";
 constexpr auto kWindowStateKey = "view/windowState";
 constexpr auto kPageWindowsGroup = "pageWindows";
-constexpr MainWindow::Page kPages[] = {MainWindow::Page::Schematic, MainWindow::Page::Layout, MainWindow::Page::Bom};
+constexpr MainWindow::Page kPages[] = {MainWindow::Page::Schematic, MainWindow::Page::Layout,
+                                        MainWindow::Page::Pinouts, MainWindow::Page::Bom};
 
 QString pageKey(MainWindow::Page page)
 {
@@ -98,6 +100,8 @@ QString pageKey(MainWindow::Page page)
         return QStringLiteral("schematic");
     case MainWindow::Page::Layout:
         return QStringLiteral("layout");
+    case MainWindow::Page::Pinouts:
+        return QStringLiteral("pinouts");
     case MainWindow::Page::Bom:
         return QStringLiteral("bom");
     }
@@ -150,6 +154,13 @@ MainWindow::MainWindow(Theme *theme, QWidget *parent)
     m_tabs->setDocumentMode(true);
     m_tabs->addTab(m_schematicPage, tr("Schematic"));
     m_tabs->addTab(m_layout, tr("Layout"));
+    m_pinouts = new PinoutView(m_document, m_selection, this);
+    m_tabs->addTab(m_pinouts, tr("Pinouts"));
+    connect(m_pinouts, &PinoutView::rowActivated, this,
+            [this](const QString &itemId, const QString &pinId, const QString &wireId) {
+                showEditor(m_schematic);
+                m_schematic->showPin(itemId, pinId, wireId);
+            });
     m_bom = new BomView(m_document, this);
     m_tabs->addTab(m_bom, tr("BOM"));
     connect(m_bom, &BomView::printCutListRequested, this, [this] { printSheets(PrintContent::CutList); });
@@ -311,7 +322,7 @@ void MainWindow::setSplitView(bool on)
 {
     if (on == (m_tabs->indexOf(m_splitter) >= 0))
         return;
-    const bool editorShown = m_tabs->currentWidget() != m_bom;
+    const bool editorShown = m_tabs->currentWidget() != m_bom && m_tabs->currentWidget() != m_pinouts;
     // Taken before the tabs change: removing a tab moves the current index.
     QWidget *activeEditor = layoutActive() ? static_cast<QWidget *>(m_layout) : m_schematic;
     if (on) {
@@ -405,6 +416,8 @@ QWidget *MainWindow::pageWidget(Page page) const
         return m_schematicPage;
     case Page::Layout:
         return m_layout;
+    case Page::Pinouts:
+        return m_pinouts;
     case Page::Bom:
         return m_bom;
     }
@@ -418,6 +431,8 @@ QString MainWindow::pageTitle(Page page) const
         return tr("Schematic");
     case Page::Layout:
         return tr("Layout");
+    case Page::Pinouts:
+        return tr("Pinouts");
     case Page::Bom:
         return tr("BOM");
     }
@@ -426,7 +441,7 @@ QString MainWindow::pageTitle(Page page) const
 
 void MainWindow::insertPageTab(Page page)
 {
-    // Tabs keep their order: (split view,) Schematic, Layout, BOM.
+    // Tabs keep their order: (split view,) Schematic, Layout, Pinouts, BOM.
     int index = m_tabs->indexOf(m_splitter) >= 0 ? 1 : 0;
     for (Page before : kPages) {
         if (before == page)
@@ -448,7 +463,7 @@ void MainWindow::setPageInOwnWindow(Page page, bool own)
     }
     QWidget *widget = pageWidget(page);
     // Split view needs both editors in this window.
-    if (page != Page::Bom && m_splitAction->isChecked())
+    if ((page == Page::Schematic || page == Page::Layout) && m_splitAction->isChecked())
         m_splitAction->setChecked(false);
     m_tabs->removeTab(m_tabs->indexOf(widget));
 
@@ -480,6 +495,8 @@ void MainWindow::setPageInOwnWindow(Page page, bool own)
     }
     if (page == Page::Bom)
         m_bom->setTextSizeSetting(BomView::TextSizeSetting::OwnWindow);
+    else if (page == Page::Pinouts)
+        m_pinouts->setOwnWindow(true);
     connect(window.get(), &PageWindow::closeRequested, this, [this, page] {
         QSettings().setValue(u"%1/%2/open"_s.arg(QLatin1String(kPageWindowsGroup), pageKey(page)), false);
         returnPage(page, true);
@@ -540,6 +557,8 @@ void MainWindow::returnPage(Page page, bool deferDelete)
     m_tabs->setCurrentWidget(widget);
     if (page == Page::Bom)
         m_bom->setTextSizeSetting(BomView::TextSizeSetting::MainWindow);
+    else if (page == Page::Pinouts)
+        m_pinouts->setOwnWindow(false);
     window->hide();
     if (deferDelete)
         window.release()->deleteLater();
@@ -865,6 +884,7 @@ void MainWindow::createMenus()
                                                        reloadLibraries();
                                                    m_document->partWarnings()->refresh();
                                                    m_bom->applyPreferences();
+                                                   m_pinouts->applyPreferences();
                                                    m_layout->view()->layoutScene()->refreshCaptions(); // slack limits
                                                    m_layout->view()->refreshPage(); // title block
                                                    if (m_problems)
@@ -976,10 +996,12 @@ void MainWindow::createMenus()
     });
 
     m_viewMenu = menuBar()->addMenu(tr("&View"));
-    // While the BOM is shown these size its text instead.
+    // While the BOM or the pinouts are shown these size their text instead.
     QAction *zoomIn = m_viewMenu->addAction(tr("Zoom &In"), this, [this] {
         if (activePage() == m_bom)
             m_bom->zoomText(1);
+        else if (activePage() == m_pinouts)
+            m_pinouts->zoomText(1);
         else
             currentCanvas()->zoomIn();
     });
@@ -988,12 +1010,16 @@ void MainWindow::createMenus()
     m_viewMenu->addAction(tr("Zoom &Out"), QKeySequence::ZoomOut, this, [this] {
         if (activePage() == m_bom)
             m_bom->zoomText(-1);
+        else if (activePage() == m_pinouts)
+            m_pinouts->zoomText(-1);
         else
             currentCanvas()->zoomOut();
     });
     QAction *fit = m_viewMenu->addAction(tr("Zoom to &Fit"), QKeySequence(Qt::CTRL | Qt::Key_0), this, [this] {
         if (activePage() == m_bom)
             m_bom->resetTextSize();
+        else if (activePage() == m_pinouts)
+            m_pinouts->setTextPointSize(0);
         else
             currentCanvas()->zoomToFit();
     });
@@ -1136,6 +1162,7 @@ void MainWindow::createMenus()
     m_windowMenu = menuBar()->addMenu(tr("&Window"));
     const std::pair<Page, QString> pageEntries[] = {{Page::Schematic, tr("&Schematic in Its Own Window")},
                                                     {Page::Layout, tr("&Layout in Its Own Window")},
+                                                    {Page::Pinouts, tr("&Pinouts in Its Own Window")},
                                                     {Page::Bom, tr("&BOM in Its Own Window")}};
     for (const auto &[page, text] : pageEntries) {
         QAction *action = m_windowMenu->addAction(text);

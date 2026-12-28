@@ -203,8 +203,15 @@ Library mergeLibraries(const Library &user, const Library &embedded)
             merged.sleevings.push_back(s);
     }
     for (const ConnectorPart &p : embedded.connectorParts) {
-        if (!user.connectorPart(p.partNumber))
+        const auto known = std::find_if(merged.connectorParts.begin(), merged.connectorParts.end(),
+                                        [&](const ConnectorPart &m) { return m.partNumber == p.partNumber; });
+        if (known == merged.connectorParts.end()) {
             merged.connectorParts.push_back(p);
+        } else if (known->viewImage.isEmpty()) {
+            // The picture in the file shows, and stays in it, where the user's part has none.
+            known->viewImage = p.viewImage;
+            known->viewImageScale = p.viewImageScale;
+        }
     }
     for (const PinPart &p : embedded.pinParts) {
         if (!user.pinPart(p.kind, p.partNumber))

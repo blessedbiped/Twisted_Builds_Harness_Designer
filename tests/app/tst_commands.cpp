@@ -354,6 +354,98 @@ private slots:
         QCOMPARE(stored(), std::optional<double>());
     }
 
+    // #34: a typed length is one wire's own. It fills in the layout only where that is still
+    // blank and no other wire would get it too.
+    void lengthOverrideChangesOnlyItsWire()
+    {
+        Document doc;
+        Harness h;
+        h.connectors = {testing::connector(u"a"_s, 2), testing::connector(u"b"_s, 2)};
+        h.wires = {testing::wire(u"w1"_s, PinRef{u"a"_s, u"a1"_s}, PinRef{u"b"_s, u"b1"_s}),
+                   testing::wire(u"w2"_s, PinRef{u"a"_s, u"a2"_s}, PinRef{u"b"_s, u"b2"_s})};
+        h.layoutNodes = {testing::node(u"n1"_s, LayoutNodeType::Connector, u"a"_s),
+                         testing::node(u"n2"_s, LayoutNodeType::Connector, u"b"_s)};
+        h.layoutSegments = {testing::segment(u"s"_s, u"n1"_s, u"n2"_s, 0)};
+        auto cut = [&](const QString &id) {
+            const Harness &now = doc.model()->harness();
+            return calc::wireLength(now, calc::LayoutGraph(now), testing::wireById(now, id));
+        };
+        auto segment = [&] { return doc.model()->harness().layoutSegments[0].lengthMm; };
+        auto set = [&](const QSet<QString> &ids, std::optional<double> mm) {
+            auto command = setLengthOverride(doc.model(), ids, mm);
+            const bool any = command->childCount() > 0;
+            if (any)
+                doc.undoStack()->push(command.release());
+            return any;
+        };
+        doc.model()->reset(h);
+        QVERIFY(set({u"w1"_s}, 914.4)); // 36 in
+        QCOMPARE(cut(u"w1"_s).cutMm, 914.4);
+        QCOMPARE(segment(), 0.0); // w2 runs there too
+        QVERIFY(!cut(u"w2"_s).isKnown());
+        // Both wires: nobody else is in the segment.
+        QVERIFY(set({u"w1"_s, u"w2"_s}, 500));
+        QCOMPARE(segment(), 500.0);
+        doc.undoStack()->undo(); // one step
+        QCOMPARE(segment(), 0.0);
+        QCOMPARE(cut(u"w1"_s).cutMm, 914.4);
+        // The only wire of the segment, then a length already there: that one stays.
+        h.wires.pop_back();
+        doc.model()->reset(h);
+        QVERIFY(set({u"w1"_s}, 914.4));
+        QCOMPARE(segment(), 914.4);
+        QVERIFY(set({u"w1"_s}, 1000));
+        QCOMPARE(segment(), 914.4);
+        QCOMPARE(cut(u"w1"_s).cutMm, 1000.0);
+        QVERIFY(!set({u"w1"_s}, 1000)); // nothing changes
+        QVERIFY(set({u"w1"_s}, std::nullopt));
+        QVERIFY(!cut(u"w1"_s).overridden);
+    }
+
+    // A pre-made lead takes another length, for that copy alone, but always keeps one. The
+    // shield of a pre-made coax goes with its center.
+    void premadeLengthCanBeTyped()
+    {
+        Document doc;
+        Harness h;
+        h.connectors = {testing::connector(u"a"_s, 4), testing::connector(u"b"_s, 4)};
+        h.info.units = Units::Millimeters;
+        for (int i = 1; i <= 3; ++i) {
+            Wire w = testing::wire(u"w%1"_s.arg(i), PinRef{u"a"_s, u"a%1"_s.arg(i)}, PinRef{u"b"_s, u"b%1"_s.arg(i)});
+            w.premade = PremadeTag{u"PT-1"_s, i == 3 ? u"other"_s : u"copy"_s};
+            w.crimpA = w.crimpB = QString();
+            w.lengthOverrideMm = 914.4;
+            h.wires.push_back(w);
+        }
+        Cable coax = testing::cable(u"c"_s, u"COAX1"_s, {u"w1"_s});
+        coax.coax = true;
+        coax.twisted = false;
+        coax.source = CableSource::Bought;
+        coax.shieldWireId = u"w2"_s;
+        h.cables = {coax};
+        doc.model()->reset(h);
+        WirePanel panel(&doc);
+        panel.setWires({u"w1"_s});
+        QLineEdit *field = nullptr;
+        for (QLineEdit *edit : panel.findChildren<QLineEdit *>())
+            if (edit->accessibleName() == u"Length override"_s)
+                field = edit;
+        QVERIFY(field && !field->isReadOnly());
+        auto length = [&](const QString &id) { return testing::wireById(doc.model()->harness(), id).lengthOverrideMm; };
+        field->selectAll();
+        QTest::keyClicks(field, u"950"_s);
+        QTest::keyClick(field, Qt::Key_Return);
+        QCOMPARE(length(u"w1"_s), std::optional(950.0));
+        QCOMPARE(length(u"w2"_s), std::optional(950.0)); // the shield
+        QCOMPARE(length(u"w3"_s), std::optional(914.4)); // another copy
+        field->selectAll();
+        QTest::keyClick(field, Qt::Key_Delete);
+        QTest::keyClick(field, Qt::Key_Return);
+        QCOMPARE(length(u"w1"_s), std::optional(950.0));
+        QVERIFY(field->text().startsWith(u"950"_s));
+        QCOMPARE(doc.undoStack()->count(), 1);
+    }
+
     // Pasted on the sheet it was copied from: the copies get the next free labels.
     void pastedCopiesGetFreeLabels()
     {
@@ -499,7 +591,7 @@ private slots:
         wires.show();
         wires.setWires({u"w1"_s});
         QLineEdit *length = edit(wires, u"Length override"_s);
-        QVERIFY(length && length->isReadOnly());
+        QVERIFY(length && !length->isReadOnly()); // Dale, 2026-12-27: any lead's length can be typed
         QVERIFY(!edit(wires, u"Trim to"_s)->isReadOnly()); // trimming stays the builder's
         bool named = false;
         for (QLabel *l : wires.findChildren<QLabel *>())

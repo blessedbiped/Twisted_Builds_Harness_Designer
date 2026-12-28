@@ -111,17 +111,67 @@ WireLengthText describeWireLength(const Harness &harness, const Wire &wire, cons
     }
 
     if (length.overridden) {
-        QString detail = Tr::tr("Manual override.");
-        if (!steps.isEmpty())
-            detail += QLatin1Char(' ') + Tr::tr("Calculated: %1").arg(steps);
-        return {Tr::tr("%1 (override)").arg(f(length.cutMm)), detail};
+        // #34: the typed length is the whole length; the sum it replaces only confuses beside it.
+        return {Tr::tr("%1 (override)").arg(f(length.cutMm)),
+                Tr::tr("Typed length, cut exactly as typed: no allowances, service loop or rounding are added. "
+                       "Other wires are not changed."),
+                steps.isEmpty() ? QString() : Tr::tr("Without the override: %1").arg(steps)};
     }
     if (length.status == calc::RouteStatus::SegmentWithoutLength)
         return {Tr::tr("No length"),
-                Tr::tr("A branch on its route has no length in the layout. Enter it to get a cut length.")};
+                Tr::tr("A branch on its route has no length in the layout. Enter it to get a cut length."), {}};
     if (length.status != calc::RouteStatus::Ok)
-        return {Tr::tr("Not routed"), calc::routeStatusReason(harness, wire, length.status) + QLatin1Char('.')};
-    return {f(length.cutMm), steps};
+        return {Tr::tr("Not routed"), calc::routeStatusReason(harness, wire, length.status) + QLatin1Char('.'), {}};
+    return {f(length.cutMm), steps, {}};
+}
+
+QStringList pinoutPartTexts(const bom::PinoutTable &table)
+{
+    QStringList heading;
+    if (!table.partNumber.isEmpty())
+        heading << table.partNumber;
+    if (!table.description.isEmpty())
+        heading << table.description;
+    if (!table.backshellPartNumber.isEmpty())
+        heading << Tr::tr("backshell %1").arg(table.backshellPartNumber);
+    if (!table.strainReliefPartNumber.isEmpty())
+        heading << Tr::tr("strain relief %1").arg(table.strainReliefPartNumber);
+    if (!table.bootPartNumber.isEmpty())
+        heading << Tr::tr("boot %1").arg(table.bootPartNumber);
+    if (table.premade) // #16: the housing came with a pigtail
+        heading << (table.premadePartNumber.isEmpty() ? Tr::tr("Pre-made")
+                                                      : Tr::tr("Pre-made: %1").arg(table.premadePartNumber));
+    return heading;
+}
+
+// #39: the contact for a wire end, or why there is none to crimp.
+QString pinoutTerminalText(const bom::PinoutRow &row)
+{
+    if (row.crimped)
+        return row.terminalPartNumber.isEmpty() ? Tr::tr("Already crimped")
+                                                : Tr::tr("%1 (already crimped)").arg(row.terminalPartNumber);
+    if (!row.terminalPartNumber.isEmpty())
+        return row.terminalPartNumber;
+    switch (row.contact) {
+    case PinContact::Included:
+        return Tr::tr("With connector");
+    case PinContact::Shell:
+        return Tr::tr("Shell");
+    case PinContact::Separate:
+        break;
+    }
+    return {};
+}
+
+QString pinoutPlugText(const bom::PinoutRow &row)
+{
+    return row.plugPartNumber.isEmpty() ? Tr::tr("Cavity plug") : Tr::tr("Cavity plug %1").arg(row.plugPartNumber);
+}
+
+QString pinoutCableText(const bom::PinoutRow &row)
+{
+    return row.shield && !row.cables.isEmpty() ? Tr::tr("%1 shield").arg(row.cables.front())
+                                               : row.cables.join(QStringLiteral(", "));
 }
 
 } // namespace tbh::app

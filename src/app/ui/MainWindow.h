@@ -29,6 +29,7 @@ namespace tbh::app {
 
 class Autosave;
 class BomView;
+class PinoutView;
 class ProblemsPanel;
 class PropertiesPanel;
 class CanvasView;
@@ -55,7 +56,7 @@ public:
 
     // The main window's pages. Each can go in a window of its own (Window menu), e.g. on
     // another screen; closing that window puts the page back in its tab.
-    enum class Page { Schematic, Layout, Bom };
+    enum class Page { Schematic, Layout, Pinouts, Bom };
     void setPageInOwnWindow(Page page, bool own);
     // The page's own window, or nullptr while it is a tab.
     PageWindow *pageWindow(Page page) const { return m_pageWindows[size_t(page)].get(); }
@@ -168,6 +169,7 @@ private:
     QWidget *m_schematicPage = nullptr; // sheet tabs + m_schematic
     SheetTabBar *m_sheetTabs = nullptr;
     LayoutEditor *m_layout = nullptr;
+    PinoutView *m_pinouts = nullptr;
     BomView *m_bom = nullptr;
     ProblemsPanel *m_problems = nullptr; // refreshed when Preferences change what is checked
     Highlighter *m_highlighter = nullptr;
@@ -193,8 +195,8 @@ private:
     PropertiesPanel *m_properties = nullptr;
     QString m_wireStatus; // the status bar text for the selected wire, see showSelectionStatus()
     QMenu *m_windowMenu = nullptr;
-    std::array<QAction *, 3> m_pageActions{};
-    std::array<std::unique_ptr<PageWindow>, 3> m_pageWindows;
+    std::array<QAction *, 4> m_pageActions{};
+    std::array<std::unique_ptr<PageWindow>, 4> m_pageWindows;
 };
 
 } // namespace tbh::app

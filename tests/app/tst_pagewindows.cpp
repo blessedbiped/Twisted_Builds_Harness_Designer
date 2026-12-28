@@ -76,7 +76,7 @@ private slots:
         window.show();
         auto *tabs = window.findChild<QTabWidget *>();
         auto *bom = window.findChild<BomView *>();
-        QCOMPARE(tabTitles(tabs), (QStringList{u"Schematic"_s, u"Layout"_s, u"BOM"_s}));
+        QCOMPARE(tabTitles(tabs), (QStringList{u"Schematic"_s, u"Layout"_s, u"Pinouts"_s, u"BOM"_s}));
 
         QAction *own = actionNamed(&window, u"&BOM in Its Own Window"_s);
         QVERIFY(own);
@@ -85,7 +85,7 @@ private slots:
         QVERIFY(page);
         QVERIFY(page->isVisible());
         QCOMPARE(bom->window(), page.data());
-        QCOMPARE(tabTitles(tabs), (QStringList{u"Schematic"_s, u"Layout"_s}));
+        QCOMPARE(tabTitles(tabs), (QStringList{u"Schematic"_s, u"Layout"_s, u"Pinouts"_s}));
         QCOMPARE(bom->textSizeSetting(), BomView::TextSizeSetting::OwnWindow);
         QVERIFY(page->windowTitle().startsWith(u"BOM - "_s));
         // The main window's menus are there too (macOS uses its one global menu bar).
@@ -105,7 +105,7 @@ private slots:
         // Closing the window puts the BOM back in its tab, with the main window's text size.
         page->close();
         QVERIFY(!window.pageWindow(Page::Bom));
-        QCOMPARE(tabTitles(tabs), (QStringList{u"Schematic"_s, u"Layout"_s, u"BOM"_s}));
+        QCOMPARE(tabTitles(tabs), (QStringList{u"Schematic"_s, u"Layout"_s, u"Pinouts"_s, u"BOM"_s}));
         QCOMPARE(tabs->currentWidget(), bom);
         QCOMPARE(bom->window(), &window);
         QCOMPARE(bom->textSizeSetting(), BomView::TextSizeSetting::MainWindow);
@@ -125,7 +125,7 @@ private slots:
         auto *layoutBar = window.findChild<QToolBar *>(u"layoutToolbar"_s);
         QVERIFY(split && schematicBar && layoutBar);
         split->setChecked(true);
-        QCOMPARE(tabTitles(tabs), (QStringList{u"Schematic + Layout"_s, u"BOM"_s}));
+        QCOMPARE(tabTitles(tabs), (QStringList{u"Schematic + Layout"_s, u"Pinouts"_s, u"BOM"_s}));
 
         // The layout in its own window: split view off and unavailable, its toolbar goes along.
         window.setPageInOwnWindow(Page::Layout, true);
@@ -133,23 +133,23 @@ private slots:
         QVERIFY(layoutWindow);
         QVERIFY(!split->isChecked());
         QVERIFY(!split->isEnabled());
-        QCOMPARE(tabTitles(tabs), (QStringList{u"Schematic"_s, u"BOM"_s}));
+        QCOMPARE(tabTitles(tabs), (QStringList{u"Schematic"_s, u"Pinouts"_s, u"BOM"_s}));
         QCOMPARE(layoutBar->parentWidget(), layoutWindow);
         QVERIFY(layoutBar->isVisibleTo(layoutWindow));
         QCOMPARE(schematicBar->parentWidget(), &window);
 
-        // Then the schematic: only the BOM tab is left.
+        // Then the schematic: only the Pinouts and BOM tabs are left.
         window.setPageInOwnWindow(Page::Schematic, true);
         QCOMPARE(schematicBar->parentWidget(), window.pageWindow(Page::Schematic));
-        QCOMPARE(tabTitles(tabs), (QStringList{u"BOM"_s}));
+        QCOMPARE(tabTitles(tabs), (QStringList{u"Pinouts"_s, u"BOM"_s}));
 
         // Back in the order they belong in, whichever returns first.
         window.setPageInOwnWindow(Page::Layout, false);
-        QCOMPARE(tabTitles(tabs), (QStringList{u"Layout"_s, u"BOM"_s}));
+        QCOMPARE(tabTitles(tabs), (QStringList{u"Layout"_s, u"Pinouts"_s, u"BOM"_s}));
         QCOMPARE(layoutBar->parentWidget(), &window);
         QVERIFY(!split->isEnabled()); // the schematic is still out
         window.setPageInOwnWindow(Page::Schematic, false);
-        QCOMPARE(tabTitles(tabs), (QStringList{u"Schematic"_s, u"Layout"_s, u"BOM"_s}));
+        QCOMPARE(tabTitles(tabs), (QStringList{u"Schematic"_s, u"Layout"_s, u"Pinouts"_s, u"BOM"_s}));
         QCOMPARE(schematicBar->parentWidget(), &window);
         QVERIFY(split->isEnabled());
         // Toolbars in their usual order: schematic, then layout.

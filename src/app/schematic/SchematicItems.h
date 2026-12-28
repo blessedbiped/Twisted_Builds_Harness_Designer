@@ -414,7 +414,7 @@ public:
         std::vector<Label> labels;
     };
     // Lays the cable out over the conductors' wire items as drawn. Hidden and off-sheet
-    // wires are left out; with none left the item has nothing to draw. The bundle keeps off
+    // wires are left out; with none left the item is hidden. The bundle keeps off
     // the lines of `others` (wires drawn whole, not in this cable) where it can.
     // Where a conductor went around a connector box, or the bundle would run over one of
     // `obstacles` (scene rects), the ends are tagged instead. The bundle and its labels also

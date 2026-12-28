@@ -16,6 +16,7 @@ roadmap, and [CHANGELOG.md](CHANGELOG.md) for what changed in each version.
 
 ## What's new in 0.1.4 (in progress)
 
+- **Pinouts tab**: every connector's pins, wires and picture on screen, following the schematic.
 - **BOM balloons** on the printed layout, numbered as the BOM's *Item* column.
 - **Flag notes point at connectors** with a line, and move with them.
 - **Revision history**, **connector views** and **suggested tooling** sheets in the build package.

@@ -78,6 +78,17 @@ std::unique_ptr<QUndoCommand> updateConnector(HarnessModel *model, const Connect
 std::unique_ptr<QUndoCommand> updateWires(HarnessModel *model, const std::vector<Wire> &wires,
                                           const QString &text);
 
+// Gives the connector the picture (partImage::prepared(); empty takes it out), and every other
+// connector with its part number, which look the same. nullptr if nothing changes.
+std::unique_ptr<QUndoCommand> setConnectorPicture(HarnessModel *model, const QString &connectorId,
+                                                  const QByteArray &picture);
+
+// Types `mm` as the cut length of the wires (#34), or takes it out (not from a pre-made lead, which
+// always has a length). Only these wires change: a layout segment without a length gets `mm` when
+// it is a wire's whole route and carries no other wire. No child commands if nothing changes.
+std::unique_ptr<QUndoCommand> setLengthOverride(HarnessModel *model, const QSet<QString> &wireIds,
+                                                std::optional<double> mm);
+
 // #16 D12-3: Detach from pre-made part, for the placed copy `tag` (part number + instance):
 // its connectors and wires become ordinary parts (tbh::detachPremade), one undo step. Null if
 // nothing is tagged so.
