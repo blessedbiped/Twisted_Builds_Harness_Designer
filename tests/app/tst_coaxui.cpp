@@ -6,7 +6,7 @@
 #include "Document.h"
 #include "io/HarnessJson.h"
 #include "print/PdfExport.h"
-#include "ui/LibraryDialog.h"
+#include "ui/LibraryPanel.h"
 #include "ui/properties/CablePanel.h"
 
 #include <QCheckBox>
@@ -156,25 +156,25 @@ private slots:
     {
         Library library;
         library.coaxParts = {rg58()};
-        LibraryDialog dialog(library);
+        LibraryPanel dialog(library);
         auto *table = dialog.findChild<QTableWidget *>(u"coaxParts"_s);
         QVERIFY(table);
         QCOMPARE(table->rowCount(), 1);
         QCOMPARE(table->item(0, 0)->text(), u"RG-58"_s);
-        dialog.accept();
+        QVERIFY(dialog.save());
         QVERIFY(dialog.library().coaxParts == library.coaxParts); // unchanged: still approximate
 
-        LibraryDialog edited(library);
+        LibraryPanel edited(library);
         table = edited.findChild<QTableWidget *>(u"coaxParts"_s);
         table->item(0, 4)->setText(u"5.0"_s); // from a datasheet
         table->item(0, 5)->setText(u"20 AWG"_s);
-        edited.accept();
+        QVERIFY(edited.save());
         const CoaxPart &p = edited.library().coaxParts.at(0);
         QCOMPARE(p.outerDiameterMm, std::optional(5.0));
         QVERIFY(p.centerGauge.has_value());
         QVERIFY(!p.approximate);
         if (const QString out = qEnvironmentVariable("TBH_SCREENSHOT_DIR"); !out.isEmpty()) {
-            LibraryDialog shot(library);
+            LibraryPanel shot(library);
             shot.resize(1000, 640);
             auto *page = shot.findChild<QTableWidget *>(u"coaxParts"_s)->parentWidget();
             for (QTabWidget *tabs : shot.findChildren<QTabWidget *>())

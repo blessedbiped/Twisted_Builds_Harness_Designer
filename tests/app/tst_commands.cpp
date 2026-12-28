@@ -16,7 +16,7 @@
 #include "ui/properties/CablePanel.h"
 #include "io/TbhFile.h"
 #include "ui/properties/HarnessPanel.h"
-#include "ui/LibraryDialog.h"
+#include "ui/LibraryPanel.h"
 #include "ui/properties/ConnectorPanel.h"
 #include "ui/properties/PremadeIncludesEditor.h"
 #include "ui/RevisionHistoryDialog.h"
@@ -400,6 +400,69 @@ private slots:
         QVERIFY(!set({u"w1"_s}, 1000)); // nothing changes
         QVERIFY(set({u"w1"_s}, std::nullopt));
         QVERIFY(!cut(u"w1"_s).overridden);
+    }
+
+    // #34: a length typed for a twisted pair in the cable's Properties goes to all its wires and to
+    // the blank layout segment they alone run through. Pre-made, crimped at both ends, 36 in then
+    // reaches along 36 in: no "too short" for the two 0.25 in pin allowances.
+    void cableLengthOverride()
+    {
+        for (const bool premade : {false, true}) {
+            Document doc;
+            Harness h;
+            h.connectors = {testing::connector(u"a"_s, 3), testing::connector(u"b"_s, 3)};
+            for (int i = 1; i <= 3; ++i)
+                h.wires.push_back(testing::wire(u"w%1"_s.arg(i), PinRef{u"a"_s, u"a%1"_s.arg(i)}, PinRef{u"b"_s, u"b%1"_s.arg(i)}));
+            h.layoutNodes = {testing::node(u"n1"_s, LayoutNodeType::Connector, u"a"_s),
+                             testing::node(u"n2"_s, LayoutNodeType::Connector, u"b"_s)};
+            h.layoutSegments = {testing::segment(u"s"_s, u"n1"_s, u"n2"_s, 0)};
+            Cable pair = testing::cable(u"c"_s, u"CAN"_s, {u"w1"_s, u"w2"_s});
+            pair.shieldWireId = u"w3"_s;
+            h.cables = {pair};
+            h.settings.stripAllowanceMm[EndType::Pin] = 6.35; // 0.25 in
+            if (premade)
+                for (Wire &w : h.wires) {
+                    w.premade = PremadeTag{u"PT-1"_s, u"copy"_s};
+                    w.crimpA = w.crimpB = QString();
+                    w.lengthOverrideMm = 800;
+                }
+            doc.model()->reset(h);
+            CablePanel panel(&doc);
+            panel.setCable(u"c"_s);
+            QLineEdit *field = nullptr;
+            for (QLineEdit *edit : panel.findChildren<QLineEdit *>())
+                if (edit->accessibleName() == u"Length override"_s)
+                    field = edit;
+            QVERIFY(field);
+            auto type = [&](const QString &text) {
+                field->selectAll();
+                QTest::keyClick(field, Qt::Key_Delete);
+                QTest::keyClicks(field, text);
+                QTest::keyClick(field, Qt::Key_Return);
+            };
+            type(u"36"_s);
+            const Harness &now = doc.model()->harness();
+            QCOMPARE(doc.undoStack()->count(), 1);
+            for (const Wire &w : now.wires)
+                QCOMPARE(calc::wireLength(now, calc::LayoutGraph(now), w).cutMm, 914.4); // 36 * 25.4
+            QCOMPARE(now.layoutSegments[0].lengthMm, 914.4);
+            for (const calc::Problem &p : calc::findProblems(now, now.library))
+                QVERIFY2(p.kind != calc::Problem::Kind::SuppliedTooShort, qPrintable(p.message));
+            type(u"abc"_s); // no length: as before
+            QCOMPARE(now.wires[0].lengthOverrideMm, std::optional(914.4));
+            QCOMPARE(field->text(), QLocale().toString(36.0, 'f', 2));
+            // One wire on its own is still its own; the cable then shows no single length.
+            doc.undoStack()->push(setLengthOverride(doc.model(), {u"w1"_s}, 1000).release());
+            QCOMPARE(now.wires[1].lengthOverrideMm, std::optional(914.4));
+            QVERIFY(field->text().isEmpty());
+            QCOMPARE(field->placeholderText(), u"(multiple)"_s);
+            type({}); // nothing typed in the empty field: nothing cleared
+            QCOMPARE(now.wires[0].lengthOverrideMm, std::optional(1000.0));
+            type(u"36"_s);
+            type({}); // back to calculated, but a pre-made lead always has a length
+            QCOMPARE(now.wires[0].lengthOverrideMm.has_value(), premade);
+            QCOMPARE(now.wires[2].lengthOverrideMm.has_value(), premade);
+        }
     }
 
     // A pre-made lead takes another length, for that copy alone, but always keeps one. The
@@ -942,6 +1005,61 @@ private slots:
         QCOMPARE(field->text(), QString());
     }
 
+    // #45: "Pins in print": used pins unless set; undoable.
+    void pinsInPrint()
+    {
+        Document doc;
+        Harness h = doc.model()->harness();
+        Connector c;
+        c.id = u"c1"_s;
+        c.label = u"J1"_s;
+        for (int i = 1; i <= 9; ++i)
+            c.pins.push_back(Pin{u"p%1"_s.arg(i), QString::number(i), {}, {}, {}, false, {}, {}, {}});
+        h.connectors.push_back(c);
+        Wire w;
+        w.id = u"w"_s;
+        w.endA = PinRef{u"c1"_s, u"p2"_s};
+        w.endB = PinRef{u"c1"_s, u"p3"_s};
+        h.wires.push_back(w);
+        doc.model()->reset(h);
+        ConnectorPanel panel(&doc);
+        panel.setConnector(u"c1"_s);
+        QComboBox *which = nullptr;
+        for (auto *combo : panel.findChildren<QComboBox *>())
+            if (combo->accessibleName() == u"Pins in the printed pinout"_s)
+                which = combo;
+        QLineEdit *list = nullptr;
+        for (auto *edit : panel.findChildren<QLineEdit *>())
+            if (edit->accessibleName() == u"Pins to print"_s)
+                list = edit;
+        QVERIFY(which && list);
+        auto connector = [&]() -> const Connector & { return doc.model()->harness().connectors[0]; };
+        auto choose = [&](PrintedPins printed) {
+            which->setCurrentIndex(which->findData(int(printed)));
+            emit which->activated(which->currentIndex());
+        };
+        QCOMPARE(which->currentData().toInt(), int(PrintedPins::Used));
+        QVERIFY(list->isHidden());
+        choose(PrintedPins::All);
+        QCOMPARE(connector().printedPins, PrintedPins::All);
+        choose(PrintedPins::Chosen); // starts from the wired pins
+        QVERIFY(!list->isHidden());
+        QCOMPARE(list->text(), u"2, 3"_s);
+        list->setText(u"1,2,3,9"_s);
+        emit list->editingFinished();
+        QCOMPARE(connector().printPinIds, (QStringList{u"p1"_s, u"p2"_s, u"p3"_s, u"p9"_s}));
+        QCOMPARE(list->text(), u"1-3, 9"_s);
+        const int count = doc.undoStack()->count();
+        list->setText(u"1, 99"_s); // no such pin: nothing changes, the text stays to be fixed
+        emit list->editingFinished();
+        QCOMPARE(doc.undoStack()->count(), count);
+        QCOMPARE(list->text(), u"1, 99"_s);
+        choose(PrintedPins::Used);
+        QVERIFY(connector().printPinIds.isEmpty() && list->isHidden());
+        doc.undoStack()->undo();
+        QCOMPARE(list->text(), u"1-3, 9"_s);
+    }
+
     // #28: Properties shows the housing's picture, and the library page sets how large it prints.
     void housingPicture()
     {
@@ -991,7 +1109,7 @@ private slots:
         QVERIFY(!picture->isVisible());
         panel.hide(); // as the main window is before it goes: takes the focus out of its fields
 
-        LibraryDialog dialog(library);
+        LibraryPanel dialog(library);
         auto *scale = dialog.findChild<QSpinBox *>(u"viewImageScale"_s);
         QVERIFY(scale);
         QCOMPARE(scale->value(), 100);
@@ -1004,7 +1122,7 @@ private slots:
             QTest::qWait(50);
             dialog.grab().save(out + u"/library-print-scale.png"_s);
         }
-        dialog.accept();
+        QVERIFY(dialog.save());
         QCOMPARE(dialog.library().connectorPart(u"PIC-1"_s)->viewImageScale, 150);
         QCOMPARE(dialog.library().connectorPart(u"OTHER"_s)->viewImageScale, 100);
     }

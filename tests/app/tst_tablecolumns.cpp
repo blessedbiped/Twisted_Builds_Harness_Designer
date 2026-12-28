@@ -4,7 +4,7 @@
 #include "Preferences.h"
 #include "bom/BomView.h"
 #include "print/PdfExport.h"
-#include "ui/LibraryDialog.h"
+#include "ui/LibraryPanel.h"
 #include "ui/PreferencesDialog.h"
 #include "ui/TableColumns.h"
 #include "ui/properties/ConnectorPanel.h"
@@ -481,7 +481,7 @@ private slots:
 
     void libraryTablesCanBeArranged()
     {
-        LibraryDialog dialog(bomLibrary());
+        LibraryPanel dialog(bomLibrary());
         int arranged = 0;
         for (QTableView *table : dialog.findChildren<QTableView *>())
             arranged += TableColumns::find(table) != nullptr;
@@ -492,7 +492,7 @@ private slots:
     // #42: every column of the library's tables can be dragged wider, descriptions too.
     void libraryColumnsCanBeDragged()
     {
-        LibraryDialog dialog(bomLibrary());
+        LibraryPanel dialog(bomLibrary());
         for (QTableView *table : dialog.findChildren<QTableView *>()) {
             if (!TableColumns::find(table))
                 continue;

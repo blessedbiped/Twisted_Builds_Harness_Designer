@@ -91,16 +91,19 @@ void assignNewIds(Harness &fragment)
             pinMap.insert(oldConnectorId + QLatin1Char('/') + p.id, newPinId);
             p.id = newPinId;
         }
-        // Pins shown per sheet name the new pin ids.
-        if (const auto it = placements.find(c.id); it != placements.end()) {
-            for (auto &[sheet, pinIds] : it->second.shownPins) {
-                QStringList renamed;
-                for (const QString &pinId : pinIds) {
-                    if (const QString id = pinMap.value(oldConnectorId + QLatin1Char('/') + pinId); !id.isEmpty())
-                        renamed << id;
-                }
-                pinIds = renamed;
+        // Pins shown per sheet, and those in print, name the new pin ids.
+        auto rename = [&](QStringList &pinIds) {
+            QStringList renamed;
+            for (const QString &pinId : std::as_const(pinIds)) {
+                if (const QString id = pinMap.value(oldConnectorId + QLatin1Char('/') + pinId); !id.isEmpty())
+                    renamed << id;
             }
+            pinIds = renamed;
+        };
+        rename(c.printPinIds);
+        if (const auto it = placements.find(c.id); it != placements.end()) {
+            for (auto &[sheet, pinIds] : it->second.shownPins)
+                rename(pinIds);
         }
     }
     for (Splice &s : fragment.splices) {

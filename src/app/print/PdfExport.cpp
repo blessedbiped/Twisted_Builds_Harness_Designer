@@ -662,7 +662,9 @@ std::vector<TableBlock> cableBlocks(const Harness &harness, const Library &libra
         for (const QString &id : c.wireIds)
             wires << circuitOf(id);
         const QString partNumber = c.source == CableSource::Bought ? c.partNumber : c.shieldPartNumber;
-        std::optional<double> run = calc::cableRunLengthMm(graph, harness, c);
+        std::optional<double> run = calc::cableTypedLengthMm(harness, c);
+        if (!run)
+            run = calc::cableRunLengthMm(graph, harness, c);
         // One conductor in a bought cable (a coax) is cut to that conductor's length.
         if (c.singleConductor() && c.source == CableSource::Bought) {
             run.reset();
@@ -695,7 +697,7 @@ std::vector<TableBlock> pinoutBlocks(const Harness &harness, const Library &libr
                                          {Tr::tr("Cable"), 0.9},
                                          {Tr::tr("Goes to"), 2.6, Qt::AlignLeft, false, true}};
     std::vector<TableBlock> blocks;
-    for (const bom::PinoutTable &table : bom::pinoutTables(harness)) {
+    for (const bom::PinoutTable &table : bom::printedPinoutTables(harness)) {
         TableBlock block;
         QStringList heading{table.title};
         heading << pinoutPartTexts(table);
@@ -730,6 +732,17 @@ std::vector<TableBlock> pinoutBlocks(const Harness &harness, const Library &libr
             block.columns.push_back({Tr::tr("Idents"), 1.2});
         if (pinNotes)
             block.columns.push_back({Tr::tr("Notes"), 2.0, Qt::AlignLeft, true});
+        // #45: never leave pins out without saying so.
+        if (table.cavitiesShown < table.cavities) {
+            const QString shown = Tr::tr("Showing %1 of %2 pins.").arg(table.cavitiesShown).arg(table.cavities);
+            const bool chosen = std::any_of(harness.connectors.begin(), harness.connectors.end(), [&](const Connector &c) {
+                return c.id == table.itemId && c.printedPins == PrintedPins::Chosen;
+            });
+            if (!table.wiredLeftOut.isEmpty())
+                block.notes << Tr::tr("%1 Not shown, with wires: %2.").arg(shown, table.wiredLeftOut);
+            else
+                block.notes << (chosen ? shown : Tr::tr("%1 The rest are empty.").arg(shown));
+        }
         if (!table.notes.isEmpty())
             block.notes << table.notes;
         for (const bom::PinoutRow &r : table.rows) {

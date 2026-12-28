@@ -28,6 +28,13 @@
   whether it has prices (off every time), notes, the author and revision history, crimp tools and
   pictures. A normal save never has prices.
 
+### Parts library
+- **The library stays open while you work** ([#44](https://github.com/twisted-builds-llc/Twisted_Builds_Harness_Designer/issues/44)): *Edit > Parts Library* is now a panel, a tab
+  beside Project, instead of a window you have to close first. Its title bar's button, or dragging it out,
+  puts it in a window of its own, also on another screen; the program remembers where it was. *Save* keeps
+  your changes and new parts can be used in the harness right away. *Revert* goes back to the library as
+  last saved. Closing with changes that are not saved asks first.
+
 ### Fixes from testing
 - **Cables of other sheets** ([#43](https://github.com/twisted-builds-llc/Twisted_Builds_Harness_Designer/issues/43)): a twisted or shielded cable left an invisible box on
   every other schematic sheet. It could be selected and deleted there unseen, and made *Zoom to Fit* and
@@ -37,10 +44,19 @@
 - **Length override** ([#34](https://github.com/twisted-builds-llc/Twisted_Builds_Harness_Designer/issues/34)): it no longer shows the calculation it replaces beside it
   (hold the mouse over it to see that). Leads of a pre-made part take one too, for that copy alone. Typed
   on the only wire of a layout segment without a length, it fills that in as well.
+- **Length override for a whole cable** ([#34](https://github.com/twisted-builds-llc/Twisted_Builds_Harness_Designer/issues/34)): the Properties of a twisted pair or other
+  cable take one, for all its wires and its shield at once. A bought cable is then ordered at that length.
+- **Pre-made leads no longer come up short by their end allowances** ([#34](https://github.com/twisted-builds-llc/Twisted_Builds_Harness_Designer/issues/34)): an end that comes with its
+  contact crimped on needs no more wire for stripping, so a 36 in lead reaches along 36 in.
 - **Notes stay in their cell** ([#12](https://github.com/twisted-builds-llc/Twisted_Builds_Harness_Designer/issues/12)): in the printed cut list and pinouts a note wraps,
   and only one of more than three lines moves below the table.
 
 ### Printing and PDF export
+- **Shorter pinouts** ([#45](https://github.com/twisted-builds-llc/Twisted_Builds_Harness_Designer/issues/45)): the printed pinout of a connector now leaves out its empty pins and
+  says so below the table (*Showing 60 of 480 pins. The rest are empty.*). A pin prints if it has a wire, a
+  cavity plug or a note. **Harnesses made before print shorter pinouts too.** *Pins in print* in the
+  connector's Properties prints all pins again, or a list of them (`1-25, 61`). The Pinouts tab still shows
+  every pin.
 - **BOM balloons** ([#12](https://github.com/twisted-builds-llc/Twisted_Builds_Harness_Designer/issues/12)): tick *with item balloons* beside *Bill of materials* in the
   export options and the printed BOM gets an *Item* column, with the same numbers in balloons at the
   connectors, splices and their coverings, ring terminals, labels, ties, sleeving, cables and

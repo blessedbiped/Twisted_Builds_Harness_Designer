@@ -776,6 +776,8 @@ ConnectorPanel::ConnectorPanel(Document *document, QWidget *parent)
     , m_collapsed(new QCheckBox(tr("Collapsed"), this))
     , m_visibleRows(new QSpinBox(this))
     , m_shownPins(new QLineEdit(this))
+    , m_printedPins(new QComboBox(this))
+    , m_printList(new QLineEdit(this))
     , m_pins(new PinTableModel(document, this))
     , m_table(new PinTableView(this))
     , m_wiredMessage(new QLabel(this))
@@ -910,6 +912,19 @@ ConnectorPanel::ConnectorPanel(Document *document, QWidget *parent)
     auto *shownLabel = new QLabel(tr("Pins on s&heet:"), this);
     shownLabel->setBuddy(m_shownPins);
     form->addRow(shownLabel, shownRow);
+    m_printedPins->addItem(tr("Used pins"), int(PrintedPins::Used));
+    m_printedPins->addItem(tr("All pins"), int(PrintedPins::All));
+    m_printedPins->addItem(tr("These pins:"), int(PrintedPins::Chosen));
+    m_printedPins->setAccessibleName(tr("Pins in the printed pinout"));
+    m_printedPins->setToolTip(tr("Pins listed in this connector's printed pinout. Used pins are those with a wire, a "
+                                 "cavity plug or a note. The printout says how many are left out."));
+    m_printList->setAccessibleName(tr("Pins to print"));
+    m_printList->setToolTip(tr("Pins to print, e.g. \"1-25, 61\""));
+    auto *printRow = new QHBoxLayout;
+    printRow->addWidget(m_printedPins);
+    printRow->addWidget(m_printList, 1);
+    printRow->addStretch();
+    form->addRow(tr("Pins in print:"), printRow);
 
     m_table->setModel(m_pins);
     m_table->setItemDelegate(new PinCellDelegate(m_table, m_pins));
@@ -961,6 +976,9 @@ ConnectorPanel::ConnectorPanel(Document *document, QWidget *parent)
         emit displayChangeRequested(m_id, m_collapsed->isChecked(), rows);
     });
     connect(m_shownPins, &QLineEdit::editingFinished, this, &ConnectorPanel::commitShownPins);
+    connect(m_printedPins, &QComboBox::activated, this,
+            [this] { commitPrintedPins(PrintedPins(m_printedPins->currentData().toInt())); });
+    connect(m_printList, &QLineEdit::editingFinished, this, [this] { commitPrintedPins(PrintedPins::Chosen); });
 
     HarnessModel *model = document->model();
     connect(model, &HarnessModel::entityChanged, this, [this](EntityKind kind, const QString &id) {
@@ -1018,6 +1036,9 @@ void ConnectorPanel::refresh()
     const QStringList *shown = p ? p->shownPinsOn(m_document->model()->harness().schematic.resolvedSheetId(m_sheet))
                                  : nullptr;
     m_shownPins->setText(shown ? shownPinsText(*c, *shown) : QString());
+    m_printedPins->setCurrentIndex(m_printedPins->findData(int(c->printedPins)));
+    m_printList->setVisible(c->printedPins == PrintedPins::Chosen);
+    m_printList->setText(shownPinsText(*c, c->printPinIds));
 }
 
 void ConnectorPanel::refreshPicture()
@@ -1059,6 +1080,37 @@ void ConnectorPanel::commitShownPins()
         emit shownPinsRequested(m_id, *ids, false);
     else
         refresh(); // tidy the text ("1,2,3" -> "1-3")
+}
+
+void ConnectorPanel::commitPrintedPins(PrintedPins printed)
+{
+    const Connector *current = m_document->model()->find<Connector>(m_id);
+    if (!current)
+        return;
+    Connector updated = *current;
+    updated.printedPins = printed;
+    if (printed != PrintedPins::Chosen) {
+        updated.printPinIds.clear();
+    } else if (current->printedPins != PrintedPins::Chosen) {
+        updated.printPinIds = wiredPinIds(m_document->model()->harness(), *current); // a list to start from
+    } else {
+        QString error;
+        const auto ids = parseShownPins(*current, m_printList->text(), &error);
+        if (!ids) {
+            m_wiredMessage->setText(error);
+            m_wiredMessage->show();
+            return; // keep the text so it can be fixed
+        }
+        updated.printPinIds = *ids;
+    }
+    if (updated == *current) {
+        refresh(); // tidy the text
+        return;
+    }
+    m_document->undoStack()->push(
+        new UpdateEntityCommand<Connector>(m_document->model(), updated, tr("Set pins in print")));
+    if (printed == PrintedPins::Chosen && current->printedPins != PrintedPins::Chosen)
+        m_printList->setFocus();
 }
 
 void ConnectorPanel::commitInfo()

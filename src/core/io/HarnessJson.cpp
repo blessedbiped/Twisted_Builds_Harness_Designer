@@ -92,6 +92,11 @@ constexpr EnumName<WireLead> kWireLeads[] = {
 constexpr EnumName<SchematicRouteStyle> kRouteStyles[] = {{SchematicRouteStyle::Square, "square"},
                                                            {SchematicRouteStyle::Angle45, "45"},
                                                            {SchematicRouteStyle::Direct, "direct"}};
+constexpr EnumName<PrintedPins> kPrintedPins[] = {
+    {PrintedPins::Used, "used"},
+    {PrintedPins::All, "all"},
+    {PrintedPins::Chosen, "chosen"},
+};
 constexpr EnumName<PinSide> kPinSides[] = {
     {PinSide::Both, "both"}, {PinSide::Left, "left"}, {PinSide::Right, "right"}};
 constexpr EnumName<LayoutNodeType> kLayoutNodeTypes[] = {{LayoutNodeType::Connector, "connector"},
@@ -403,6 +408,12 @@ Connector readConnector(ObjectReader r, QHash<QString, QString> &pictureOf)
     c.factory = r.boolean("factory", false);
     c.schematicPinSide = r.enumValue("schematicPinSide", kPinSides, PinSide::Both);
     c.schematicReverseRows = r.boolean("schematicReverseRows", false);
+    c.printedPins = r.enumValue("printedPins", kPrintedPins, PrintedPins::Used);
+    for (const QJsonValue &pin : r.array("printPinIds")) {
+        if (!pin.isString())
+            fail(Tr::tr("%1 must be a list of pin ids.").arg(r.context() + QStringLiteral(".printPinIds")));
+        c.printPinIds << pin.toString();
+    }
     c.premade = readPremadeTag(r);
     c.picture = QByteArray::fromBase64(r.string("picture").toLatin1());
     if (const QString of = r.string("pictureOf"); !of.isEmpty())
@@ -932,6 +943,12 @@ QJsonObject writeConnector(const Connector &c, const std::vector<Connector> &all
         o[u"schematicReverseRows"] = true;
     else
         o.remove(u"schematicReverseRows");
+    o.remove(u"printedPins");
+    if (c.printedPins != PrintedPins::Used)
+        o[u"printedPins"] = enumToString(kPrintedPins, c.printedPins);
+    o.remove(u"printPinIds");
+    if (!c.printPinIds.isEmpty())
+        o[u"printPinIds"] = QJsonArray::fromStringList(c.printPinIds);
     writePremadeTag(o, c.premade);
     // The bytes once, however many connectors have the picture.
     o.remove(u"picture");

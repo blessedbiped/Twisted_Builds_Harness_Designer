@@ -220,6 +220,20 @@ private slots:
         QVERIFY(!bom::pinoutTables(h)[0].rows[2].sameContact);
     }
 
+    // #45: a contact prints whole: its terminal is named on its first line, wired or not.
+    void printedWhole()
+    {
+        Harness h = coaxInCavity();
+        std::erase_if(h.wires, [](const Wire &w) { return w.id != u"shield"_s; });
+        h.cables.clear();
+        const bom::PinoutTable table = bom::printedPinoutTables(h)[0];
+        QCOMPARE(table.rows.size(), size_t(2));
+        QCOMPARE(table.rows[0].pin, u"5 Center"_s);
+        QCOMPARE(table.rows[0].terminalPartNumber, u"X12"_s);
+        QCOMPARE(table.cavities, 3);
+        QCOMPARE(table.cavitiesShown, 1);
+    }
+
     void shownPins()
     {
         const Connector c = coaxInCavity().connectors[0];

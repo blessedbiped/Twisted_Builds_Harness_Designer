@@ -338,7 +338,7 @@ bool saveLibraryEdits(const LoadedLibraries &loaded, const Library &edited, QStr
     auto refuse = [&](const QString &why) {
         if (error)
             *error = Tr::tr("Your parts library edits were not saved to %1: %2. They are kept until the program "
-                            "closes; open Edit > Parts Library and press OK to try again.")
+                            "closes; open Edit > Parts Library and press Save to try again.")
                          .arg(QDir::toNativeSeparators(folder), why);
         return false;
     };

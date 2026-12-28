@@ -59,11 +59,10 @@ PricesPage::PricesPage(QWidget *parent)
     m_filter->setPlaceholderText(tr("Filter by part number or description..."));
     m_filter->setClearButtonEnabled(true);
     m_filter->setAccessibleName(tr("Filter prices"));
-    const QString currency = preferences::currency();
     m_table->setObjectName(u"prices"_s);
     m_table->setAccessibleName(tr("Prices"));
     m_table->setHorizontalHeaderLabels({tr("Type"), tr("Part"), tr("Description"),
-                                        currency.isEmpty() ? tr("Price") : tr("Price (%1)").arg(currency), tr("Per"),
+                                        tr("Price"), tr("Per"),
                                         tr("Min. quantity"), tr("Price from")});
     m_table->horizontalHeaderItem(MinQuantity)->setToolTip(tr("The price is for buying at least this many"));
     m_table->horizontalHeaderItem(Date)->setToolTip(tr("When the price was typed or imported"));
@@ -91,6 +90,8 @@ void PricesPage::load(const Library &library)
 {
     m_library = library;
     m_filling = true;
+    const QString currency = preferences::currency();
+    m_table->horizontalHeaderItem(Price)->setText(currency.isEmpty() ? tr("Price") : tr("Price (%1)").arg(currency));
     m_table->horizontalHeader()->setSortIndicator(-1, Qt::AscendingOrder);
     m_table->setRowCount(0);
     QSet<QString> listed; // part numbers: one price each, whatever it is used as

@@ -27,7 +27,7 @@
 #include "io/TbhFile.h"
 #include "model/Assembly.h"
 #include "ui/AssemblyDialogs.h"
-#include "ui/LibraryDialog.h"
+#include "ui/LibraryPanel.h"
 #include "model/Queries.h"
 #include "layout/LayoutView.h"
 #include "schematic/SchematicView.h"
@@ -66,6 +66,7 @@
 #include <QPrinter>
 #include <QPlainTextEdit>
 #include <QPointer>
+#include <QResizeEvent>
 #include <QScreen>
 #include <QSignalBlocker>
 #include <QScrollArea>
@@ -94,6 +95,7 @@ constexpr int kMaxRecentFiles = 10;
 constexpr auto kSplitViewKey = "view/split";
 constexpr auto kSplitStackedKey = "view/splitStacked";
 constexpr auto kWindowStateKey = "view/windowState";
+constexpr auto kLibraryDockKey = "view/windowStateHasLibrary";
 constexpr auto kPageWindowsGroup = "pageWindows";
 constexpr MainWindow::Page kPages[] = {MainWindow::Page::Schematic, MainWindow::Page::Layout,
                                         MainWindow::Page::Pinouts, MainWindow::Page::Bom};
@@ -255,6 +257,7 @@ MainWindow::MainWindow(Theme *theme, QWidget *parent)
 
 MainWindow::~MainWindow()
 {
+    m_panelsRestored = false; // the docks hide as they are deleted: nothing to do about it
     // Pages back home first: the main window owns them and deletes them with itself.
     for (Page page : kPages) {
         if (m_pageWindows[size_t(page)])
@@ -267,16 +270,24 @@ void MainWindow::restorePanels()
     const QByteArray state = QSettings().value(QLatin1String(kWindowStateKey)).toByteArray();
     if (!state.isEmpty())
         restoreState(state, kWindowStateVersion);
+    // Saved by a version without the library's dock: that left it beside nothing.
+    if (!state.isEmpty() && !QSettings().contains(QLatin1String(kLibraryDockKey))) {
+        tabifyDockWidget(m_projectDock, m_libraryDock);
+        m_libraryDock->hide();
+    }
     if (preferences::alwaysShowPanels()) {
         for (QDockWidget *dock : findChildren<QDockWidget *>())
-            dock->show();
+            if (dock != m_libraryDock) // opened to work in, not a panel to keep in sight
+                dock->show();
     }
+    m_panelsRestored = true;
     syncToolbars(); // the current tab decides which toolbar shows, not the saved state
 }
 
 void MainWindow::savePanels()
 {
     QSettings().setValue(QLatin1String(kWindowStateKey), saveState(kWindowStateVersion));
+    QSettings().setValue(QLatin1String(kLibraryDockKey), true);
 }
 
 bool MainWindow::layoutActive() const
@@ -677,6 +688,37 @@ void MainWindow::createDocks()
     projectDock->setWidget(m_projectTree);
     addDockWidget(Qt::LeftDockWidgetArea, projectDock);
 
+    m_libraryDock = new QDockWidget(tr("Parts Library"), this);
+    m_libraryDock->setObjectName(QStringLiteral("libraryDock"));
+    m_projectDock = projectDock;
+    addDockWidget(Qt::LeftDockWidgetArea, m_libraryDock);
+    tabifyDockWidget(m_projectDock, m_libraryDock);
+    m_libraryDock->hide();
+    connect(m_libraryDock, &QDockWidget::visibilityChanged, this, [this](bool visible) {
+        if (visible)
+            createLibraryPanel(); // shown from the View menu, or as at the last close
+    });
+    connect(m_libraryDock->toggleViewAction(), &QAction::toggled, this, [this](bool shown) {
+        if (!m_panelsRestored || m_libraryDock->isFloating())
+            return;
+        if (!shown) {
+            libraryDockLeft();
+        } else if (m_projectDock->width() < width() * 2 / 5) {
+            QTimer::singleShot(0, this, [this] { // once it is laid out
+                if (!m_libraryDock->isHidden() && !m_libraryDock->isFloating())
+                    resizeDocks({m_libraryDock}, {width() * 2 / 5}, Qt::Horizontal);
+            });
+        }
+    });
+    connect(m_libraryDock, &QDockWidget::topLevelChanged, this, [this](bool floating) {
+        if (!m_panelsRestored || !floating)
+            return;
+        libraryDockLeft();
+        // By its button; one being dragged out keeps its size.
+        if (QApplication::mouseButtons() == Qt::NoButton)
+            m_libraryDock->resize(m_libraryDock->size().expandedTo(QSize(1000, 600)));
+    });
+
     auto *properties = new PropertiesPanel(m_document, m_selection, this);
     m_properties = properties;
     connect(properties->connectorPanel(), &ConnectorPanel::displayChangeRequested, m_schematic,
@@ -892,8 +934,12 @@ void MainWindow::createMenus()
                                                if (dialog.exec() == QDialog::Accepted) {
                                                    m_document->maxIdentsChanged(maxIdents);
                                                    m_autosave->setIntervalMinutes(preferences::autosaveMinutes());
-                                                   if (dialog.librariesChanged())
+                                                   if (dialog.librariesChanged()) {
+                                                       settleLibraryEdits(false); // to the library they are from
                                                        reloadLibraries();
+                                                   } else {
+                                                       refreshLibraryPanel(); // currency, units
+                                                   }
                                                    m_document->partWarnings()->refresh();
                                                    m_bom->applyPreferences();
                                                    m_pinouts->applyPreferences();
@@ -1272,32 +1318,109 @@ void MainWindow::showHelp(HelpDialog::Page page)
 
 void MainWindow::editLibrary()
 {
+    createLibraryPanel();
+    m_libraryDock->show();
+    m_libraryDock->raise();
+    m_libraryPanel->setFocus();
+}
+
+void MainWindow::createLibraryPanel()
+{
+    if (m_libraryPanel)
+        return;
+    m_libraryPanel = new LibraryPanel(m_libraries.writable, this);
+    m_libraryDock->setWidget(m_libraryPanel);
+    connect(m_libraryPanel, &LibraryPanel::saveRequested, this, &MainWindow::writeLibraryPanel);
+    connect(m_libraryPanel, &LibraryPanel::revertRequested, this, &MainWindow::revertLibraryPanel);
+    connect(m_libraryPanel, &LibraryPanel::modifiedChanged, m_libraryDock, [this](bool modified) {
+        m_libraryDock->setWindowTitle(modified ? tr("Parts Library (not saved)") : tr("Parts Library"));
+    });
+    refreshLibraryPanel();
+}
+
+void MainWindow::refreshLibraryPanel()
+{
+    if (!m_libraryPanel)
+        return;
+    m_libraryPanel->refresh(m_libraries.writable, m_libraries.writable != m_libraries.writableRead);
     // Only the writable library is edited and saved; the others are only read (#7), shown on
-    // the dialog's Other Libraries tab to copy from (D7-1).
-    LibraryDialog dialog(m_libraries.writable, this);
-    std::vector<LibraryDialog::OtherLibrary> others;
+    // the Other Libraries tab to copy from (D7-1).
+    std::vector<LibraryPanel::OtherLibrary> others;
     for (const auto &[folder, library] : m_libraries.sources) {
         if (folder != m_libraries.writableFolder)
             others.push_back({folder.isEmpty() ? tr("My library") : QDir::toNativeSeparators(folder), library});
     }
-    if (!others.empty()) {
-        dialog.setOtherLibraries(others, m_libraries.writableFolder.isEmpty()
-                                             ? tr("My Library")
-                                             : QFileInfo(m_libraries.writableFolder).fileName());
-    }
-    if (dialog.exec() != QDialog::Accepted)
-        return;
+    m_libraryPanel->setOtherLibraries(others, m_libraries.writableFolder.isEmpty()
+                                                  ? tr("My Library")
+                                                  : QFileInfo(m_libraries.writableFolder).fileName());
+}
+
+void MainWindow::useLibraries(libraryStore::LoadedLibraries libraries)
+{
+    m_libraries = std::move(libraries);
+    m_document->model()->setUserLibrary(m_libraries.merged);
+    refreshLibraryPanel();
+}
+
+void MainWindow::writeLibraryPanel()
+{
+    const Library edited = m_libraryPanel->library();
     const Library before = m_libraries.merged;
     Library after = before;
-    for (const LibraryEntry &entry : libraryEntries(dialog.library()))
+    for (const LibraryEntry &entry : libraryEntries(edited))
         putEntry(after, entry);
     for (const PartPrice &price : m_libraries.writable.prices)
         after.clearPrice(price.kind, price.key);
-    for (const PartPrice &price : dialog.library().prices)
+    for (const PartPrice &price : edited.prices)
         after.setPrice(price);
-    if (saveLibrary(dialog.library()))
-        reloadLibraries();
+    if (saveLibrary(edited)) {
+        m_libraryPanel->load(edited); // these edits are in the file now
+        // Not reloadLibraries(): see savePrice().
+        useLibraries(libraryStore::loadLibraries());
+        statusBar()->showMessage(tr("Parts library saved."), 5000);
+    } else {
+        m_libraryPanel->load(edited, true);
+    }
     useLibraryEdits(before, after);
+}
+
+void MainWindow::revertLibraryPanel()
+{
+    // Edits that could not be written were in use for this session.
+    if (m_libraries.writable != m_libraries.writableRead) {
+        m_libraries.writable = m_libraries.writableRead;
+        m_libraries.merged = {};
+        for (const auto &[folder, library] : m_libraries.sources)
+            m_libraries.merged = mergeLibraries(m_libraries.merged, library);
+        m_document->model()->setUserLibrary(m_libraries.merged);
+    }
+    m_libraryPanel->load(m_libraries.writable);
+}
+
+bool MainWindow::settleLibraryEdits(bool canCancel)
+{
+    while (m_libraryPanel && m_libraryPanel->isModified()) {
+        const auto answer = QMessageBox::warning(
+            this, tr("Parts Library"), tr("The parts library has changes that are not saved. Save them?"),
+            canCancel ? QMessageBox::Save | QMessageBox::Discard | QMessageBox::Cancel
+                      : QMessageBox::Save | QMessageBox::Discard,
+            QMessageBox::Save);
+        if (answer == QMessageBox::Discard)
+            revertLibraryPanel();
+        else if (answer != QMessageBox::Save || ((!m_libraryPanel->save() || m_libraryPanel->isModified()) && canCancel))
+            return false; // what is wrong was said: back to the panel
+    }
+    return true;
+}
+
+void MainWindow::libraryDockLeft()
+{
+    if (m_projectWidth <= 0)
+        return;
+    // Once it is out of the dock area, where it still sets the least width.
+    QTimer::singleShot(0, this, [this, width = m_projectWidth] {
+        resizeDocks({m_projectDock}, {width}, Qt::Horizontal);
+    });
 }
 
 void MainWindow::useLibraryEdits(const Library &before, const Library &after)
@@ -1326,8 +1449,7 @@ void MainWindow::showFileParts()
         for (const PartPrice &price : embedded.prices)
             library.setPrice(price);
     if (library != m_libraries.writable && saveLibrary(library)) {
-        m_libraries = libraryStore::loadLibraries();
-        model->setUserLibrary(m_libraries.merged);
+        useLibraries(libraryStore::loadLibraries());
         statusBar()->showMessage(tr("Your parts library is updated."), 5000);
     }
     if (harnessParts != model->harness().library) {
@@ -1401,12 +1523,15 @@ void MainWindow::savePrice(PriceKind kind, const QString &key, std::optional<dou
         embedded.clearPrice(kind, key);
         model->setEmbeddedLibrary(std::move(embedded));
     }
-    if (library == m_libraries.writable || !saveLibrary(library))
+    if (library == m_libraries.writable)
         return;
+    if (!saveLibrary(library)) {
+        refreshLibraryPanel(); // Save there tries again
+        return;
+    }
     // Not reloadLibraries(): a folder that is still missing was reported at startup, and again
     // after every price would be a nuisance.
-    m_libraries = libraryStore::loadLibraries();
-    m_document->model()->setUserLibrary(m_libraries.merged);
+    useLibraries(libraryStore::loadLibraries());
 }
 
 void MainWindow::saveSelectionAsAssembly()
@@ -1511,8 +1636,7 @@ void MainWindow::insertAssembly()
 
 void MainWindow::reloadLibraries(bool deferWarnings)
 {
-    m_libraries = libraryStore::loadLibraries();
-    m_document->model()->setUserLibrary(m_libraries.merged);
+    useLibraries(libraryStore::loadLibraries());
     if (m_libraries.warnings.isEmpty())
         return;
     const QString text = m_libraries.warnings.join(u"\n\n"_s);
@@ -1560,6 +1684,14 @@ static bool hasTypingToUndo(const QWidget *field, bool undo)
 
 bool MainWindow::eventFilter(QObject *watched, QEvent *event)
 {
+    if (watched == m_projectDock && m_projectDock && event->type() == QEvent::Resize
+        && (m_libraryDock->isHidden() || m_libraryDock->isFloating())
+        && static_cast<QResizeEvent *>(event)->oldSize().width() != m_projectDock->width()) // not when only its tab went
+        m_projectWidth = m_projectDock->width();
+    if (watched == m_libraryDock && m_libraryDock && event->type() == QEvent::Close && !settleLibraryEdits()) {
+        event->ignore();
+        return true;
+    }
     if (watched == qApp && event->type() == QEvent::FileOpen) {
         const QString path = static_cast<QFileOpenEvent *>(event)->file();
         if (!path.isEmpty() && maybeSave())
@@ -1881,7 +2013,8 @@ bool MainWindow::maybeSave()
 
 void MainWindow::closeEvent(QCloseEvent *event)
 {
-    if (maybeSave()) {
+    // The library first: saving it can change the harness.
+    if (settleLibraryEdits() && maybeSave()) {
         savePageWindows();
         for (Page page : kPages)
             returnPage(page, false);

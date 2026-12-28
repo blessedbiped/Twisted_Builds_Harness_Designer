@@ -340,9 +340,12 @@ void ConnectorPartsPage::addPart(ConnectorPart part)
 
 void ConnectorPartsPage::load(const std::vector<ConnectorPart> &parts)
 {
+    // Stays on the part that was shown.
+    const QString shown = m_current >= 0 ? m_partNumber->text().trimmed() : QString();
     m_parts = parts;
     m_current = -1;
-    reloadList(m_parts.empty() ? -1 : 0);
+    const auto it = std::find_if(m_parts.begin(), m_parts.end(), [&](const ConnectorPart &p) { return p.partNumber == shown; });
+    reloadList(m_parts.empty() ? -1 : it == m_parts.end() ? 0 : int(it - m_parts.begin()));
 }
 
 void ConnectorPartsPage::reloadList(int select)
@@ -862,9 +865,12 @@ void BootPartsPage::addPart(BootPart part)
 
 void BootPartsPage::load(const std::vector<BootPart> &parts)
 {
+    // Stays on the part that was shown.
+    const QString shown = m_current >= 0 ? m_partNumber->text().trimmed() : QString();
     m_parts = parts;
     m_current = -1;
-    reloadList(m_parts.empty() ? -1 : 0);
+    const auto it = std::find_if(m_parts.begin(), m_parts.end(), [&](const BootPart &p) { return p.partNumber == shown; });
+    reloadList(m_parts.empty() ? -1 : it == m_parts.end() ? 0 : int(it - m_parts.begin()));
 }
 
 void BootPartsPage::reloadList(int select)

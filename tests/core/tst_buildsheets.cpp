@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "SampleHarness.h"
 #include "bom/BuildSheets.h"
+#include "io/HarnessJson.h"
+#include "model/Fragment.h"
 
 #include <QTest>
 
@@ -197,6 +199,49 @@ private slots:
         QCOMPARE(sensor.rows[0].pin, u"2"_s);
         QCOMPARE(sensor.rows[0].otherEnd, u"ECU : 3"_s);
         QVERIFY(sensor.backshellPartNumber.isEmpty()); // already fitted
+    }
+
+    // #45: ECU has wires on pins 1-4 and a cavity plug in 5; pins 6-9 are added empty, 8 with a note.
+    void printedPins()
+    {
+        Harness h = bomSample();
+        Connector &ecu = h.connectors[0];
+        for (int i = 6; i <= 9; ++i) {
+            Pin p;
+            p.id = u"ecu%1"_s.arg(i);
+            p.label = QString::number(i);
+            p.circuitText = u"SPARE"_s; // a name alone is not in use
+            ecu.pins.push_back(p);
+        }
+        ecu.pins[7].notes = u"Leave free"_s;
+        auto pins = [&] {
+            QStringList list;
+            const PinoutTable table = printedPinoutTables(h)[0];
+            for (const PinoutRow &r : table.rows)
+                list << r.pin;
+            return list.join(u',');
+        };
+        QCOMPARE(pins(), u"1,2,3,4,5,8"_s); // in use, without asking
+        QCOMPARE(printedPinoutTables(h)[0].cavities, 9);
+        QCOMPARE(printedPinoutTables(h)[0].cavitiesShown, 6);
+        QVERIFY(printedPinoutTables(h)[0].wiredLeftOut.isEmpty());
+        QCOMPARE(pinoutTables(h)[0].rows.size(), size_t(9)); // the Pinouts tab: every pin
+        ecu.printedPins = PrintedPins::All;
+        QCOMPARE(pins(), u"1,2,3,4,5,6,7,8,9"_s);
+        ecu.printedPins = PrintedPins::Chosen;
+        ecu.printPinIds = {u"ecu9"_s, u"ecu1"_s, u"gone"_s};
+        QCOMPARE(pins(), u"1,9"_s);
+        QCOMPARE(printedPinoutTables(h)[0].wiredLeftOut, u"2-4"_s);
+        QCOMPARE(printedPinoutTables(h).back().rows.size(), pinoutTables(h).back().rows.size()); // a splice
+
+        // Kept in the file, and by a copy, whose pins have ids of their own.
+        QString error;
+        const auto read = io::deserializeHarness(io::serializeHarness(h), &error);
+        QVERIFY2(read, qPrintable(error));
+        QCOMPARE(read->connectors[0].printedPins, PrintedPins::Chosen);
+        QCOMPARE(read->connectors[0].printPinIds, ecu.printPinIds);
+        assignNewIds(h);
+        QCOMPARE(pins(), u"1,9"_s);
     }
 
     void splicesWithoutWiresAreLeftOut()

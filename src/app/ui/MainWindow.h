@@ -14,6 +14,7 @@
 #include <memory>
 #include <optional>
 
+class QDockWidget;
 class QFrame;
 class QLabel;
 class QPushButton;
@@ -34,6 +35,7 @@ class ProblemsPanel;
 class PropertiesPanel;
 class CanvasView;
 class Document;
+class LibraryPanel;
 class Highlighter;
 class LayoutEditor;
 class PageWindow;
@@ -105,7 +107,19 @@ private:
     void updateTitle();
     void showAbout();
     void showSelectionStatus();
+    // #44: Edit > Parts Library, a panel in a dock beside Project that also goes in a window of
+    // its own. Made when first shown.
     void editLibrary();
+    void createLibraryPanel();
+    // The panel shows m_libraries, under any edits not saved yet.
+    void refreshLibraryPanel();
+    void writeLibraryPanel(); // Save was clicked
+    void revertLibraryPanel();
+    // Asks about unsaved library edits. False: the user wants to go on editing (never when
+    // `canCancel` is off).
+    bool settleLibraryEdits(bool canCancel = true);
+    // Uses these from now on.
+    void useLibraries(libraryStore::LoadedLibraries libraries);
     // Edit > Parts in This Harness: the file's parts beside the user's library.
     void showFileParts();
     void saveSharedCopy();
@@ -145,6 +159,8 @@ private:
     // application last closed; with Preferences > always show panels, shows all panels.
     void restorePanels();
     void savePanels();
+    // Gives the Project panel back its width when the library leaves it.
+    void libraryDockLeft();
 
     QWidget *pageWidget(Page page) const;
     QString pageTitle(Page page) const;
@@ -174,6 +190,11 @@ private:
     LayoutEditor *m_layout = nullptr;
     PinoutView *m_pinouts = nullptr;
     BomView *m_bom = nullptr;
+    QDockWidget *m_projectDock = nullptr;
+    QDockWidget *m_libraryDock = nullptr;
+    LibraryPanel *m_libraryPanel = nullptr; // null until first shown
+    int m_projectWidth = 0;                 // without the library beside it
+    bool m_panelsRestored = false;
     ProblemsPanel *m_problems = nullptr; // refreshed when Preferences change what is checked
     Highlighter *m_highlighter = nullptr;
     Autosave *m_autosave = nullptr;

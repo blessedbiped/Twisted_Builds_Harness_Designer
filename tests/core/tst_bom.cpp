@@ -806,6 +806,16 @@ private slots:
         QCOMPARE(line.lengthWithWasteMm, 315.0);
         QCOMPARE(line.piecesWithoutLength, 0);
 
+        // #34: lengths typed on both conductors: the longer, 901 mm, not rounded up to 5 mm. On
+        // one of them only, or as the supplied length of a pre-made lead: the run.
+        Harness typed = h;
+        typed.wires[0].lengthOverrideMm = 901.0;
+        QCOMPARE(buildBom(typed, bomLibrary()).cables[0].lengthMm, 300.0);
+        typed.wires[1].lengthOverrideMm = 900.0;
+        QCOMPARE(buildBom(typed, bomLibrary()).cables[0].lengthMm, 901.0);
+        typed.wires[1].premade = PremadeTag{u"PT-1"_s, u"i1"_s};
+        QCOMPARE(buildBom(typed, bomLibrary()).cables[0].lengthMm, 300.0);
+
         // Already in the factory harness: not counted.
         for (Wire &w : h.wires)
             w.factory = w.id == u"w1"_s || w.id == u"w2"_s;

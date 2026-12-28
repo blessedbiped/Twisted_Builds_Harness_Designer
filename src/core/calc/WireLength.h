@@ -119,6 +119,11 @@ bool isTwistedByBuilder(const Harness &harness, const QString &wireId);
 // or a shared segment has no length.
 std::optional<double> cableRunLengthMm(const LayoutGraph &graph, const Harness &harness, const Cable &cable);
 
+// #34: the length typed for a cable: the longest override of its conductors, when every one has
+// an override. It is what the cable is cut to, in place of its run. Empty otherwise, and for the
+// leads of a pre-made part, whose override is the length they came with.
+std::optional<double> cableTypedLengthMm(const Harness &harness, const Cable &cable);
+
 // Why a wire is not routed, e.g. "SENSOR : 2 is not placed in the layout". Empty for Ok.
 QString routeStatusReason(const Harness &harness, const Wire &wire, RouteStatus status);
 

@@ -241,7 +241,8 @@ Branch lengths are what you type, not what you draw: the drawing does not need t
 
 ## Connector parts library
 
-**Edit > Parts Library** has **Connectors** and **Terminals, Seals & Plugs** tabs. Add, edit,
+**Edit > Parts Library** opens beside the Project panel (or in a window of its own) and stays open
+while you work; **Save** keeps your changes. It has **Connectors** and **Terminals, Seals & Plugs** tabs. Add, edit,
 duplicate or remove parts, or **Import Parts CSV...** (**Save CSV Template...** gives the
 columns; files are read locally). The same button reads a search result you downloaded as CSV
 from DigiKey or Mouser, or another supplier's list: check the columns and part types in the

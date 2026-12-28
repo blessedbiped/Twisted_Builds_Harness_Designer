@@ -14,7 +14,7 @@
 #include "commands/EntityCommands.h"
 #include "layout/LayoutView.h"
 #include "ui/ExportOptionsDialog.h"
-#include "ui/LibraryDialog.h"
+#include "ui/LibraryPanel.h"
 #include "ui/PartImage.h"
 #include "ui/CanvasView.h"
 #include "ui/Format.h"
@@ -1169,7 +1169,7 @@ private slots:
         PdfExportOptions only;
         only.layout = only.schematic = only.cutList = only.pinouts = false;
         QVERIFY(exportBuildPackage(withParts, out + u"/connector-views.pdf"_s, only, nullptr) >= 2);
-        LibraryDialog dialog(library);
+        LibraryPanel dialog(library);
         dialog.show();
         for (int tab : {2, 3}) {
             dialog.findChild<QTabWidget *>()->setCurrentIndex(tab);
@@ -1996,6 +1996,42 @@ private slots:
         hidden.hidePartNumbers = true;
         const QStringList safe = pinouts(hidden);
         QVERIFY(!safe.contains(u"Terminal"_s) && !safe.contains(u"Seal"_s) && !safe.contains(u"0462-201-16141"_s));
+    }
+
+    // #45: the printed pinout leaves empty pins out and says so.
+    void pinoutPinsInPrint()
+    {
+        Harness h = bomSample();
+        Connector &ecu = h.connectors[0]; // pins 1-4 wired, a cavity plug in 5
+        for (int i = 6; i <= 9; ++i) {
+            Pin p;
+            p.id = u"ecu%1"_s.arg(i);
+            p.label = u"SPARE%1"_s.arg(i);
+            ecu.pins.push_back(p);
+        }
+        auto pinouts = [&] {
+            HarnessModel model;
+            model.reset(h);
+            RecordingPrinter printer;
+            const int count = paintSheets(model, printer, PrintContent::BuildPackage, PdfExportOptions{}, nullptr);
+            QString out;
+            for (int i = 0; i < count; ++i)
+                if (const QString page = printer.pageText(size_t(i)); page.split(u'\n').contains(u"Connector Pinouts"_s))
+                    out += page;
+            return out;
+        };
+        QString text = pinouts();
+        QVERIFY(!text.contains(u"SPARE"_s));
+        QVERIFY2(text.contains(u"Showing 5 of 9 pins. The rest are empty."_s), qPrintable(text));
+        QCOMPARE(text.count(u"Showing "_s), 1); // the other connectors are full
+        ecu.printedPins = PrintedPins::All;
+        text = pinouts();
+        QVERIFY(text.contains(u"SPARE6"_s) && text.contains(u"SPARE9"_s) && !text.contains(u"Showing "_s));
+        ecu.printedPins = PrintedPins::Chosen;
+        ecu.printPinIds = {u"ecu1"_s, u"ecu9"_s};
+        text = pinouts();
+        QVERIFY(text.contains(u"SPARE9"_s) && !text.contains(u"SPARE6"_s));
+        QVERIFY2(text.contains(u"Showing 2 of 9 pins. Not shown, with wires: 2-4."_s), qPrintable(text));
     }
 
     // #16 (Phase 12 step 3c): a pigtail's connector heading on the pinouts says which pre-made

@@ -11,7 +11,7 @@
 #include "model/Fragment.h"
 #include "print/PdfExport.h"
 #include "ui/IdentStrip.h"
-#include "ui/LibraryDialog.h"
+#include "ui/LibraryPanel.h"
 #include "ui/PreferencesDialog.h"
 #include "calc/WireLength.h"
 #include "ui/properties/WirePanel.h"
@@ -263,7 +263,7 @@ private slots:
 
     void libraryTab()
     {
-        LibraryDialog dialog(bomLibrary());
+        LibraryPanel dialog(bomLibrary());
         auto *table = dialog.findChild<QTableWidget *>(u"identParts"_s);
         QVERIFY(table);
         auto *set = dialog.findChild<QPushButton *>(u"addIdentSet"_s);
@@ -288,8 +288,7 @@ private slots:
             QTest::qWait(20);
             dialog.grab().save(out + u"/idents-library.png"_s);
         }
-        dialog.accept();
-        QCOMPARE(dialog.result(), int(QDialog::Accepted));
+        QVERIFY(dialog.save());
         const std::vector<IdentPart> parts = dialog.library().identParts;
         QCOMPARE(parts.size(), size_t(20));
         QCOMPARE(parts[7].partNumber, u"ID-7"_s);

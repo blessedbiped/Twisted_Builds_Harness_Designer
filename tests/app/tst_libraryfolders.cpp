@@ -11,7 +11,7 @@
 #include "SelectionModel.h"
 #include "io/TbhFile.h"
 #include "ui/AssemblyDialogs.h"
-#include "ui/LibraryDialog.h"
+#include "ui/LibraryPanel.h"
 #include "ui/LibraryFoldersBox.h"
 #include "ui/LibraryPartsPages.h"
 #include "ui/MainWindow.h"
@@ -96,13 +96,13 @@ void writeLibrary(const QString &folder, const Library &library)
     file.write(io::serializeLibrary(library));
 }
 
-// Accepts the next modal dialog (Parts Library) as soon as it is up.
-void acceptNextDialog()
+// Edit > Parts Library.
+LibraryPanel *openLibrary(MainWindow &window)
 {
-    QTimer::singleShot(0, [] {
-        if (auto *dialog = qobject_cast<QDialog *>(QApplication::activeModalWidget()))
-            dialog->accept();
-    });
+    for (QAction *action : window.findChildren<QAction *>())
+        if (action->text() == u"Parts &Library..."_s)
+            action->trigger();
+    return window.findChild<LibraryPanel *>();
 }
 
 } // namespace
@@ -224,11 +224,11 @@ private slots:
         reload->trigger();
         QCOMPARE(library(), (QStringList{u"gxl=GXL mine"_s, u"txl=TXL team"_s, u"sxl=SXL team"_s}));
 
-        // Edit > Parts Library, OK: the personal library is saved; the team folder isn't touched.
+        // Edit > Parts Library, Save: the personal library is saved; the team folder isn't touched.
         QAction *edit = actionNamed(&window, u"Parts &Library..."_s);
         QVERIFY(edit);
-        acceptNextDialog();
         edit->trigger();
+        QVERIFY(window.findChild<LibraryPanel *>()->save());
         QCOMPARE(wireTypes(*io::deserializeLibrary(readAll(libraryStore::userLibraryPath()), nullptr)),
                  QStringList{u"gxl=GXL mine"_s}); // only its own entries, not the merged ones
         QCOMPARE(readAll(team + u"/library.json"_s), teamChanged);
@@ -255,15 +255,14 @@ private slots:
         MainWindow window(&theme);
         auto *document = window.findChild<Document *>();
         QCOMPARE(wireTypes(document->model()->library()), (QStringList{u"gxl=GXL mine"_s, u"sxl=SXL vendor"_s}));
-        acceptNextDialog();
-        actionNamed(&window, u"Parts &Library..."_s)->trigger();
+        QVERIFY(openLibrary(window)->save());
         QVERIFY(QFile::exists(team + u"/library.json"_s));
         QCOMPARE(wireTypes(*io::deserializeLibrary(readAll(team + u"/library.json"_s), nullptr)), QStringList{});
         QCOMPARE(readAll(libraryStore::userLibraryPath()), personalBefore);
         QCOMPARE(readAll(vendor + u"/library.json"_s), vendorBefore);
     }
 
-    // A teammate saves the shared library after this program read it: OK in the Parts Library
+    // A teammate saves the shared library after this program read it: Save in the Parts Library
     // keeps their parts and adds this edit (here: GXL renamed), instead of writing over them.
     void teammatesChangesAreKept()
     {
@@ -276,20 +275,14 @@ private slots:
         MainWindow window(&theme);
         // Theirs: TXL renamed, Old deleted, SXL added.
         writeLibrary(team, wireLibrary({u"gxl=GXL"_s, u"txl=TXL theirs"_s, u"sxl=SXL"_s}));
-        QTimer::singleShot(0, [] {
-            auto *dialog = qobject_cast<LibraryDialog *>(QApplication::activeModalWidget());
-            QVERIFY(dialog);
-            QLineEdit *name = nullptr;
-            for (QLineEdit *edit : dialog->findChildren<QLineEdit *>())
-                if (edit->text() == u"GXL"_s)
-                    name = edit;
-            if (name) {
-                name->selectAll();
-                QTest::keyClicks(name, u"GXL mine"_s);
-            }
-            dialog->accept();
-        });
-        actionNamed(&window, u"Parts &Library..."_s)->trigger();
+        LibraryPanel *panel = openLibrary(window);
+        QLineEdit *name = nullptr;
+        for (QLineEdit *edit : panel->findChildren<QLineEdit *>())
+            if (edit->text() == u"GXL"_s)
+                name = edit;
+        QVERIFY(name);
+        name->setText(u"GXL mine"_s);
+        QVERIFY(panel->save());
         QCOMPARE(wireTypes(*io::deserializeLibrary(readAll(team + u"/library.json"_s), nullptr)),
                  (QStringList{u"gxl=GXL mine"_s, u"txl=TXL theirs"_s, u"sxl=SXL"_s}));
     }
@@ -319,18 +312,15 @@ private slots:
         MainWindow window(&theme);
         QVERIFY(QDir().rename(team, away));
         QString said;
+        LibraryPanel *panel = openLibrary(window);
         QTimer::singleShot(0, [&said] {
-            auto *dialog = qobject_cast<QDialog *>(QApplication::activeModalWidget());
-            QVERIFY(dialog);
-            QTimer::singleShot(0, [&said] {
-                if (auto *box = qobject_cast<QMessageBox *>(QApplication::activeModalWidget())) {
-                    said = box->text();
-                    box->accept();
-                }
-            });
-            dialog->accept();
+            if (auto *box = qobject_cast<QMessageBox *>(QApplication::activeModalWidget())) {
+                said = box->text();
+                box->accept();
+            }
         });
-        actionNamed(&window, u"Parts &Library..."_s)->trigger();
+        QVERIFY(panel->save());
+        QVERIFY(panel->isModified()); // Save can be tried again
         QVERIFY(!QDir(team).exists());
         QVERIFY2(said.contains(QDir::toNativeSeparators(team)), qPrintable(said));
         QVERIFY(QDir().rename(away, team));
@@ -853,7 +843,7 @@ private slots:
         boot.partNumber = u"B-1"_s;
         vendor.bootParts.push_back(boot);
 
-        LibraryDialog dialog(editable);
+        LibraryPanel dialog(editable);
         QVERIFY(!dialog.findChild<QPushButton *>(u"copyOtherEntries"_s)); // no other libraries: no tab
         dialog.setOtherLibraries({{u"Team"_s, team}, {u"Vendor"_s, vendor}}, u"My Library"_s);
         QTableWidget *table = nullptr;
@@ -890,7 +880,7 @@ private slots:
         copy->click();
         QCOMPARE(table->rowCount(), 1);
         QCOMPARE(rowText(0), u"Boot | B-1 |  | Vendor"_s);
-        dialog.accept();
+        QVERIFY(dialog.save());
         const Library &result = dialog.library();
         QCOMPARE(wireTypes(result), (QStringList{u"gxl=GXL mine"_s, u"txl=TXL team"_s}));
         QVERIFY(result.wireType(u"txl"_s)->approximate);
@@ -922,7 +912,7 @@ private slots:
         boot.partNumber = u"B-1"_s;
         boot.openings = {BootOpening{u"A"_s, 25.0, 10.0}, BootOpening{u"B"_s, 12.0, 6.0}}; // valid: it is copied
         vendor.bootParts.push_back(boot);
-        LibraryDialog dialog(wireLibrary({u"gxl=GXL mine"_s}));
+        LibraryPanel dialog(wireLibrary({u"gxl=GXL mine"_s}));
         dialog.setOtherLibraries({{u"Team"_s, team}, {u"Vendor"_s, vendor}}, u"My Library"_s);
         QTableWidget *table = nullptr;
         for (QTableWidget *t : dialog.findChildren<QTableWidget *>())
@@ -990,7 +980,7 @@ private slots:
         dialog.findChild<QPushButton *>(u"copyOtherEntries"_s)->click();
         filter->clear();
         QCOMPARE(shown(), (QStringList{u"TXL team"_s, u"DT06-2S"_s}));
-        dialog.accept();
+        QVERIFY(dialog.save());
         const Library &result = dialog.library();
         QVERIFY(result.connectorPart(u"AT06-2S"_s));
         QVERIFY(!result.connectorPart(u"DT06-2S"_s));
@@ -1060,20 +1050,16 @@ private slots:
         const QByteArray teamBefore = readAll(team + u"/library.json"_s);
         Theme theme;
         MainWindow window(&theme);
-        QTimer::singleShot(0, [team] {
-            auto *dialog = qobject_cast<LibraryDialog *>(QApplication::activeModalWidget());
-            QVERIFY(dialog);
-            QTableWidget *table = nullptr;
-            for (QTableWidget *t : dialog->findChildren<QTableWidget *>())
-                if (t->accessibleName() == u"Parts in other libraries"_s)
-                    table = t;
-            QVERIFY(table);
-            QCOMPARE(table->rowCount(), 1);
-            QCOMPARE(table->item(0, 3)->text(), QDir::toNativeSeparators(team));
-            QVERIFY(dialog->copyOtherEntries({0}));
-            dialog->accept();
-        });
-        actionNamed(&window, u"Parts &Library..."_s)->trigger();
+        LibraryPanel *panel = openLibrary(window);
+        QTableWidget *table = nullptr;
+        for (QTableWidget *t : panel->findChildren<QTableWidget *>())
+            if (t->accessibleName() == u"Parts in other libraries"_s)
+                table = t;
+        QVERIFY(table);
+        QCOMPARE(table->rowCount(), 1);
+        QCOMPARE(table->item(0, 3)->text(), QDir::toNativeSeparators(team));
+        QVERIFY(panel->copyOtherEntries({0}));
+        QVERIFY(panel->save());
         QCOMPARE(wireTypes(*io::deserializeLibrary(readAll(libraryStore::userLibraryPath()), nullptr)),
                  (QStringList{u"gxl=GXL mine"_s, u"txl=TXL team"_s}));
         QCOMPARE(readAll(team + u"/library.json"_s), teamBefore);

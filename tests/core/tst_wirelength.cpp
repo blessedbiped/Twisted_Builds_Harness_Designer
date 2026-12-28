@@ -369,11 +369,13 @@ private slots:
     }
 
     // #16 length check (D12-6 a, D12-7 a, Dale: slack configurable). For a supplied wire,
-    // once routed: needed = routed base + end allowances (no service loop, no rounding).
-    // Hand-worked on sample(): w1 ECU 1 - SENSOR 1, base 750, ends 10 + 10: needed 770 mm.
+    // once routed: needed = routed base + the allowance of each bare end (no service loop, no
+    // rounding; a crimped end is already stripped, #34).
+    // Hand-worked on sample(): w1 ECU 1 - SENSOR 1, base 750, ends 10 + 10: needed 760 mm with
+    // end A crimped, 750 mm with both.
     // Errors: supplied shorter than needed; a typed Trim to longer than the supplied length,
     // or shorter than needed. Warning (slack): only both ends crimped, supplied > needed +
-    // max(20 % = 154, 6 in = 152.4) = 924 mm.
+    // max(20 % = 150, 6 in = 152.4) = 902.4 mm.
     void suppliedLengthProblems()
     {
         Harness base = sample();
@@ -404,17 +406,20 @@ private slots:
             return found;
         };
 
-        // Too short: 700 < 770.
+        // Too short: 700 < 760.
         auto found = lengthProblems(lead(700, std::nullopt, false));
         QCOMPARE(found.size(), size_t(1));
         QCOMPARE(found[0].kind, Problem::Kind::SuppliedTooShort);
         QCOMPARE(found[0].itemId, u"w1"_s);
         QVERIFY(found[0].error);
-        QVERIFY2(found[0].message.contains(u"700 mm"_s) && found[0].message.contains(u"770 mm"_s)
+        QVERIFY2(found[0].message.contains(u"700 mm"_s) && found[0].message.contains(u"760 mm"_s)
                      && found[0].message.contains(u"PT-1"_s),
                  qPrintable(found[0].message));
         // Exactly enough is fine; long with a bare end is fine (it is trimmed).
-        QVERIFY(lengthProblems(lead(770, std::nullopt, false)).empty());
+        QVERIFY(lengthProblems(lead(760, std::nullopt, false)).empty());
+        QCOMPARE(lengthProblems(lead(759, std::nullopt, false)).size(), size_t(1));
+        QVERIFY(lengthProblems(lead(750, std::nullopt, true)).empty());
+        QCOMPARE(lengthProblems(lead(749, std::nullopt, true)).size(), size_t(1));
         QVERIFY(lengthProblems(lead(3000, std::nullopt, false)).empty());
         // Trim to: longer than supplied, or shorter than needed: errors; in between: fine.
         // Lengths as the app writes them (the locale's digit grouping, e.g. "1,300 mm").
@@ -426,22 +431,22 @@ private slots:
                  qPrintable(found[0].message));
         found = lengthProblems(lead(1200, 750.0, false));
         QCOMPARE(found.size(), size_t(1));
-        QVERIFY2(found[0].message.contains(u"750 mm"_s) && found[0].message.contains(u"770 mm"_s),
+        QVERIFY2(found[0].message.contains(u"750 mm"_s) && found[0].message.contains(u"760 mm"_s),
                  qPrintable(found[0].message));
         QVERIFY(lengthProblems(lead(1200, 800.0, false)).empty());
 
-        // Slack, both ends crimped: 1000 > 924 warns (not an error); 900 does not.
+        // Slack, both ends crimped: 1000 > 902.4 warns (not an error); 900 does not.
         found = lengthProblems(lead(1000, std::nullopt, true));
         QCOMPARE(found.size(), size_t(1));
         QCOMPARE(found[0].kind, Problem::Kind::SuppliedSlack);
         QVERIFY(!found[0].error);
-        QVERIFY2(found[0].message.contains(u"230 mm"_s), qPrintable(found[0].message)); // 1000 - 770 extra
+        QVERIFY2(found[0].message.contains(u"250 mm"_s), qPrintable(found[0].message)); // 1000 - 750 extra
         QVERIFY(lengthProblems(lead(900, std::nullopt, true)).empty());
         // A typed Trim to means nothing on a fixed-length cord.
         QVERIFY(ofKind(findProblems(lead(900, 100.0, true), base.library), Problem::Kind::SuppliedTooShort).empty());
         // Too short wins over slack thinking on a cord too.
         QCOMPARE(lengthProblems(lead(700, std::nullopt, true)).front().kind, Problem::Kind::SuppliedTooShort);
-        // Preferences: off; 50 % (770 + 385 = 1155); 300 mm minimum (770 + 300 = 1070).
+        // Preferences: off; 50 % (750 + 375 = 1125); 300 mm minimum (750 + 300 = 1050).
         QVERIFY(lengthProblems(lead(1000, std::nullopt, true), ProblemOptions{false, 20, 152.4}).empty());
         QVERIFY(lengthProblems(lead(1000, std::nullopt, true), ProblemOptions{true, 50, 152.4}).empty());
         QVERIFY(lengthProblems(lead(1000, std::nullopt, true), ProblemOptions{true, 20, 300}).empty());

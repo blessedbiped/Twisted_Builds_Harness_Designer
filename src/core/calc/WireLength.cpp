@@ -375,6 +375,18 @@ std::optional<double> cableRunLengthMm(const LayoutGraph &graph, const Harness &
     return length;
 }
 
+std::optional<double> cableTypedLengthMm(const Harness &harness, const Cable &cable)
+{
+    std::optional<double> longest;
+    for (const QString &id : cable.wireIds) {
+        const auto it = std::find_if(harness.wires.begin(), harness.wires.end(), [&](const Wire &w) { return w.id == id; });
+        if (it == harness.wires.end() || !it->lengthOverrideMm || it->premade.isSet())
+            return std::nullopt;
+        longest = std::max(longest.value_or(0.0), *it->lengthOverrideMm);
+    }
+    return longest;
+}
+
 QHash<QString, std::vector<QString>> wiresBySegment(const Harness &harness, const LayoutGraph &graph)
 {
     QHash<QString, std::vector<QString>> result;
@@ -557,7 +569,8 @@ void addSuppliedLengthProblems(const Harness &harness, const LayoutGraph &graph,
         problems.push_back({kind, itemId, message, {}, {}});
     };
     // #16 length check: supplied (pre-made) wires against what their route needs (routed
-    // base + end allowances; no service loop or rounding, which are build allowances).
+    // base + the allowance of each bare end; no service loop or rounding, which are build
+    // allowances). A crimped end is already stripped: its length is the one supplied (#34).
     constexpr double kTolerance = 0.05; // mm: lengths equal at the printed precision
     for (const Wire &w : harness.wires) {
         if (!w.premade.isSet() || w.factory || !w.lengthOverrideMm)
@@ -567,7 +580,8 @@ void addSuppliedLengthProblems(const Harness &harness, const LayoutGraph &graph,
         const WireLength routed = wireLength(harness, graph, asRouted);
         if (routed.status != RouteStatus::Ok)
             continue; // reported as not routed, or its segment as without length
-        const double needed = routed.baseMm + routed.endAllowanceAMm + routed.endAllowanceBMm;
+        const double needed =
+            routed.baseMm + (w.crimpA ? 0.0 : routed.endAllowanceAMm) + (w.crimpB ? 0.0 : routed.endAllowanceBMm);
         const double supplied = *w.lengthOverrideMm;
         const QString name = describeWire(harness, w);
         auto error = [&](const QString &message) {

@@ -178,6 +178,10 @@ struct Pin {
     bool operator==(const Pin &) const = default;
 };
 
+// #45: the pins a connector's printed pinout lists: those with a wire, a cavity plug or a note;
+// every one; or those in Connector::printPinIds.
+enum class PrintedPins { Used, All, Chosen };
+
 struct Connector {
     QString id;
     QString label;
@@ -198,6 +202,8 @@ struct Connector {
     // #41: a photo added in the harness, bytes as ConnectorPart::viewImage; empty = none. What to
     // show is connectorPicture().
     QByteArray picture;
+    PrintedPins printedPins = PrintedPins::Used;
+    QStringList printPinIds; // for Chosen; ids of pins that are gone are ignored
 
     bool operator==(const Connector &) const = default;
 };

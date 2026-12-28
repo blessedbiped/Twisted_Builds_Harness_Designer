@@ -14,7 +14,7 @@
 #include "schematic/SchematicScene.h"
 #include "schematic/SchematicView.h"
 #include "io/TbhFile.h"
-#include "ui/LibraryDialog.h"
+#include "ui/LibraryPanel.h"
 #include "ui/LibraryPartsPages.h"
 #include "ui/MainWindow.h"
 #include "ui/theme/Theme.h"
@@ -460,7 +460,7 @@ private slots:
     {
         Library lib = testLibrary();
         lib.wireTypes.push_back(WireType{u"txl"_s, u"TXL"_s, {{Gauge{18, GaugeSystem::Awg}, 1.57}}, true, {}});
-        LibraryDialog dialog(lib);
+        LibraryPanel dialog(lib);
         auto named = [](QWidget *parent, const QString &name) -> QWidget * {
             for (QWidget *w : parent->findChildren<QWidget *>()) {
                 if (w->accessibleName() == name)
@@ -474,15 +474,14 @@ private slots:
         types->setCurrentRow(1); // TXL
         QCOMPARE(ods->rowCount(), 1);
         ods->item(0, 2)->setText(u"1.60"_s);
-        dialog.accept();
-        QCOMPARE(dialog.result(), int(QDialog::Accepted));
+        QVERIFY(dialog.save());
         QCOMPARE(dialog.library().wireType(u"txl"_s)->outerDiameters[0].odMm, 1.60);
         QVERIFY(!dialog.library().wireType(u"txl"_s)->approximate); // edited
         QVERIFY(dialog.library().wireType(u"gxl"_s)->approximate);  // untouched
         QVERIFY(dialog.library().sleeving(u"pet-3"_s)->approximate);
 
         // Invalid input keeps the dialog open.
-        LibraryDialog bad(lib);
+        LibraryPanel bad(lib);
         auto *badOds = qobject_cast<QTableWidget *>(named(&bad, u"Outer diameters by gauge"_s));
         badOds->item(0, 2)->setText(u"-1"_s);
         QTimer::singleShot(0, [] {
@@ -491,8 +490,7 @@ private slots:
                     box->accept();
             }
         });
-        bad.accept();
-        QCOMPARE(bad.result(), int(QDialog::Rejected));
+        QVERIFY(!bad.save());
     }
 
     // Splice covering (Phase 12, Dale): the Sleeving tab has an "Adhesive-lined" check box
@@ -501,7 +499,7 @@ private slots:
     {
         Library lib = testLibrary();
         lib.sleevings.push_back(Sleeving{u"hs-3"_s, u"Shrink"_s, SleevingKind::HeatShrink, u"1/8 in"_s, 3.2, 1.6, true, {}});
-        LibraryDialog dialog(lib);
+        LibraryPanel dialog(lib);
         QTableWidget *table = nullptr;
         for (QTableWidget *t : dialog.findChildren<QTableWidget *>())
             if (t->accessibleName() == u"Sleeving catalog"_s)
@@ -515,15 +513,14 @@ private slots:
         const int row = table->rowCount() - 1; // hs-3
         QCOMPARE(table->item(row, column)->checkState(), Qt::Unchecked);
         table->item(row, column)->setCheckState(Qt::Checked);
-        dialog.accept();
-        QCOMPARE(dialog.result(), int(QDialog::Accepted));
+        QVERIFY(dialog.save());
         QVERIFY(dialog.library().sleeving(u"hs-3"_s)->adhesiveLined);
         QVERIFY(!dialog.library().sleeving(u"hs-3"_s)->approximate); // edited
         QVERIFY(!dialog.library().sleeving(u"pet-3"_s)->adhesiveLined);
         QVERIFY(dialog.library().sleeving(u"pet-3"_s)->approximate); // untouched
 
         // An adhesive-lined entry opens ticked.
-        LibraryDialog again(dialog.library());
+        LibraryPanel again(dialog.library());
         for (QTableWidget *t : again.findChildren<QTableWidget *>())
             if (t->accessibleName() == u"Sleeving catalog"_s)
                 QCOMPARE(t->item(t->rowCount() - 1, column)->checkState(), Qt::Checked);
@@ -552,19 +549,18 @@ private slots:
                     list->setCurrentRow(0);
             }
         };
-        LibraryDialog dialog(lib);
+        LibraryPanel dialog(lib);
         selectHousing(&dialog);
         QLineEdit *accessories = field(&dialog);
         QVERIFY(accessories);
         QCOMPARE(accessories->text(), u"Wedgelock: W2S"_s);
         accessories->setText(u"Wedgelock: W2S; TPA: T1 x2"_s);
-        dialog.accept();
-        QCOMPARE(dialog.result(), int(QDialog::Accepted));
+        QVERIFY(dialog.save());
         QCOMPARE(dialog.library().connectorPart(u"DT06-2S"_s)->accessories,
                  (std::vector<HousingAccessory>{HousingAccessory{u"Wedgelock"_s, u"W2S"_s, 1},
                                                 HousingAccessory{u"TPA"_s, u"T1"_s, 2}}));
 
-        LibraryDialog bad(lib);
+        LibraryPanel bad(lib);
         selectHousing(&bad);
         field(&bad)->setText(u"just a part number"_s);
         QTimer::singleShot(0, [] {
@@ -573,15 +569,14 @@ private slots:
                     box->accept();
             }
         });
-        bad.accept();
-        QCOMPARE(bad.result(), int(QDialog::Rejected));
+        QVERIFY(!bad.save());
     }
 
     // Hands-on request: fixed-size braid (nylon multifilament) is a choice in the sleeving
     // kind list, next to expandable braid.
     void libraryDialogNonExpandingBraid()
     {
-        LibraryDialog dialog(testLibrary());
+        LibraryPanel dialog(testLibrary());
         QTableWidget *sleevings = nullptr;
         for (QTableWidget *table : dialog.findChildren<QTableWidget *>()) {
             if (table->accessibleName() == u"Sleeving catalog"_s)
@@ -606,12 +601,11 @@ private slots:
             QTest::qWait(20);
             dialog.grab().save(out + u"/library-nonexpanding.png"_s);
         }
-        dialog.accept();
-        QCOMPARE(dialog.result(), int(QDialog::Accepted));
+        QVERIFY(dialog.save());
         QCOMPARE(dialog.library().sleeving(u"pet-6"_s)->kind, SleevingKind::NonExpandingBraid);
         QCOMPARE(dialog.library().sleeving(u"pet-3"_s)->kind, SleevingKind::Braided);
         // And it shows as such when the library is opened again.
-        LibraryDialog again(dialog.library());
+        LibraryPanel again(dialog.library());
         for (QTableWidget *table : again.findChildren<QTableWidget *>()) {
             if (table->accessibleName() == u"Sleeving catalog"_s)
                 QCOMPARE(qobject_cast<QComboBox *>(table->cellWidget(1, 1))->currentText(),
@@ -782,17 +776,16 @@ private slots:
         Library lib;
         lib.connectorParts = {dt};
         lib.pinParts = {terminal};
-        LibraryDialog dialog(lib);
+        LibraryPanel dialog(lib);
         auto *dialogPins = qobject_cast<QTableWidget *>(named(&dialog, u"Terminals, seals and plugs"_s));
         QVERIFY(dialogPins);
         dialogPins->item(0, PinPartsPage::Description)->setText(u"checked against drawing"_s);
-        dialog.accept();
-        QCOMPARE(dialog.result(), int(QDialog::Accepted));
+        QVERIFY(dialog.save());
         QVERIFY(!dialog.library().pinPart(PinPartKind::Terminal, u"T1"_s)->approximate);
         QVERIFY(dialog.library().connectorPart(u"DT04-2P"_s)->approximate);
 
         // CSV import adds to the dialog's parts (replacing T1) and reports skipped lines.
-        LibraryDialog importing(lib);
+        LibraryPanel importing(lib);
         QString summary;
         QVERIFY(importing.importPartsCsv("Type,Part number,Wire from\nterminal,T1,18 AWG\n"
                                          "terminal,T2,20\nrelay,R1,\n",
@@ -800,7 +793,7 @@ private slots:
         QVERIFY(summary.contains(u"Line 4"_s));
         auto *importedPins = qobject_cast<QTableWidget *>(named(&importing, u"Terminals, seals and plugs"_s));
         QCOMPARE(importedPins->rowCount(), 2);
-        importing.accept();
+        QVERIFY(importing.save());
         QCOMPARE(importing.library().pinPart(PinPartKind::Terminal, u"T1"_s)->wireMin,
                  std::optional<Gauge>(Gauge{18, GaugeSystem::Awg}));
         QVERIFY(!importing.library().pinPart(PinPartKind::Terminal, u"T1"_s)->approximate);
@@ -810,7 +803,7 @@ private slots:
         // Optional look at both tabs with the shipped seed parts.
         const QString out = qEnvironmentVariable("TBH_SCREENSHOT_DIR");
         if (!out.isEmpty()) {
-            LibraryDialog seeded(libraryStore::defaultLibrary());
+            LibraryPanel seeded(libraryStore::defaultLibrary());
             seeded.resize(1000, 620);
             seeded.show();
             auto *tabs = seeded.findChild<QTabWidget *>();
@@ -877,14 +870,13 @@ private slots:
         // In the dialog an edited boot loses "approximate"; a CSV can add boots.
         Library lib;
         lib.bootParts = {boot};
-        LibraryDialog dialog(lib);
+        LibraryPanel dialog(lib);
         QString summary;
         QVERIFY(dialog.importPartsCsv("Type,Part number,Boot kind,Openings\nboot,B2,90,A 30/12; B 14/5\n",
                                       &summary));
         auto *dialogConnectors = qobject_cast<QLineEdit *>(named(&dialog, u"Connectors the boot fits"_s));
         dialogConnectors->setText(u"DT06-4S"_s); // B1 is shown
-        dialog.accept();
-        QCOMPARE(dialog.result(), int(QDialog::Accepted));
+        QVERIFY(dialog.save());
         QVERIFY(!dialog.library().bootPart(u"B1"_s)->approximate);
         QCOMPARE(dialog.library().bootPart(u"B2"_s)->kind, BootKind::Angle90);
 

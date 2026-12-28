@@ -7,7 +7,7 @@
 #include "io/TbhFile.h"
 #include "model/FileParts.h"
 #include "ui/FilePartsDialog.h"
-#include "ui/LibraryDialog.h"
+#include "ui/LibraryPanel.h"
 #include "ui/MainWindow.h"
 #include "ui/ShareCopyDialog.h"
 #include "ui/theme/Theme.h"
@@ -211,15 +211,15 @@ private slots:
                 if (a->text() == u"Parts &Library..."_s)
                     action = a;
             QVERIFY(action);
-            onNextDialog<LibraryDialog>([text](LibraryDialog *d) {
-                if (!text.isEmpty()) {
-                    QString summary;
-                    QVERIFY2(d->importPartsCsv("Type,Part number,Cavities,Description\nconnector,H1,1-2," + text.toUtf8() + "\n", &summary),
-                             qPrintable(summary));
-                }
-                d->accept();
-            });
             action->trigger();
+            auto *panel = window.findChild<LibraryPanel *>();
+            QVERIFY(panel);
+            if (!text.isEmpty()) {
+                QString summary;
+                QVERIFY2(panel->importPartsCsv("Type,Part number,Cavities,Description\nconnector,H1,1-2," + text.toUtf8() + "\n", &summary),
+                         qPrintable(summary));
+            }
+            QVERIFY(panel->save());
         };
         edit({}); // looked at only
         QVERIFY(!document->isModified());

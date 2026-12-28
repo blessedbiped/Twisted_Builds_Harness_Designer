@@ -2,7 +2,7 @@
 // The preview of a supplier's file (#7), and what reaches the parts library.
 #include "io/SupplierCsv.h"
 #include "ui/PricesPage.h"
-#include "ui/LibraryDialog.h"
+#include "ui/LibraryPanel.h"
 #include "ui/SupplierImportDialog.h"
 
 #include <QComboBox>
@@ -90,10 +90,9 @@ private slots:
         QVERIFY(!dialog.library().connectorPart(u"DT06-08SD-CE05"_s));
 
         // In the library dialog they stay approximate until edited.
-        LibraryDialog parts(library);
+        LibraryPanel parts(library);
         parts.takeSupplierParts(dialog.library(), dialog.imported());
-        parts.accept();
-        QCOMPARE(parts.result(), int(QDialog::Accepted));
+        QVERIFY(parts.save());
         QCOMPARE(parts.library().connectorParts.size(), size_t(8));
         QVERIFY(parts.library().connectorPart(u"DT04-3P-CE03"_s)->approximate);
     }
@@ -116,7 +115,7 @@ private slots:
         QCOMPARE(dialog.library().price(PriceKind::Part, u"X2"_s)->price, 0.50);
 
         // On to the library's Prices tab, where they can be typed too.
-        LibraryDialog parts(library);
+        LibraryPanel parts(library);
         parts.takeSupplierParts(dialog.library(), dialog.imported());
         auto *prices = parts.findChild<QTableWidget *>(u"prices"_s);
         const auto rowOf = [&](const QString &number) {
@@ -129,11 +128,11 @@ private slots:
         QCOMPARE(prices->item(rowOf(u"X1"_s), PricesPage::MinQuantity)->text(), u"500"_s);
         prices->item(rowOf(u"X2"_s), PricesPage::Price)->setText(u"0.75"_s);
         prices->item(rowOf(u"X1"_s), PricesPage::Price)->setText(QString());
-        parts.accept();
+        QVERIFY(parts.save());
         QCOMPARE(parts.library().price(PriceKind::Part, u"X2"_s)->price, 0.75);
         QVERIFY(!parts.library().price(PriceKind::Part, u"X1"_s));
         if (const QString out = qEnvironmentVariable("TBH_SCREENSHOT_DIR"); !out.isEmpty()) {
-            LibraryDialog shown(parts.library());
+            LibraryPanel shown(parts.library());
             auto *tabs = shown.findChild<QTabWidget *>();
             for (int i = 0; i < tabs->count(); ++i)
                 if (tabs->tabText(i) == u"Prices"_s)

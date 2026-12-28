@@ -1,17 +1,19 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-#include "ui/LibraryDialog.h"
+#include "ui/LibraryPanel.h"
 
 #include "LibraryStore.h"
 #include "io/PartsCsv.h"
+#include "model/Library.h"
 #include "ui/LibraryPartsPages.h"
 #include "ui/PricesPage.h"
 #include "ui/SupplierImportDialog.h"
 #include "ui/TableColumns.h"
 
 #include <QComboBox>
-#include <QCoreApplication>
+#include <QApplication>
 #include <QDate>
 #include <QDialogButtonBox>
+#include <QEvent>
 #include <QDir>
 #include <QFile>
 #include <QFileDialog>
@@ -26,6 +28,8 @@
 #include <QLocale>
 #include <QMessageBox>
 #include <QPushButton>
+#include <QScrollArea>
+#include <QScrollBar>
 #include <QSplitter>
 #include <QTabWidget>
 #include <QTableWidget>
@@ -33,6 +37,7 @@
 
 #include <algorithm>
 #include <memory>
+#include <utility>
 
 namespace tbh::app {
 
@@ -67,12 +72,12 @@ QComboBox *systemCombo(GaugeSystem system)
 QComboBox *kindCombo(SleevingKind kind)
 {
     auto *combo = new QComboBox;
-    combo->addItem(QCoreApplication::translate("tbh::app::LibraryDialog", "Braided, expanding"), int(SleevingKind::Braided));
-    combo->addItem(QCoreApplication::translate("tbh::app::LibraryDialog", "Braided, non-expanding"),
+    combo->addItem(QCoreApplication::translate("tbh::app::LibraryPanel", "Braided, expanding"), int(SleevingKind::Braided));
+    combo->addItem(QCoreApplication::translate("tbh::app::LibraryPanel", "Braided, non-expanding"),
                    int(SleevingKind::NonExpandingBraid));
-    combo->addItem(QCoreApplication::translate("tbh::app::LibraryDialog", "Split loom"), int(SleevingKind::SplitLoom));
-    combo->addItem(QCoreApplication::translate("tbh::app::LibraryDialog", "Heat shrink"), int(SleevingKind::HeatShrink));
-    combo->addItem(QCoreApplication::translate("tbh::app::LibraryDialog", "Other"), int(SleevingKind::Other));
+    combo->addItem(QCoreApplication::translate("tbh::app::LibraryPanel", "Split loom"), int(SleevingKind::SplitLoom));
+    combo->addItem(QCoreApplication::translate("tbh::app::LibraryPanel", "Heat shrink"), int(SleevingKind::HeatShrink));
+    combo->addItem(QCoreApplication::translate("tbh::app::LibraryPanel", "Other"), int(SleevingKind::Other));
     combo->setCurrentIndex(combo->findData(int(kind)));
     return combo;
 }
@@ -84,10 +89,8 @@ QPushButton *button(const QString &text, QWidget *parent)
 
 } // namespace
 
-LibraryDialog::LibraryDialog(const Library &library, QWidget *parent)
-    : QDialog(parent)
-    , m_original(library)
-    , m_library(library)
+LibraryPanel::LibraryPanel(const Library &library, QWidget *parent)
+    : QWidget(parent)
     , m_types(new QListWidget(this))
     , m_typeName(new QLineEdit(this))
     , m_ods(new QTableWidget(0, 3, this))
@@ -99,7 +102,6 @@ LibraryDialog::LibraryDialog(const Library &library, QWidget *parent)
     , m_coaxParts(new CoaxPartsPage(this))
     , m_prices(new PricesPage(this))
 {
-    setWindowTitle(tr("Parts Library"));
     resize(1000, 600);
 
     auto *notice = new QLabel(tr("<b>Values shipped with the app are approximate</b> (marked \"approx.\"). "
@@ -185,7 +187,6 @@ LibraryDialog::LibraryDialog(const Library &library, QWidget *parent)
     tabs->addTab(m_identParts, tr("Ident Markers"));
     tabs->addTab(m_coaxParts, tr("Coax"));
     tabs->addTab(m_prices, tr("Prices"));
-    m_prices->load(m_library);
     // It lists what the other tabs hold now.
     connect(tabs, &QTabWidget::currentChanged, this, [this, tabs] {
         if (tabs->currentWidget() != m_prices)
@@ -196,9 +197,13 @@ LibraryDialog::LibraryDialog(const Library &library, QWidget *parent)
         m_prices->load(m_library);
     });
 
-    auto *buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel
-                                             | QDialogButtonBox::RestoreDefaults,
-                                         this);
+    auto *buttons = new QDialogButtonBox(QDialogButtonBox::Save | QDialogButtonBox::RestoreDefaults, this);
+    m_save = buttons->button(QDialogButtonBox::Save);
+    m_save->setObjectName(QStringLiteral("saveLibrary"));
+    m_save->setToolTip(tr("Keep the changes; the harness uses them right away"));
+    m_revert = buttons->addButton(tr("Revert"), QDialogButtonBox::ResetRole);
+    m_revert->setObjectName(QStringLiteral("revertLibrary"));
+    m_revert->setToolTip(tr("Go back to the library as last saved"));
     auto *importCsv = new QPushButton(tr("Import Parts CSV..."), this);
     auto *csvTemplate = new QPushButton(tr("Save CSV Template..."), this);
     importCsv->setToolTip(tr("Add connector housings, terminals, seals, plugs, boots and ident markers from a CSV file.\n"
@@ -206,20 +211,31 @@ LibraryDialog::LibraryDialog(const Library &library, QWidget *parent)
                              "A table downloaded from DigiKey, Mouser or another supplier is shown first, and "
                              "only fills in what parts in the library lack."));
     csvTemplate->setToolTip(tr("Save an example CSV file with every column, to fill in a spreadsheet."));
-    connect(importCsv, &QPushButton::clicked, this, &LibraryDialog::importPartsCsvFile);
-    connect(csvTemplate, &QPushButton::clicked, this, &LibraryDialog::saveCsvTemplate);
+    connect(importCsv, &QPushButton::clicked, this, &LibraryPanel::importPartsCsvFile);
+    connect(csvTemplate, &QPushButton::clicked, this, &LibraryPanel::saveCsvTemplate);
 
     auto *layout = new QVBoxLayout(this);
     layout->addWidget(notice);
-    layout->addWidget(tabs, 1);
-    auto *bottom = new QHBoxLayout;
-    bottom->addWidget(importCsv);
-    bottom->addWidget(csvTemplate);
-    bottom->addWidget(buttons, 1);
-    layout->addLayout(bottom);
+    // In a narrow dock the tabs scroll; Save and Revert stay in sight.
+    auto *scroll = new QScrollArea(this);
+    scroll->setWidget(tabs);
+    scroll->setWidgetResizable(true);
+    scroll->setFrameShape(QFrame::NoFrame);
+    layout->addWidget(scroll, 1);
+    auto *files = new QHBoxLayout;
+    files->addWidget(importCsv);
+    files->addWidget(csvTemplate);
+    files->addStretch();
+    layout->addLayout(files);
+    layout->addWidget(buttons);
 
-    connect(buttons, &QDialogButtonBox::accepted, this, &LibraryDialog::accept);
-    connect(buttons, &QDialogButtonBox::rejected, this, &QDialog::reject);
+    connect(m_save, &QPushButton::clicked, this, &LibraryPanel::save);
+    connect(m_revert, &QPushButton::clicked, this, [this] {
+        if (QMessageBox::question(this, tr("Parts Library"), tr("Go back to the library as last saved? Your changes "
+                                                                "since then are lost."))
+            == QMessageBox::Yes)
+            emit revertRequested();
+    });
     connect(buttons->button(QDialogButtonBox::RestoreDefaults), &QPushButton::clicked, this, [this] {
         if (QMessageBox::question(this, tr("Restore Defaults"),
                                   tr("Replace the whole library with the approximate defaults shipped "
@@ -229,15 +245,8 @@ LibraryDialog::LibraryDialog(const Library &library, QWidget *parent)
         m_library = libraryStore::defaultLibrary();
         m_library.prices = m_prices->prices(); // the app ships none: the user's stay
         m_original = m_library; // restored entries stay marked approximate
-        m_currentType = -1;
-        loadTypes();
-        loadSleevings();
-        m_connectorParts->load(m_library.connectorParts);
-        m_pinParts->load(m_library.pinParts);
-        m_bootParts->load(m_library.bootParts);
-        m_identParts->load(m_library.identParts);
-        m_coaxParts->load(m_library.coaxParts);
-        m_prices->load(m_library);
+        loadPages();
+        updateButtons();
     });
     connect(m_types, &QListWidget::currentRowChanged, this, [this](int row) {
         QString error;
@@ -283,6 +292,102 @@ LibraryDialog::LibraryDialog(const Library &library, QWidget *parent)
             m_sleevings->removeRow(m_sleevings->currentRow());
     });
 
+    m_check.setSingleShot(true);
+    m_check.setInterval(300);
+    connect(&m_check, &QTimer::timeout, this, &LibraryPanel::updateButtons);
+    qApp->installEventFilter(this);
+    load(library);
+}
+
+void LibraryPanel::load(const Library &library, bool unsaved)
+{
+    m_incoming.reset();
+    m_library = m_original = m_loaded = library;
+    m_unsaved = unsaved;
+    m_touched = false;
+    loadPages();
+    // As the fields write it back: numbers are rounded for display, text is trimmed.
+    QString error;
+    storeAll(&error);
+    m_baseline = m_library;
+    listOthers();
+    updateButtons();
+}
+
+void LibraryPanel::refresh(const Library &library, bool unsaved)
+{
+    m_incoming = Incoming{library, unsaved};
+    if (isVisible())
+        takeIncoming();
+}
+
+void LibraryPanel::takeIncoming()
+{
+    if (!m_incoming)
+        return;
+    QString error;
+    const bool valid = storeAll(&error);
+    if (!valid && m_touched)
+        return; // half typed: when it is right, at the latest at Save
+    const Incoming incoming = *std::exchange(m_incoming, std::nullopt);
+    if (!valid || m_library == m_baseline) {
+        load(incoming.library, incoming.unsaved);
+        return;
+    }
+    const Library mine = m_library, before = m_baseline;
+    const Library original = applyLibraryEdits(m_loaded, m_original, incoming.library);
+    load(incoming.library, incoming.unsaved);
+    // What was imported or restored here is still to be told from what was typed.
+    m_original = original;
+    m_library = applyLibraryEdits(before, mine, incoming.library);
+    m_touched = true;
+    loadPages();
+    listOthers();
+    updateButtons();
+}
+
+namespace {
+
+// Where the user is in a table: kept when it is filled again.
+struct TablePlace
+{
+    QTableWidget *table;
+    int rows, row, column, scroll, sortColumn;
+    Qt::SortOrder order;
+
+    explicit TablePlace(QTableWidget *t)
+        : table(t), rows(t->rowCount()), row(t->currentRow()), column(t->currentColumn())
+        , scroll(t->verticalScrollBar()->value()), sortColumn(t->horizontalHeader()->sortIndicatorSection())
+        , order(t->horizontalHeader()->sortIndicatorOrder())
+    {
+    }
+    void restore() const
+    {
+        QHeaderView *header = table->horizontalHeader();
+        if (header->isSortIndicatorShown() && sortColumn >= 0 && sortColumn < table->columnCount()) {
+            const QSignalBlocker blocker(header);
+            header->setSortIndicator(sortColumn, order);
+            table->sortItems(sortColumn, order);
+        }
+        if (table->rowCount() == rows && row >= 0)
+            table->setCurrentCell(row, column);
+        table->verticalScrollBar()->setValue(scroll);
+    }
+};
+
+} // namespace
+
+void LibraryPanel::loadPages()
+{
+    std::vector<TablePlace> places;
+    for (QWidget *page : {static_cast<QWidget *>(m_sleevings), static_cast<QWidget *>(m_pinParts),
+                          static_cast<QWidget *>(m_identParts), static_cast<QWidget *>(m_coaxParts),
+                          static_cast<QWidget *>(m_prices)}) {
+        if (auto *table = qobject_cast<QTableWidget *>(page))
+            places.emplace_back(table);
+        for (QTableWidget *table : page->findChildren<QTableWidget *>())
+            places.emplace_back(table);
+    }
     loadTypes();
     loadSleevings();
     m_connectorParts->load(m_library.connectorParts);
@@ -290,9 +395,59 @@ LibraryDialog::LibraryDialog(const Library &library, QWidget *parent)
     m_bootParts->load(m_library.bootParts);
     m_identParts->load(m_library.identParts);
     m_coaxParts->load(m_library.coaxParts);
+    m_prices->load(m_library);
+    for (const TablePlace &place : places)
+        place.restore();
 }
 
-bool LibraryDialog::importPartsCsv(const QByteArray &data, QString *summary)
+bool LibraryPanel::isModified()
+{
+    takeIncoming();
+    if (m_unsaved)
+        return true;
+    QString error;
+    return storeAll(&error) ? !(m_library == m_baseline) : m_touched;
+}
+
+void LibraryPanel::updateButtons()
+{
+    const bool modified = isModified();
+    m_save->setEnabled(modified);
+    m_revert->setEnabled(modified);
+    if (std::exchange(m_shownModified, modified) != modified)
+        emit modifiedChanged(modified);
+}
+
+bool LibraryPanel::eventFilter(QObject *watched, QEvent *event)
+{
+    switch (event->type()) {
+    case QEvent::KeyPress:
+    case QEvent::InputMethod:
+    case QEvent::MouseButtonRelease:
+    case QEvent::Drop:
+    case QEvent::WindowActivate: // back from a file dialog
+        // Drop-down lists and menus are windows of their own, but children of their field.
+        for (QObject *o = watched; o; o = o->parent()) {
+            if (o != this)
+                continue;
+            m_touched = m_touched || event->type() != QEvent::WindowActivate;
+            m_check.start();
+            break;
+        }
+        break;
+    default:
+        break;
+    }
+    return QWidget::eventFilter(watched, event);
+}
+
+void LibraryPanel::showEvent(QShowEvent *event)
+{
+    QWidget::showEvent(event);
+    takeIncoming();
+}
+
+bool LibraryPanel::importPartsCsv(const QByteArray &data, QString *summary)
 {
     const io::PartsCsv parts = io::readPartsCsv(data);
     if (parts.connectorParts.empty() && parts.pinParts.empty() && parts.bootParts.empty()
@@ -329,12 +484,13 @@ bool LibraryDialog::importPartsCsv(const QByteArray &data, QString *summary)
         if (parts.problems.size() > kShown)
             lines << tr("...and %1 more.").arg(parts.problems.size() - kShown);
     }
-    lines << tr("Click OK to keep the imported parts.");
+    lines << tr("Click Save to keep the imported parts.");
     *summary = lines.join(u'\n');
+    updateButtons();
     return true;
 }
 
-void LibraryDialog::importPartsCsvFile()
+void LibraryPanel::importPartsCsvFile()
 {
     const QString path = QFileDialog::getOpenFileName(
         this, tr("Import Parts CSV"), QStandardPaths::writableLocation(QStandardPaths::DocumentsLocation),
@@ -370,14 +526,14 @@ void LibraryDialog::importPartsCsvFile()
         QMessageBox::warning(this, tr("Import Parts CSV"), summary);
 }
 
-void LibraryDialog::takeSupplierParts(const Library &library, const std::vector<io::SupplierPart> &parts)
+void LibraryPanel::takeSupplierParts(const Library &library, const std::vector<io::SupplierPart> &parts)
 {
     m_library = library;
     m_prices->load(m_library);
     m_connectorParts->load(m_library.connectorParts);
     m_pinParts->load(m_library.pinParts);
     m_bootParts->load(m_library.bootParts);
-    // They stay marked approximate until the user edits them: accept() compares with m_original.
+    // They stay marked approximate until the user edits them: save() compares with m_original.
     auto keep = [](auto &list, const auto &entry, auto same) {
         const auto it = std::find_if(list.begin(), list.end(), same);
         if (it != list.end())
@@ -399,9 +555,10 @@ void LibraryDialog::takeSupplierParts(const Library &library, const std::vector<
                  [&](const PinPart &p) { return p.kind == kind && byNumber(p); });
         }
     }
+    updateButtons();
 }
 
-void LibraryDialog::saveCsvTemplate()
+void LibraryPanel::saveCsvTemplate()
 {
     const QString path = QFileDialog::getSaveFileName(
         this, tr("Save CSV Template"),
@@ -416,22 +573,24 @@ void LibraryDialog::saveCsvTemplate()
                              tr("Could not save %1: %2").arg(QDir::toNativeSeparators(path), file.errorString()));
 }
 
-void LibraryDialog::loadTypes()
+void LibraryPanel::loadTypes()
 {
     const QSignalBlocker blocker(m_types);
+    const int current = std::max(0, m_types->currentRow()); // stays on the type that was shown
     m_types->clear();
     for (const WireType &t : m_library.wireTypes)
         m_types->addItem(t.approximate ? tr("%1 (approx.)").arg(t.name) : t.name);
     m_currentType = -1;
     if (!m_library.wireTypes.empty()) {
-        m_types->setCurrentRow(0);
-        showType(0);
+        const int row = std::min(current, int(m_library.wireTypes.size()) - 1);
+        m_types->setCurrentRow(row);
+        showType(row);
     } else {
         showType(-1);
     }
 }
 
-void LibraryDialog::showType(int index)
+void LibraryPanel::showType(int index)
 {
     m_currentType = index;
     m_ods->setRowCount(0);
@@ -448,7 +607,7 @@ void LibraryDialog::showType(int index)
         addOdRow(od);
 }
 
-void LibraryDialog::addOdRow(const WireOuterDiameter &od)
+void LibraryPanel::addOdRow(const WireOuterDiameter &od)
 {
     const int row = m_ods->rowCount();
     m_ods->insertRow(row);
@@ -457,7 +616,7 @@ void LibraryDialog::addOdRow(const WireOuterDiameter &od)
     m_ods->setItem(row, OdValue, new QTableWidgetItem(od.odMm > 0 ? number(od.odMm) : QString()));
 }
 
-bool LibraryDialog::storeType(int index, QString *error)
+bool LibraryPanel::storeType(int index, QString *error)
 {
     if (index < 0 || index >= int(m_library.wireTypes.size()))
         return true;
@@ -484,7 +643,7 @@ bool LibraryDialog::storeType(int index, QString *error)
     return true;
 }
 
-void LibraryDialog::loadSleevings()
+void LibraryPanel::loadSleevings()
 {
     m_sleevings->setRowCount(0);
     for (const Sleeving &s : m_library.sleevings)
@@ -497,7 +656,7 @@ void LibraryDialog::loadSleevings()
     columns->applyWidths();
 }
 
-void LibraryDialog::addSleevingRow(const Sleeving &s)
+void LibraryPanel::addSleevingRow(const Sleeving &s)
 {
     const int row = m_sleevings->rowCount();
     m_sleevings->insertRow(row);
@@ -520,7 +679,7 @@ void LibraryDialog::addSleevingRow(const Sleeving &s)
     m_sleevings->setItem(row, SlApprox, approx);
 }
 
-bool LibraryDialog::storeSleevings(QString *error)
+bool LibraryPanel::storeSleevings(QString *error)
 {
     std::vector<Sleeving> sleevings;
     for (int row = 0; row < m_sleevings->rowCount(); ++row) {
@@ -555,19 +714,14 @@ bool LibraryDialog::storeSleevings(QString *error)
     return true;
 }
 
-void LibraryDialog::accept()
+bool LibraryPanel::save()
 {
     QString error;
-    if (!storeType(m_currentType, &error) || !storeSleevings(&error)
-        || !m_connectorParts->store(&m_library.connectorParts, &error)
-        || !m_pinParts->store(&m_library.pinParts, &error)
-        || !m_bootParts->store(&m_library.bootParts, &error)
-        || !m_identParts->store(&m_library.identParts, &error)
-        || !m_coaxParts->store(&m_library.coaxParts, &error)) {
+    if (!storeAll(&error)) {
         QMessageBox::warning(this, tr("Parts Library"), error);
-        return;
+        return false;
     }
-    m_library.prices = m_prices->prices();
+    takeIncoming();
     // Entries the user changed are theirs now: no longer approximate.
     for (WireType &t : m_library.wireTypes) {
         const WireType *old = m_original.wireType(t.id);
@@ -642,17 +796,31 @@ void LibraryDialog::accept()
         if (!old || compare != p)
             p.approximate = false;
     }
-    QDialog::accept();
+    emit saveRequested();
+    return true;
 }
 
-bool LibraryDialog::storeAll(QString *error)
+bool LibraryPanel::storeAll(QString *error)
 {
+    // Every tab, also after one that is invalid: its edits count (isModified()).
     m_library.prices = m_prices->prices();
-    return storeType(m_currentType, error) && storeSleevings(error)
-           && m_connectorParts->store(&m_library.connectorParts, error)
-           && m_pinParts->store(&m_library.pinParts, error) && m_bootParts->store(&m_library.bootParts, error)
-           && m_identParts->store(&m_library.identParts, error)
-           && m_coaxParts->store(&m_library.coaxParts, error);
+    QStringList errors;
+    auto take = [&](auto store) {
+        QString why;
+        if (!store(&why))
+            errors << why;
+    };
+    take([this](QString *e) { return storeType(m_currentType, e); });
+    take([this](QString *e) { return storeSleevings(e); });
+    take([this](QString *e) { return m_connectorParts->store(&m_library.connectorParts, e); });
+    take([this](QString *e) { return m_pinParts->store(&m_library.pinParts, e); });
+    take([this](QString *e) { return m_bootParts->store(&m_library.bootParts, e); });
+    take([this](QString *e) { return m_identParts->store(&m_library.identParts, e); });
+    take([this](QString *e) { return m_coaxParts->store(&m_library.coaxParts, e); });
+    if (errors.isEmpty())
+        return true;
+    *error = errors.first();
+    return false;
 }
 
 namespace {
@@ -661,11 +829,11 @@ QString pinKindName(PinPartKind kind)
 {
     switch (kind) {
     case PinPartKind::Terminal:
-        return LibraryDialog::tr("Terminal");
+        return LibraryPanel::tr("Terminal");
     case PinPartKind::Seal:
-        return LibraryDialog::tr("Seal");
+        return LibraryPanel::tr("Seal");
     case PinPartKind::Plug:
-        return LibraryDialog::tr("Plug");
+        return LibraryPanel::tr("Plug");
     }
     return {};
 }
@@ -679,10 +847,20 @@ constexpr int kOtherEntryRole = Qt::UserRole;
 constexpr int kOtherFilterRole = Qt::UserRole + 1;
 } // namespace
 
-void LibraryDialog::setOtherLibraries(const std::vector<OtherLibrary> &others, const QString &editableName)
+void LibraryPanel::setOtherLibraries(const std::vector<OtherLibrary> &others, const QString &editableName)
 {
+    if (m_othersPage && (others.empty() || editableName != m_editableName)) {
+        delete m_othersPage; // it names the library the parts are copied to
+        m_othersPage = nullptr;
+        m_others = nullptr;
+        m_othersFilter = nullptr;
+    }
+    m_otherLibraries = others;
+    m_editableName = editableName;
+    if (others.empty())
+        return;
     if (!m_others) {
-        auto *page = new QWidget(this);
+        auto *page = m_othersPage = new QWidget(this);
         auto *notice = new QLabel(
             tr("These parts come from your other parts libraries (Edit > Preferences > Parts libraries) and are "
                "read-only here: their files are never changed. Copy one to %1 to change it; the copy is used "
@@ -704,7 +882,7 @@ void LibraryDialog::setOtherLibraries(const std::vector<OtherLibrary> &others, c
         m_othersFilter->setPlaceholderText(tr("Filter by part number, type, maker, library..."));
         m_othersFilter->setClearButtonEnabled(true);
         m_othersFilter->setAccessibleName(tr("Filter parts in other libraries"));
-        connect(m_othersFilter, &QLineEdit::textChanged, this, &LibraryDialog::filterOthers);
+        connect(m_othersFilter, &QLineEdit::textChanged, this, &LibraryPanel::filterOthers);
         auto *copy = new QPushButton(tr("Copy to %1").arg(editableName), page);
         copy->setObjectName(QStringLiteral("copyOtherEntries"));
         copy->setEnabled(false);
@@ -728,6 +906,13 @@ void LibraryDialog::setOtherLibraries(const std::vector<OtherLibrary> &others, c
         layout->addLayout(buttons);
         m_tabs->addTab(page, tr("Other Libraries"));
     }
+    listOthers();
+}
+
+void LibraryPanel::listOthers()
+{
+    if (!m_others)
+        return;
     m_others->setRowCount(0);
     m_otherEntries.clear();
     Library listed; // what is already on the tab, so an entry in two libraries shows once
@@ -737,7 +922,7 @@ void LibraryDialog::setOtherLibraries(const std::vector<OtherLibrary> &others, c
         putEntry(listed, entry);
         addOtherRow(entry, library);
     };
-    for (const OtherLibrary &other : others) {
+    for (const OtherLibrary &other : m_otherLibraries) {
         for (const WireType &t : other.library.wireTypes)
             offer(t, other.name);
         for (const Sleeving &s : other.library.sleevings)
@@ -757,7 +942,7 @@ void LibraryDialog::setOtherLibraries(const std::vector<OtherLibrary> &others, c
     filterOthers();
 }
 
-void LibraryDialog::filterOthers()
+void LibraryPanel::filterOthers()
 {
     if (!m_others)
         return;
@@ -770,7 +955,7 @@ void LibraryDialog::filterOthers()
     }
 }
 
-void LibraryDialog::addOtherRow(const OtherEntry &entry, const QString &library)
+void LibraryPanel::addOtherRow(const OtherEntry &entry, const QString &library)
 {
     struct Text
     {
@@ -780,14 +965,14 @@ void LibraryDialog::addOtherRow(const OtherEntry &entry, const QString &library)
     };
     struct Visitor
     {
-        Text operator()(const WireType &t) const { return {LibraryDialog::tr("Wire type"), t.name, {}, t.approximate}; }
+        Text operator()(const WireType &t) const { return {LibraryPanel::tr("Wire type"), t.name, {}, t.approximate}; }
         Text operator()(const Sleeving &s) const
         {
-            return {LibraryDialog::tr("Sleeving"), s.family + u' ' + s.sizeLabel, {}, s.approximate};
+            return {LibraryPanel::tr("Sleeving"), s.family + u' ' + s.sizeLabel, {}, s.approximate};
         }
         Text operator()(const ConnectorPart &p) const
         {
-            return {LibraryDialog::tr("Connector"), p.partNumber, p.description, p.approximate, {p.manufacturer, p.family}};
+            return {LibraryPanel::tr("Connector"), p.partNumber, p.description, p.approximate, {p.manufacturer, p.family}};
         }
         Text operator()(const PinPart &p) const
         {
@@ -795,15 +980,15 @@ void LibraryDialog::addOtherRow(const OtherEntry &entry, const QString &library)
         }
         Text operator()(const BootPart &p) const
         {
-            return {LibraryDialog::tr("Boot"), p.partNumber, p.description, p.approximate, {p.manufacturer, p.family}};
+            return {LibraryPanel::tr("Boot"), p.partNumber, p.description, p.approximate, {p.manufacturer, p.family}};
         }
         Text operator()(const CoaxPart &p) const
         {
-            return {LibraryDialog::tr("Coax"), p.partNumber, p.description, p.approximate, {p.manufacturer}};
+            return {LibraryPanel::tr("Coax"), p.partNumber, p.description, p.approximate, {p.manufacturer}};
         }
         Text operator()(const IdentPart &p) const
         {
-            return {LibraryDialog::tr("Ident marker"), LibraryDialog::tr("%1 (digit %2)").arg(p.partNumber).arg(p.digit),
+            return {LibraryPanel::tr("Ident marker"), LibraryPanel::tr("%1 (digit %2)").arg(p.partNumber).arg(p.digit),
                     p.description, p.approximate, {p.manufacturer, p.family}};
         }
     };
@@ -821,7 +1006,7 @@ void LibraryDialog::addOtherRow(const OtherEntry &entry, const QString &library)
     m_otherEntries.push_back(entry);
 }
 
-bool LibraryDialog::copyOtherEntries(QList<int> rows)
+bool LibraryPanel::copyOtherEntries(QList<int> rows)
 {
     if (!m_others || rows.isEmpty())
         return false;
@@ -843,7 +1028,7 @@ bool LibraryDialog::copyOtherEntries(QList<int> rows)
         const OtherEntry entry = m_otherEntries[size_t(index)];
         putEntry(m_library, entry);
         // As if it had always been here: copied unchanged it keeps its "approximate" flag
-        // (accept() only clears that for entries changed against m_original).
+        // (save() only clears that for entries changed against m_original).
         putEntry(m_original, entry);
         m_others->removeRow(row);
     }
@@ -854,6 +1039,7 @@ bool LibraryDialog::copyOtherEntries(QList<int> rows)
     m_bootParts->load(m_library.bootParts);
     m_identParts->load(m_library.identParts);
     m_coaxParts->load(m_library.coaxParts);
+    updateButtons();
     return true;
 }
 

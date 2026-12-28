@@ -80,7 +80,7 @@ QString cutLineNote(const CutLine &line, const QString &notRouted, const QString
 
 // A bought cable, or the braid / foil of a built shielded cable, by part number. Each cable
 // is one piece as long as the run its conductors share (calc::cableRunLengthMm), rounded up
-// like wires.
+// like wires, or as typed for it (calc::cableTypedLengthMm).
 struct CableLine
 {
     enum class Kind { Cable, Coax, ShieldBraid };

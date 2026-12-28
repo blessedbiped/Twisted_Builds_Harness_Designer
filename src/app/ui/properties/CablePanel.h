@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 
+#include <QSet>
 #include <QWidget>
 
 class QCheckBox;
@@ -32,6 +33,9 @@ signals:
 
 private:
     void commit();
+    void commitLength();
+    // The wires a length typed for the cable goes to.
+    QSet<QString> lengthWires() const;
 
     Document *m_document;
     QString m_id;
@@ -40,6 +44,8 @@ private:
     QLineEdit *m_layLength;
     QLabel *m_layUnits;
     QLabel *m_layLabel = nullptr;
+    QLineEdit *m_lengthOverride; // #34: kept on the wires (Wire::lengthOverrideMm)
+    QLabel *m_lengthUnits;
     QComboBox *m_source;
     QCheckBox *m_coax; // #34: shown for a cable of one wire
     QLineEdit *m_partNumber;

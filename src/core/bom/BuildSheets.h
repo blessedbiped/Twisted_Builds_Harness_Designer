@@ -61,6 +61,11 @@ struct PinoutTable
     QString premadePartNumber;
     QString itemId;      // the connector or splice
     bool splice = false;
+    // #45, connectors, set by printedPinoutTables(): the cavities listed, of how many, and the
+    // left out ones that do have wires, as text ("5, 7-9").
+    int cavities = 0;
+    int cavitiesShown = 0;
+    QString wiredLeftOut;
 };
 
 // Connectors (every pin, in pin order; each pin's wires in model order), then splices that
@@ -68,6 +73,9 @@ struct PinoutTable
 // are left out; a factory connector lists only its pins with other wires, and none at all
 // without them.
 std::vector<PinoutTable> pinoutTables(const Harness &harness);
+// #45: the same as printed: of each connector only the pins it prints (Connector::printedPins). A
+// contact with several lines is listed whole or not at all.
+std::vector<PinoutTable> printedPinoutTables(const Harness &harness);
 
 // Suggested tooling (#27): one line per terminal, seal or cavity plug to buy (as the BOM
 // counts them: not what comes with a pre-made part, nor factory parts) whose library entry

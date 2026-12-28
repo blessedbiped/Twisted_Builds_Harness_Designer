@@ -368,7 +368,9 @@ Bom buildBom(const Harness &harness, const Library &library)
                 line.lengthMm += length.cutMm;
             else
                 ++line.piecesWithoutLength;
-        } else if (const auto run = calc::cableRunLengthMm(graph, harness, c))
+        } else if (const auto typed = calc::cableTypedLengthMm(harness, c))
+            line.lengthMm += *typed; // exactly as typed, like a wire's
+        else if (const auto run = calc::cableRunLengthMm(graph, harness, c))
             line.lengthMm += calc::roundUpToIncrement(*run, settings.lengthRoundingIncrementMm);
         else
             ++line.piecesWithoutLength;

@@ -124,6 +124,8 @@ private:
     void refreshBoots();
     void openPatternDialog();
     void commitShownPins();
+    // #45: the pins its printed pinout lists.
+    void commitPrintedPins(PrintedPins printed);
     void refreshPicture();
 
     Document *m_document;
@@ -152,6 +154,8 @@ private:
     QCheckBox *m_collapsed;
     QSpinBox *m_visibleRows;
     QLineEdit *m_shownPins; // pins shown on the current sheet, e.g. "1-25, 61"
+    QComboBox *m_printedPins; // #45
+    QLineEdit *m_printList;
     QString m_sheet;
     PinTableModel *m_pins;
     QTableView *m_table;

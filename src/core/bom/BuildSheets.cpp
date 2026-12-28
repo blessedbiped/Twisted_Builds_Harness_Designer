@@ -6,6 +6,8 @@
 #include "model/Queries.h"
 
 #include <QCoreApplication>
+#include <QHash>
+#include <QSet>
 
 #include <algorithm>
 
@@ -185,6 +187,43 @@ std::vector<PinoutTable> pinoutTables(const Harness &harness)
         }
         if (!table.rows.empty())
             tables.push_back(std::move(table));
+    }
+    return tables;
+}
+
+std::vector<PinoutTable> printedPinoutTables(const Harness &harness)
+{
+    std::vector<PinoutTable> tables = pinoutTables(harness);
+    for (PinoutTable &table : tables) {
+        const auto connector = std::find_if(harness.connectors.begin(), harness.connectors.end(),
+                                            [&](const Connector &c) { return c.id == table.itemId; });
+        if (connector == harness.connectors.end())
+            continue; // a splice
+        const Connector &c = *connector;
+        QHash<QString, size_t> cavityOf; // pin id -> cavity
+        const std::vector<PinSpan> spans = tbh::cavities(c.pins);
+        for (size_t s = 0; s < spans.size(); ++s)
+            for (size_t i = spans[s].first; i < spans[s].first + spans[s].count; ++i)
+                cavityOf.insert(c.pins[i].id, s);
+        QSet<size_t> listed, printed, wired;
+        for (const PinoutRow &r : table.rows) {
+            const size_t cavity = cavityOf.value(r.pinId);
+            listed.insert(cavity);
+            const bool used = !r.wireId.isEmpty() || r.cavityPlug || !r.notes.isEmpty();
+            if (c.printedPins == PrintedPins::All || (c.printedPins == PrintedPins::Used && used)
+                || (c.printedPins == PrintedPins::Chosen && c.printPinIds.contains(r.pinId)))
+                printed.insert(cavity);
+            if (!r.wireId.isEmpty())
+                wired.insert(cavity);
+        }
+        std::erase_if(table.rows, [&](const PinoutRow &r) { return !printed.contains(cavityOf.value(r.pinId)); });
+        table.cavities = int(listed.size());
+        table.cavitiesShown = int(printed.size());
+        QStringList leftOut;
+        for (const Pin &p : c.pins)
+            if (const size_t cavity = cavityOf.value(p.id); wired.contains(cavity) && !printed.contains(cavity))
+                leftOut << p.id;
+        table.wiredLeftOut = shownPinsText(c, leftOut);
     }
     return tables;
 }

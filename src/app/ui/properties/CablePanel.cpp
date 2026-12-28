@@ -46,6 +46,8 @@ CablePanel::CablePanel(Document *document, QWidget *parent)
     , m_twisted(new QCheckBox(tr("&Twisted"), this))
     , m_layLength(new QLineEdit(this))
     , m_layUnits(new QLabel(this))
+    , m_lengthOverride(new QLineEdit(this))
+    , m_lengthUnits(new QLabel(this))
     , m_source(new QComboBox(this))
     , m_coax(new QCheckBox(tr("Coa&x"), this))
     , m_partNumber(new QLineEdit(this))
@@ -65,6 +67,9 @@ CablePanel::CablePanel(Document *document, QWidget *parent)
     m_layLength->setPlaceholderText(tr("not set"));
     m_layLength->setAccessibleName(tr("One twist every"));
     m_layLength->setToolTip(tr("Length of one full twist, printed on the build sheets. Empty = not set."));
+    m_lengthOverride->setAccessibleName(tr("Length override"));
+    m_lengthOverride->setToolTip(tr("The length to cut every wire of this cable to, its shield too, in place of the "
+                                    "calculated one. Empty = calculated."));
     m_jacket->setPlaceholderText(tr("not set"));
     m_jacket->setAccessibleName(tr("Jacket diameter"));
     m_jacket->setToolTip(tr("Outer diameter of the cable. Bundle sizes use it where all its wires run."));
@@ -98,6 +103,7 @@ CablePanel::CablePanel(Document *document, QWidget *parent)
     form->addRow(QString(), m_twisted);
     m_layLabel = buddyLabel(tr("One twist ever&y:"), m_layLength);
     form->addRow(m_layLabel, withUnits(m_layLength, m_layUnits));
+    form->addRow(buddyLabel(tr("Len&gth override:"), m_lengthOverride), withUnits(m_lengthOverride, m_lengthUnits));
     form->addRow(tr("&Source:"), m_source);
     form->addRow(QString(), m_coax);
     form->addRow(tr("Cable part nu&mber:"), m_partNumber);
@@ -123,6 +129,7 @@ CablePanel::CablePanel(Document *document, QWidget *parent)
 
     for (QLineEdit *edit : {m_label, m_layLength, m_partNumber, m_impedance, m_jacket, m_shieldPartNumber})
         connect(edit, &QLineEdit::editingFinished, this, &CablePanel::commit);
+    connect(m_lengthOverride, &QLineEdit::editingFinished, this, &CablePanel::commitLength);
     connect(m_twisted, &QCheckBox::toggled, this, &CablePanel::commit);
     connect(m_coax, &QCheckBox::toggled, this, &CablePanel::commit);
     connect(m_coaxParts, qOverload<const QString &>(&QCompleter::activated), this, &CablePanel::commit, Qt::QueuedConnection);
@@ -160,7 +167,7 @@ void CablePanel::refresh()
         return;
     const Units units = h.info.units;
     const QSignalBlocker b1(m_label), b2(m_twisted), b3(m_layLength), b4(m_source), b5(m_partNumber), b6(m_jacket),
-        b7(m_shieldPartNumber), b8(m_coax), b9(m_impedance);
+        b7(m_shieldPartNumber), b8(m_coax), b9(m_impedance), b10(m_lengthOverride);
     const Library &library = m_document->model()->library();
     const bool one = c->singleConductor();
     m_coax->setVisible(one);
@@ -187,6 +194,20 @@ void CablePanel::refresh()
     m_layLength->setEnabled(c->twisted);
     m_layUnits->setText(unitsSymbol(units));
     m_jacketUnits->setText(unitsSymbol(units));
+    m_lengthUnits->setText(unitsSymbol(units));
+    std::optional<double> typed;
+    bool same = true;
+    bool first = true;
+    for (const QString &id : lengthWires()) {
+        const Wire *w = m_document->model()->find<Wire>(id);
+        if (!w)
+            continue;
+        same = same && (first || w->lengthOverrideMm == typed);
+        typed = w->lengthOverrideMm;
+        first = false;
+    }
+    m_lengthOverride->setText(same && typed ? QLocale().toString(mmToUnits(*typed, units), 'f', 2) : QString());
+    m_lengthOverride->setPlaceholderText(same ? tr("none") : tr("(multiple)"));
     m_source->setCurrentIndex(m_source->findData(int(c->source)));
     m_source->setEnabled(!c->coax);
     const bool bought = c->source == CableSource::Bought;
@@ -209,6 +230,37 @@ void CablePanel::refresh()
     m_shieldPartNumber->setText(c->shieldPartNumber);
     m_shieldPartNumber->setEnabled(shield && !bought);
     m_notes->setTextIfDifferent(c->notes);
+}
+
+QSet<QString> CablePanel::lengthWires() const
+{
+    const Cable *c = m_document->model()->find<Cable>(m_id);
+    if (!c)
+        return {};
+    QSet<QString> ids(c->wireIds.begin(), c->wireIds.end());
+    // The shield of a single wire goes with that wire by itself (setLengthOverride()).
+    if (c->shielded() && !c->singleConductor())
+        ids.insert(c->shieldWireId);
+    return ids;
+}
+
+void CablePanel::commitLength()
+{
+    if (!m_lengthOverride->isModified())
+        return; // not typed in: the shown text is rounded, or empty for "(multiple)"
+    std::optional<double> mm;
+    if (!m_lengthOverride->text().trimmed().isEmpty()) {
+        mm = readTypedLength(m_lengthOverride, m_document->model()->harness().info.units);
+        if (!mm) {
+            refresh();
+            return;
+        }
+    }
+    auto command = setLengthOverride(m_document->model(), lengthWires(), mm);
+    if (command->childCount() > 0)
+        m_document->undoStack()->push(command.release());
+    else
+        refresh(); // e.g. a pre-made lead always has a length: shown again
 }
 
 void CablePanel::commit()
