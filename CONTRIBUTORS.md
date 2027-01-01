@@ -1,5 +1,7 @@
 # Contributors
 
+<!-- The same list is at the bottom of README.md: change both. -->
+
 Twisted Builds Harness Designer is made by Dale Follett (Twisted Builds), with help from the people
 below. Thank you!
 

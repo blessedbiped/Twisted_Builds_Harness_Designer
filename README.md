@@ -353,11 +353,30 @@ How the installers are built is described in [packaging/README.md](packaging/REA
 Harness files use the `.tbh` extension: a zip of human-readable JSON documents.
 See [docs/file-format.md](docs/file-format.md).
 
-## Contributors
-
-The people who helped make this program are in [CONTRIBUTORS.md](CONTRIBUTORS.md). To help too, see
-[CONTRIBUTING.md](CONTRIBUTING.md).
-
 ## License
 
 GNU General Public License v3.0 or later. See [LICENSE](LICENSE).
+
+## Contributors
+
+Twisted Builds Harness Designer is made by Dale Follett (Twisted Builds), with help from the people
+below. Thank you! <!-- The same list is in CONTRIBUTORS.md: change both. -->
+
+### Code and connector data
+
+| Who | What |
+|---|---|
+| [th3cavalry](https://github.com/th3cavalry) | The first 50 devices in the Connector Library, from [Loomwerks](https://github.com/th3cavalry/loomwerks) |
+| Kęstutis Česnavičius | Pinouts for 154 more devices in the Connector Library: Ecumaster, Haltech, Link and AiM, and the factory ECUs and sensors |
+| [intuitivetuningllc-cmd](https://github.com/intuitivetuningllc-cmd) | Wire routing, connector, boot and protection layer features, and parts data, from their version of the program |
+
+### Bug reports and ideas
+
+People who opened issues on GitHub, by username:
+[4ttl](https://github.com/4ttl), [850874](https://github.com/850874),
+[blessedbiped](https://github.com/blessedbiped), [bravo685](https://github.com/bravo685),
+[gio-start](https://github.com/gio-start), [risingsunrevival](https://github.com/risingsunrevival),
+[socorob](https://github.com/socorob), [urima](https://github.com/urima).
+
+To help too, or to have your name added, changed or left out, see [CONTRIBUTING.md](CONTRIBUTING.md) and
+[CONTRIBUTORS.md](CONTRIBUTORS.md).
