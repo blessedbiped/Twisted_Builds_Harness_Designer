@@ -3,16 +3,17 @@
 ## 0.1.4 (in progress)
 
 ### Built-in connectors
-- **ECUs, power boxes, dashes and more, with their pinouts** ([#31](https://github.com/twisted-builds-llc/Twisted_Builds_Harness_Designer/issues/31)): *Place > Add Built-in
-  Connector...* (**D**) has 204 devices with 470 plugs, from AEM, AiM, Ecumaster, Emtron, FuelTech, Haltech,
+- **ECUs, power boxes, dashes and more, with their pinouts** ([#31](https://github.com/twisted-builds-llc/Twisted_Builds_Harness_Designer/issues/31)): *Place > Connector
+  Library...* (**D**) has 204 devices with 470 plugs, from AEM, AiM, Ecumaster, Emtron, FuelTech, Haltech,
   Holley, Link, MaxxECU, MoTeC and others. They are sorted into aftermarket ECUs, aftermarket devices, factory
-  ECUs, and factory sensors and devices, then by maker; the list can also show one group or kind only. Most
+  ECUs, and factory sensors and devices, then by maker; the list can also show one group or kind only. Click a maker's name to
+  open or close it. Most
   factory ECUs have only the pins that plug-and-play adapters use. Search or pick one, see its pins, pin layout and a link to the
   maker's document, tick the plugs you need, and they are added side by side with every pin named.
   **The pinouts are not verified**: check them against the maker's latest before wiring. The library
   started from [Loomwerks](https://github.com/th3cavalry/loomwerks) by th3cavalry, with thanks.
-- **Your own devices** ([#31](https://github.com/twisted-builds-llc/Twisted_Builds_Harness_Designer/issues/31)): select connectors you have drawn and use *Edit > Save Selection as
-  Device...* (or right-click). They join the same list, ready for the next harness. *Save to File...* and
+- **Your own devices** ([#31](https://github.com/twisted-builds-llc/Twisted_Builds_Harness_Designer/issues/31)): select connectors you have drawn and use *Edit > Add Selection to
+  Connector Library...* (or right-click). They join the same list, ready for the next harness. *Save to File...* and
   *Import...* in the dialog pass devices on as files, and a shared library folder shares them with a team.
   One of yours with the same maker and name as a built-in device takes its place, e.g. to correct a pinout.
 - **Locked pinouts** ([#31](https://github.com/twisted-builds-llc/Twisted_Builds_Harness_Designer/issues/31)): these connectors come locked, so their pin names, circuits and pin

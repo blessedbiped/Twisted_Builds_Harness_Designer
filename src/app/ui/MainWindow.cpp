@@ -894,8 +894,8 @@ void MainWindow::createMenus()
     saveAssembly->setStatusTip(tr("Save the selected connectors and the wires between them to insert in other drawings"));
     QAction *savePremade = edit->addAction(tr("Save Selection as Pre-made &Part..."), this, &MainWindow::saveSelectionAsPremade);
     savePremade->setStatusTip(tr("Save the selection as a pigtail or patch cord bought ready-made under one part number"));
-    QAction *saveDevice = edit->addAction(tr("Save Selection as De&vice..."), this, &MainWindow::saveSelectionAsDevice);
-    saveDevice->setStatusTip(tr("Save the selected connectors, with their pinouts, to add with Place > Add Built-in Connector"));
+    QAction *saveDevice = edit->addAction(tr("Add Selection to Connector Librar&y..."), this, &MainWindow::saveSelectionAsDevice);
+    saveDevice->setStatusTip(tr("Save the selected connectors, with their pinouts, to add with Place > Connector Library"));
     connect(view, &SchematicView::saveAsAssemblyRequested, this, &MainWindow::saveSelectionAsAssembly);
     connect(view, &SchematicView::saveAsDeviceRequested, this, &MainWindow::saveSelectionAsDevice);
     QAction *del = canvasAction(edit, tr("&Delete"), QKeySequence::Delete, [view] { view->deleteSelection(); },
@@ -983,11 +983,10 @@ void MainWindow::createMenus()
     selectTool->setChecked(true);
     QAction *addConnector = toolAction(view, nullptr, tr("Add Connector"), QKeySequence(Qt::Key_C),
                                        tr("Add a connector (C)"), [view] { view->addConnector(); });
-    QAction *addDevice = toolAction(view, nullptr, tr("Add Built-in Connector..."), QKeySequence(Qt::Key_D),
+    QAction *addDevice = toolAction(view, nullptr, tr("Connector Library..."), QKeySequence(Qt::Key_D),
                                     tr("Add the plugs of an engine ECU, power box, dash or other device, with the "
                                        "maker's pinout (D)"),
                                     [this] { addBuiltInConnector(); });
-    addDevice->setIconText(tr("Add Built-in")); // on the toolbar
     QAction *addRfConnector = toolAction(view, nullptr, tr("Add RF Connector"), QKeySequence(),
                                          tr("Add a connector for coax, such as an SMA or BNC: a center contact and a "
                                             "shell the shield lands on"),
@@ -1580,7 +1579,7 @@ void MainWindow::saveSelectionAsDevice()
         if (connectors.empty())
             statusBar()->showMessage(problem, 5000);
         else
-            QMessageBox::warning(this, tr("Save as Device"), problem);
+            QMessageBox::warning(this, tr("Add to Connector Library"), problem);
         return;
     }
     const QString folder = m_libraries.writableFolder;
@@ -1589,7 +1588,7 @@ void MainWindow::saveSelectionAsDevice()
         const Device device = dialog.device();
         if (!saveDeviceAsking(&dialog, folder, device))
             continue;
-        statusBar()->showMessage(tr("Saved %1. Add it with Place > Add Built-in Connector...").arg(device.fullName()), 5000);
+        statusBar()->showMessage(tr("Saved %1. Add it with Place > Connector Library...").arg(device.fullName()), 5000);
         return;
     }
 }

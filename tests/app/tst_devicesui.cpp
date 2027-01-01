@@ -162,21 +162,56 @@ private slots:
         QCOMPARE(byId(u"motec-m150"_s)->group, DeviceGroup::AftermarketEcu);
     }
 
-    // A saved device goes where its kind usually does, unless another group is picked.
+    // A click on a maker's name opens it, another closes it; the arrow and the devices work as before.
+    void clickOpensMaker()
+    {
+        DeviceDialog dialog{QString()};
+        dialog.show();
+        auto *tree = dialog.findChild<QTreeWidget *>();
+        QTreeWidgetItem *holley = nullptr;
+        for (int i = 0; i < tree->topLevelItem(0)->childCount(); ++i)
+            if (tree->topLevelItem(0)->child(i)->text(0) == u"Holley"_s)
+                holley = tree->topLevelItem(0)->child(i);
+        QVERIFY(holley);
+        auto click = [&](QTreeWidgetItem *item, int dx) {
+            tree->scrollToItem(item);
+            const QRect r = tree->visualItemRect(item);
+            QTest::mouseClick(tree->viewport(), Qt::LeftButton, {}, {r.left() + dx, r.center().y()});
+            QTest::qWait(QApplication::doubleClickInterval() + 50); // the next one is a click of its own
+        };
+        QVERIFY(!holley->isExpanded());
+        click(holley, 15);
+        QVERIFY(holley->isExpanded());
+        click(holley->child(0), 15);
+        QCOMPARE(dialog.device()->manufacturer, u"Holley"_s);
+        QVERIFY(holley->isExpanded());
+        click(holley, 15);
+        QVERIFY(!holley->isExpanded());
+        click(holley, -tree->indentation() / 2); // the arrow: once, not twice
+        QVERIFY(holley->isExpanded());
+        click(tree->topLevelItem(0), 15); // a group
+        QVERIFY(!tree->topLevelItem(0)->isExpanded());
+    }
+
+    // Kind and group start blank, and nothing is saved before both are picked.
     void groupOfOwnDevice()
     {
         SaveDeviceDialog save(u"your library"_s, {});
         const QList<QComboBox *> boxes = save.findChildren<QComboBox *>();
         QCOMPARE(boxes.size(), 2);
         QComboBox *kind = boxes[0], *group = boxes[1];
-        QCOMPARE(save.device().group, DeviceGroup::AftermarketEcu);
-        kind->setCurrentIndex(kind->findText(u"Dashes and displays"_s));
-        QCOMPARE(save.device().group, DeviceGroup::AftermarketDevice);
-        group->setCurrentIndex(group->findText(u"Factory sensors and devices"_s));
-        emit group->activated(group->currentIndex()); // as a click does
+        QCOMPARE(kind->currentIndex(), -1);
+        QCOMPARE(group->currentIndex(), -1);
+        save.findChildren<QLineEdit *>()[0]->setText(u"GM"_s);
+        save.findChildren<QLineEdit *>()[1]->setText(u"TPS"_s);
+        QVERIFY(!button(save, u"Save"_s)->isEnabled());
         kind->setCurrentIndex(kind->findText(u"Sensors"_s));
-        QCOMPARE(save.device().group, DeviceGroup::FactoryDevice);
+        QCOMPARE(group->currentIndex(), -1);
+        QVERIFY(!button(save, u"Save"_s)->isEnabled());
+        group->setCurrentIndex(group->findText(u"Factory sensors and devices"_s));
+        QVERIFY(button(save, u"Save"_s)->isEnabled());
         QCOMPARE(save.device().kind, DeviceKind::Sensor);
+        QCOMPARE(save.device().group, DeviceGroup::FactoryDevice);
     }
 
     // Pins as the contributed sheets have them.
@@ -352,6 +387,8 @@ private slots:
         const QList<QLineEdit *> fields = save.findChildren<QLineEdit *>();
         fields[0]->setText(u"Acme"_s);
         fields[1]->setText(u"Box 9"_s);
+        for (QComboBox *box : save.findChildren<QComboBox *>())
+            box->setCurrentIndex(1);
         QVERIFY(button(save, u"Save"_s)->isEnabled());
         QVERIFY(saveDeviceAsking(nullptr, {}, save.device()));
         const QString path = libraryStore::devicePath({}, u"acme-box-9"_s);
@@ -421,7 +458,7 @@ private slots:
         view->addDevice(*byId(u"motec-m150"_s), {1}, {}); // left selected
         QAction *save = nullptr;
         for (QAction *action : window.findChildren<QAction *>())
-            if (action->text().remove(u'&') == u"Save Selection as Device..."_s)
+            if (action->text().remove(u'&') == u"Add Selection to Connector Library..."_s)
                 save = action;
         QVERIFY(save);
         QTimer::singleShot(0, qApp, [] {
@@ -429,6 +466,8 @@ private slots:
             QVERIFY(dialog);
             dialog->findChildren<QLineEdit *>()[0]->setText(u"Mine"_s);
             dialog->findChildren<QLineEdit *>()[1]->setText(u"Box"_s);
+            for (QComboBox *box : dialog->findChildren<QComboBox *>())
+                box->setCurrentIndex(1);
             dialog->accept();
         });
         save->trigger();
@@ -436,6 +475,8 @@ private slots:
         QVERIFY(device);
         QCOMPARE(device->plugs.size(), size_t(1));
         QCOMPARE(device->plugs[0].pins.size(), size_t(26));
+        if (const QString dir = qEnvironmentVariable("TBH_SCREENSHOT_DIR"); !dir.isEmpty())
+            QVERIFY(window.grab().save(dir + u"/device-toolbar.png"_s));
     }
 
     // A team's shared folder: its devices are listed, and deleted only if edits go to that library.

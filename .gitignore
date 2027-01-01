@@ -7,3 +7,4 @@ CMakeLists.txt.user*
 /test_harness/
 /dist/
 /contributed_pinouts/
+/local_pictures_for_Claude/

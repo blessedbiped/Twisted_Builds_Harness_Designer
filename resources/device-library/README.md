@@ -1,7 +1,7 @@
 # Built-in connectors (unverified)
 
 ECUs, transmission controllers, power boxes, CAN gateways, dashes and sensors, with the plugs a harness
-needs for them and the maker's pinout filled in (*Place > Add Built-in Connector...*). One JSON file per
+needs for them and the maker's pinout filled in (*Place > Connector Library...*). One JSON file per
 device. Every `*.json` file in this folder is built into the program.
 
 **These pinouts are not verified.** They were read from the makers' documents, but a maker changes pins

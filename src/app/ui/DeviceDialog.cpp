@@ -60,7 +60,7 @@ DeviceDialog::DeviceDialog(const QString &writableFolder, QWidget *parent)
     , m_save(nullptr)
     , m_problems(new QLabel(this))
 {
-    setWindowTitle(tr("Add Built-in Connector"));
+    setWindowTitle(tr("Connector Library"));
 
     m_search->setPlaceholderText(tr("Search maker, device or part number"));
     m_search->setClearButtonEnabled(true);
@@ -68,6 +68,7 @@ DeviceDialog::DeviceDialog(const QString &writableFolder, QWidget *parent)
     m_kind->setAccessibleName(tr("Kind of device"));
     m_tree->setHeaderHidden(true);
     m_tree->setAccessibleName(tr("Devices"));
+    m_tree->setExpandsOnDoubleClick(false); // a click on the name does it
 
     m_title->setTextFormat(Qt::PlainText);
     QFont bold = m_title->font();
@@ -113,6 +114,11 @@ DeviceDialog::DeviceDialog(const QString &writableFolder, QWidget *parent)
     connect(m_search, &QLineEdit::textChanged, this, &DeviceDialog::fillTree);
     connect(m_kind, &QComboBox::currentIndexChanged, this, &DeviceDialog::fillTree);
     connect(m_tree, &QTreeWidget::currentItemChanged, this, &DeviceDialog::showDevice);
+    // A group or maker opens and closes by its name too (a click on its arrow does not get here).
+    connect(m_tree, &QTreeWidget::itemClicked, this, [](QTreeWidgetItem *item) {
+        if (item->childCount() > 0)
+            item->setExpanded(!item->isExpanded());
+    });
     connect(m_plugs, &QListWidget::currentRowChanged, this, &DeviceDialog::showPlug);
     connect(m_plugs, &QListWidget::itemChanged, this, &DeviceDialog::updateAdd);
     connect(m_firmware, &QComboBox::currentIndexChanged, this, &DeviceDialog::showPlug);
@@ -372,7 +378,9 @@ void DeviceDialog::showDevice()
     }
     m_firmwareLabel->setVisible(d && !d->firmware.empty());
     m_firmware->setVisible(d && !d->firmware.empty());
-    m_title->setText(d ? d->fullName() : tr("No device matches the search"));
+    m_title->setText(d ? d->fullName()
+                       : m_tree->currentItem() ? tr("Pick a device in the list")
+                                               : tr("No device matches the search"));
     QStringList about;
     if (d) {
         const QString title = d->sourceTitle.toHtmlEscaped();
@@ -451,11 +459,11 @@ SaveDeviceDialog::SaveDeviceDialog(const QString &libraryName, std::vector<Conne
     , m_sourceUrl(new QLineEdit(this))
     , m_notes(new QPlainTextEdit(this))
 {
-    setWindowTitle(tr("Save as Device"));
+    setWindowTitle(tr("Add to Connector Library"));
     QStringList labels;
     for (const Connector &c : m_connectors)
         labels << c.label;
-    auto *intro = new QLabel(tr("Saves these connectors to add again with Place > Add Built-in Connector...: %1. Their pin "
+    auto *intro = new QLabel(tr("Adds %1 to the Connector Library, ready for the next harness. Pin "
                                 "names, circuits, part numbers and pictures are kept; wires, terminals and seals are not "
                                 "(Save as Assembly keeps those). It is saved in %2.")
                                  .arg(labels.join(u", "_s), libraryName),
@@ -469,13 +477,11 @@ SaveDeviceDialog::SaveDeviceDialog(const QString &libraryName, std::vector<Conne
         m_kind->addItem(deviceKindName(kind), int(kind));
     for (const DeviceGroup group : kGroups)
         m_group->addItem(deviceGroupName(group), int(group));
-    // The usual group of the kind, until the user picks one.
-    const auto followKind = [this] {
-        m_group->setCurrentIndex(m_group->findData(int(defaultDeviceGroup(DeviceKind(m_kind->currentData().toInt())))));
-    };
-    followKind();
-    const auto following = connect(m_kind, &QComboBox::currentIndexChanged, this, followKind);
-    connect(m_group, &QComboBox::activated, this, [following] { disconnect(following); });
+    // Blank until picked, so that a sensor does not end up with the ECUs unnoticed.
+    for (QComboBox *box : {m_kind, m_group}) {
+        box->setPlaceholderText(tr("Pick one"));
+        box->setCurrentIndex(-1);
+    }
     m_sourceTitle->setPlaceholderText(tr("Optional, e.g. Installation manual, page 12"));
     m_sourceUrl->setPlaceholderText(tr("Optional, https://..."));
     m_notes->setPlaceholderText(tr("Optional, anything to know before wiring"));
@@ -493,10 +499,14 @@ SaveDeviceDialog::SaveDeviceDialog(const QString &libraryName, std::vector<Conne
     auto *buttons = new QDialogButtonBox(QDialogButtonBox::Save | QDialogButtonBox::Cancel, this);
     QPushButton *save = buttons->button(QDialogButtonBox::Save);
     save->setEnabled(false);
+    const auto updateSave = [this, save] {
+        save->setEnabled(!m_maker->text().trimmed().isEmpty() && !m_name->text().trimmed().isEmpty()
+                         && m_kind->currentIndex() >= 0 && m_group->currentIndex() >= 0);
+    };
     for (QLineEdit *edit : {m_maker, m_name})
-        connect(edit, &QLineEdit::textChanged, save, [this, save] {
-            save->setEnabled(!m_maker->text().trimmed().isEmpty() && !m_name->text().trimmed().isEmpty());
-        });
+        connect(edit, &QLineEdit::textChanged, save, updateSave);
+    for (QComboBox *box : {m_kind, m_group})
+        connect(box, &QComboBox::currentIndexChanged, save, updateSave);
     connect(buttons, &QDialogButtonBox::accepted, this, &QDialog::accept);
     connect(buttons, &QDialogButtonBox::rejected, this, &QDialog::reject);
     auto *layout = new QVBoxLayout(this);

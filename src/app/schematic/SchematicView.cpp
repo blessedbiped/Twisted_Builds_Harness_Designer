@@ -2009,7 +2009,7 @@ void SchematicView::contextMenuEvent(QContextMenuEvent *event)
             QTimer::singleShot(0, this, [this] { emit saveAsAssemblyRequested(); });
         });
     if (!s.connectors.isEmpty())
-        menu.addAction(tr("Save as Device..."), this, [this] {
+        menu.addAction(tr("Add to Connector Library..."), this, [this] {
             QTimer::singleShot(0, this, [this] { emit saveAsDeviceRequested(); });
         });
     if (!s.connectors.isEmpty() || !s.splices.isEmpty() || !s.freeEnds.isEmpty() || !s.wires.isEmpty())

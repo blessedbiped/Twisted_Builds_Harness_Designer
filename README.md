@@ -275,8 +275,8 @@ in the drawing gets a number (`ECU-2`), and parts you don't have in your librari
 with the assembly.
 
 **Your own devices (0.1.4).** Draw the connectors of a device once (an ECU's plugs, with their pin
-names and circuits), select them and use **Edit > Save Selection as Device...** (or right-click). They
-are then in **Place > Add Built-in Connector...** with the built-in ones, and come with a locked
+names and circuits), select them and use **Edit > Add Selection to Connector Library...** (or right-click). They
+are then in **Place > Connector Library...** with the built-in ones, and come with a locked
 pinout like those. A device keeps pin names, circuits, part numbers and pictures; wires, terminals
 and seals are left out (an assembly keeps those). Each is a `.json` file in a `devices` folder beside your
 library, or beside the shared library your edits go to. **Save to File...** and **Import...** in that
