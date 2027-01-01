@@ -894,7 +894,10 @@ void MainWindow::createMenus()
     saveAssembly->setStatusTip(tr("Save the selected connectors and the wires between them to insert in other drawings"));
     QAction *savePremade = edit->addAction(tr("Save Selection as Pre-made &Part..."), this, &MainWindow::saveSelectionAsPremade);
     savePremade->setStatusTip(tr("Save the selection as a pigtail or patch cord bought ready-made under one part number"));
+    QAction *saveDevice = edit->addAction(tr("Save Selection as De&vice..."), this, &MainWindow::saveSelectionAsDevice);
+    saveDevice->setStatusTip(tr("Save the selected connectors, with their pinouts, to add with Place > Add Built-in Connector"));
     connect(view, &SchematicView::saveAsAssemblyRequested, this, &MainWindow::saveSelectionAsAssembly);
+    connect(view, &SchematicView::saveAsDeviceRequested, this, &MainWindow::saveSelectionAsDevice);
     QAction *del = canvasAction(edit, tr("&Delete"), QKeySequence::Delete, [view] { view->deleteSelection(); },
                                 [layout] { layout->deleteSelection(); });
     del->setShortcuts({QKeySequence::Delete, QKeySequence(Qt::Key_Backspace)});
@@ -1569,6 +1572,28 @@ void MainWindow::saveSelectionAsAssembly()
     statusBar()->showMessage(tr("Saved assembly \"%1\" in %2").arg(dialog.name(), libraryName), 5000);
 }
 
+void MainWindow::saveSelectionAsDevice()
+{
+    const std::optional<Harness> selected = m_schematic->selectionAssembly(QString(), QString());
+    const std::vector<Connector> connectors = selected ? selected->connectors : std::vector<Connector>{};
+    if (const QString problem = deviceProblem(connectors); !problem.isEmpty()) {
+        if (connectors.empty())
+            statusBar()->showMessage(problem, 5000);
+        else
+            QMessageBox::warning(this, tr("Save as Device"), problem);
+        return;
+    }
+    const QString folder = m_libraries.writableFolder;
+    SaveDeviceDialog dialog(folder.isEmpty() ? tr("your library") : QDir::toNativeSeparators(folder), connectors, this);
+    while (dialog.exec() == QDialog::Accepted) { // back to the form, as filled in, until it is saved
+        const Device device = dialog.device();
+        if (!saveDeviceAsking(&dialog, folder, device))
+            continue;
+        statusBar()->showMessage(tr("Saved %1. Add it with Place > Add Built-in Connector...").arg(device.fullName()), 5000);
+        return;
+    }
+}
+
 void MainWindow::saveSelectionAsPremade()
 {
     // #16 (D12-1, D12-2): saved like an assembly, marked pre-made.
@@ -1616,7 +1641,7 @@ void MainWindow::saveSelectionAsPremade()
 
 void MainWindow::addBuiltInConnector()
 {
-    DeviceDialog dialog(libraryStore::builtInDevices(), this);
+    DeviceDialog dialog(m_libraries.writableFolder, this);
     if (dialog.exec() != QDialog::Accepted || !dialog.device())
         return;
     showEditor(m_schematic);

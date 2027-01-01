@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 
-// #31: the built-in library of devices (engine ECUs, power boxes, dashes...) with the plugs a
-// harness needs for them, their pins already named. One JSON file per device in
-// resources/device-library; its README.md has the format and where the pinouts come from.
+// #31: devices (engine ECUs, power boxes, dashes...) with the plugs a harness needs for them, their
+// pins already named. One JSON file per device: those built in are in resources/device-library,
+// whose README.md has the format; the user's own are beside the parts libraries (LibraryStore.h).
 
 #include "model/Harness.h"
 
@@ -53,6 +53,9 @@ struct DevicePlug
     Gender gender = Gender::None;
     std::vector<DevicePin> pins;
     std::optional<PlugFace> face;
+    QByteArray picture; // a photo or drawing (as Connector::picture), used when there is no face
+
+    bool operator==(const DevicePlug &) const = default;
 };
 
 // What a later firmware of the device adds to its pins: pin label -> circuit.
@@ -61,6 +64,8 @@ struct DeviceFirmware
     QString name;
     QString url;
     std::map<QString, QString> pins;
+
+    bool operator==(const DeviceFirmware &) const = default;
 };
 
 struct Device
@@ -71,19 +76,29 @@ struct Device
     QString name;
     QString shortName; // for connector labels; empty = name
     QString notes;
-    QString sourceTitle; // the document the pinout was read from
+    QString sourceTitle; // the document the pinout was read from; may be empty in a user's own
     QString sourceUrl;
     std::vector<DevicePlug> plugs;
     std::vector<DeviceFirmware> firmware;
 
     QString fullName() const { return manufacturer + u' ' + name; }
+    bool operator==(const Device &) const = default;
 };
 
 QString deviceKindName(DeviceKind kind);
 
 // Reads one device file. nullopt with `*error` set if anything in it is wrong: a missing name, a
-// pin named twice, a face that leaves a pin out.
+// pin named twice, a face that leaves a pin out, a source that is not a web address.
 std::optional<Device> readDevice(const QByteArray &json, QString *error);
+// The device as a file readDevice() reads back the same.
+QByteArray writeDevice(const Device &device);
+
+// `text` as a device id, which is also its file's name: lowercase letters, digits and hyphens.
+QString deviceIdFor(const QString &text);
+
+// A connector drawn by the user as a plug of a device: its pins' names, circuits and maker colors,
+// part and picture. `deviceLabel` is left off the front of its label, where deviceConnector() puts it.
+DevicePlug plugFromConnector(const Connector &connector, const QString &deviceLabel);
 
 // True if every word of `query` is in the device's maker, name, kind or plugs.
 bool deviceMatches(const Device &device, const QString &query);

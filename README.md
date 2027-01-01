@@ -16,7 +16,7 @@ roadmap, and [CHANGELOG.md](CHANGELOG.md) for what changed in each version.
 
 ## What's new in 0.1.4 (in progress)
 
-- **Built-in connectors**: ECUs, power boxes and dashes with the maker's pinout filled in (check it before wiring).
+- **Built-in connectors**: ECUs, power boxes and dashes with the maker's pinout filled in (check it before wiring), and your own.
 - **Pinouts tab**: every connector's pins, wires and picture on screen, following the schematic.
 - **BOM balloons** on the printed layout, numbered as the BOM's *Item* column.
 - **Flag notes point at connectors** with a line, and move with them.
@@ -273,6 +273,15 @@ Assembly...** puts a copy on the current sheet: change it freely, the saved asse
 it is. **Insert from File...** there inserts the items of any harness file. A label already
 in the drawing gets a number (`ECU-2`), and parts you don't have in your libraries come along
 with the assembly.
+
+**Your own devices (0.1.4).** Draw the connectors of a device once (an ECU's plugs, with their pin
+names and circuits), select them and use **Edit > Save Selection as Device...** (or right-click). They
+are then in **Place > Add Built-in Connector...** with the built-in ones, and come with a locked
+pinout like those. A device keeps pin names, circuits, part numbers and pictures; wires, terminals
+and seals are left out (an assembly keeps those). Each is a `.json` file in a `devices` folder beside your
+library, or beside the shared library your edits go to. **Save to File...** and **Import...** in that
+dialog pass devices on to someone else. A device of yours with the same maker and name as a built-in
+one is used in its place; delete it to get the built-in one back.
 
 ## Bill of materials
 

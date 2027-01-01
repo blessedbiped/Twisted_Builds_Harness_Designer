@@ -2008,6 +2008,10 @@ void SchematicView::contextMenuEvent(QContextMenuEvent *event)
         menu.addAction(tr("Save as Assembly..."), this, [this] {
             QTimer::singleShot(0, this, [this] { emit saveAsAssemblyRequested(); });
         });
+    if (!s.connectors.isEmpty())
+        menu.addAction(tr("Save as Device..."), this, [this] {
+            QTimer::singleShot(0, this, [this] { emit saveAsDeviceRequested(); });
+        });
     if (!s.connectors.isEmpty() || !s.splices.isEmpty() || !s.freeEnds.isEmpty() || !s.wires.isEmpty())
         addShowOnSheetActions(menu.addMenu(tr("Also Show on Sheet")));
     addExistingItemActions(menu.addMenu(tr("Add Existing Item to This Sheet")));

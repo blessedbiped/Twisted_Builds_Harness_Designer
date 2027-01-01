@@ -71,7 +71,8 @@ run the `screenshots`/`screenshot` test functions in `tests/app`.
   (`Connector::printedPins`, `printedPinoutTables`; the Pinouts tab uses `pinoutTables`, every pin).
   #31 built-in connectors (plan section 12): `resources/device-library/*.json` (one file per device, globbed into the
   binary; format and credits to Loomwerks in its README; unverified), `model/DeviceLibrary`, `ui/DeviceDialog`
-  (Place > Add Built-in Connector, D), `SchematicView::addDevice`. Locked pinouts: `Connector::pinoutLocked`; anything that
+  (Place > Add Built-in Connector, D), `SchematicView::addDevice`. The user's own devices are files in `devices` beside each library
+  (`libraryStore::listDevices`, `SaveDeviceDialog`; they go before built-in ones of the same id). Locked pinouts: `Connector::pinoutLocked`; anything that
   changes pin names, circuits or the pin count asks `unlockPinoutToEdit` first. `Pin::makerColor` is for reference.
   Not verified: pointing squares on a real printer (balloons printed fine for Dale), CI, Windows/macOS packages with Qt SVG.
 - **v0.1.3 merged to `main` and tagged** (built on branch `v.0.1.3_work`; release notes in `CHANGELOG.md`). Released early by

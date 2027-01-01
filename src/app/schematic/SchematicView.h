@@ -157,6 +157,7 @@ signals:
     void statusMessage(const QString &message);
     // The schematic's right-click "Save as Assembly..." (the main window asks for a name).
     void saveAsAssemblyRequested();
+    void saveAsDeviceRequested(); // #31, likewise
 
 protected:
     void mousePressEvent(QMouseEvent *event) override;

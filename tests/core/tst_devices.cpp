@@ -66,6 +66,48 @@ class TestDevices : public QObject
     Q_OBJECT
 
 private slots:
+    void writesWhatItReads()
+    {
+        const Device d = device();
+        QVERIFY(!d.plugs.empty());
+        QString error;
+        const auto again = readDevice(writeDevice(d), &error);
+        QVERIFY2(again, qPrintable(error));
+        QVERIFY(*again == d);
+    }
+
+    void idsAreFileNames()
+    {
+        QCOMPARE(deviceIdFor(u"Acme Box 5 (2024)"_s), u"acme-box-5-2024"_s);
+        QCOMPARE(deviceIdFor(u"../../etc/x"_s), u"etc-x"_s);
+        QCOMPARE(deviceIdFor(u"motec-m150"_s), u"motec-m150"_s);
+        QCOMPARE(deviceIdFor(u"?!"_s), u"device"_s);
+    }
+
+    // A connector placed from a device, changed and saved again: pins, colors and picture are kept,
+    // and the device's name is not put before the label twice. No source is fine.
+    void fromConnector()
+    {
+        Connector c = deviceConnector(device(), 0); // "Box 5 A"
+        c.pins[1].circuitText = u"Boost"_s;
+        Device d;
+        d.id = u"mine"_s;
+        d.manufacturer = u"Me"_s;
+        d.name = u"Box 5"_s;
+        d.plugs = {plugFromConnector(c, d.name)};
+        QString error;
+        const auto read = readDevice(writeDevice(d), &error);
+        QVERIFY2(read, qPrintable(error));
+        QVERIFY(*read == d);
+        const Connector again = deviceConnector(*read, 0);
+        QCOMPARE(again.label, u"Box 5 A"_s);
+        QCOMPARE(again.pins[1].circuitText, u"Boost"_s);
+        QCOMPARE(again.pins[0].makerColor, u"violet/brown"_s);
+        QCOMPARE(again.picture, c.picture);
+        QVERIFY(!again.notes.contains(u"Pinout from"_s));
+        QVERIFY(again.pinoutLocked);
+    }
+
     void reads()
     {
         const Device d = device();
@@ -84,7 +126,7 @@ private slots:
         QTest::addColumn<QByteArray>("to");
         QTest::newRow("not JSON") << QByteArray("\"id\"") << QByteArray("id");
         QTest::newRow("no name") << QByteArray("\"Box 5 mk2\"") << QByteArray("\"\"");
-        QTest::newRow("no source") << QByteArray("\"Box manual\"") << QByteArray("\"\"");
+        QTest::newRow("source is not a web page") << QByteArray("https://example.com/box") << QByteArray("file:///etc/passwd");
         QTest::newRow("kind") << QByteArray("\"power\"") << QByteArray("\"toaster\"");
         QTest::newRow("gender") << QByteArray("\"female\"") << QByteArray("\"plug\"");
         QTest::newRow("latch") << QByteArray("\"left\"") << QByteArray("\"under\"");

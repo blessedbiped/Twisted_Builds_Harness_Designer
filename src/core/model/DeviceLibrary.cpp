@@ -39,6 +39,27 @@ std::optional<T> valueOf(const std::pair<const char *, T> (&names)[N], const QSt
     return std::nullopt;
 }
 
+template <typename T, size_t N>
+QString nameOf(const std::pair<const char *, T> (&names)[N], T wanted)
+{
+    for (const auto &[name, value] : names)
+        if (value == wanted)
+            return QString::fromLatin1(name);
+    return {};
+}
+
+void setText(QJsonObject &o, const QString &key, const QString &text)
+{
+    if (!text.isEmpty())
+        o[key] = text;
+}
+
+// The source is a link to click: never anything but a web page, also in a file from someone else.
+bool isWebAddress(const QString &url)
+{
+    return url.startsWith(u"https://", Qt::CaseInsensitive) || url.startsWith(u"http://", Qt::CaseInsensitive);
+}
+
 QStringList places(const QString &row)
 {
     return row.split(u' ', Qt::SkipEmptyParts);
@@ -104,8 +125,10 @@ std::optional<Device> readDevice(const QByteArray &json, QString *error)
     d.sourceUrl = o[u"source"][u"url"].toString();
     if (d.id.isEmpty() || d.manufacturer.isEmpty() || d.name.isEmpty())
         return fail(Tr::tr("id, manufacturer and name are needed"));
-    if (d.sourceTitle.isEmpty())
-        return fail(Tr::tr("source needs a title: the document the pinout was read from"));
+    if (!d.sourceUrl.isEmpty() && !isWebAddress(d.sourceUrl))
+        return fail(Tr::tr("the source's link must start with https:// or http://"));
+    if (!d.sourceUrl.isEmpty() && d.sourceTitle.isEmpty())
+        d.sourceTitle = d.sourceUrl;
     const auto kind = valueOf(kKinds, o[u"kind"].toString());
     if (!kind)
         return fail(Tr::tr("unknown kind \"%1\"").arg(o[u"kind"].toString()));
@@ -152,6 +175,7 @@ std::optional<Device> readDevice(const QByteArray &json, QString *error)
                 return fail(where.arg(problem));
             plug.face = std::move(face);
         }
+        plug.picture = QByteArray::fromBase64(c[u"picture"].toString().toLatin1());
         everyPin.unite(pins);
         d.plugs.push_back(std::move(plug));
     }
@@ -170,6 +194,91 @@ std::optional<Device> readDevice(const QByteArray &json, QString *error)
         d.firmware.push_back(std::move(firmware));
     }
     return d;
+}
+
+QByteArray writeDevice(const Device &device)
+{
+    QJsonObject o{{u"id"_s, device.id},
+                  {u"kind"_s, nameOf(kKinds, device.kind)},
+                  {u"manufacturer"_s, device.manufacturer},
+                  {u"name"_s, device.name}};
+    setText(o, u"shortName"_s, device.shortName);
+    setText(o, u"notes"_s, device.notes);
+    QJsonObject source;
+    setText(source, u"title"_s, device.sourceTitle);
+    setText(source, u"url"_s, device.sourceUrl);
+    if (!source.isEmpty())
+        o[u"source"_s] = source;
+    QJsonArray connectors;
+    for (const DevicePlug &plug : device.plugs) {
+        QJsonObject c{{u"label"_s, plug.label}};
+        setText(c, u"description"_s, plug.description);
+        setText(c, u"partNumber"_s, plug.partNumber);
+        setText(c, u"manufacturer"_s, plug.manufacturer);
+        if (plug.gender != Gender::None)
+            c[u"gender"_s] = nameOf(kGenders, plug.gender);
+        QJsonArray pins;
+        for (const DevicePin &pin : plug.pins) {
+            QJsonObject p{{u"pin"_s, pin.label}, {u"circuit"_s, pin.circuit}};
+            setText(p, u"color"_s, pin.color);
+            pins.append(p);
+        }
+        c[u"pins"_s] = pins;
+        if (plug.face) {
+            QJsonObject f{{u"rows"_s, QJsonArray::fromStringList(plug.face->rows)},
+                          {u"side"_s, plug.face->wireSide ? u"wire"_s : u"mating"_s}};
+            setText(f, u"latch"_s, nameOf(kLatches, plug.face->latch));
+            setText(f, u"source"_s, plug.face->source);
+            c[u"face"_s] = f;
+        }
+        setText(c, u"picture"_s, QString::fromLatin1(plug.picture.toBase64()));
+        connectors.append(c);
+    }
+    o[u"connectors"_s] = connectors;
+    QJsonArray firmware;
+    for (const DeviceFirmware &f : device.firmware) {
+        QJsonObject pins;
+        for (const auto &[pin, circuit] : f.pins)
+            pins[pin] = circuit;
+        QJsonObject entry{{u"name"_s, f.name}, {u"pins"_s, pins}};
+        setText(entry, u"url"_s, f.url);
+        firmware.append(entry);
+    }
+    if (!firmware.isEmpty())
+        o[u"firmware"_s] = firmware;
+    return QJsonDocument(o).toJson();
+}
+
+QString deviceIdFor(const QString &text)
+{
+    constexpr qsizetype kLongest = 80;
+    QString id;
+    for (const QChar c : text.toLower()) {
+        if (c.isLetterOrNumber())
+            id += c;
+        else if (!id.isEmpty() && !id.endsWith(u'-'))
+            id += u'-';
+    }
+    id.truncate(kLongest);
+    while (id.endsWith(u'-'))
+        id.chop(1);
+    return id.isEmpty() ? u"device"_s : id;
+}
+
+DevicePlug plugFromConnector(const Connector &connector, const QString &deviceLabel)
+{
+    DevicePlug plug;
+    plug.label = connector.label.trimmed();
+    if (const QString front = deviceLabel + u' '; plug.label.startsWith(front) && plug.label.size() > front.size())
+        plug.label = plug.label.mid(front.size());
+    plug.partNumber = connector.partNumber;
+    plug.manufacturer = connector.manufacturer;
+    plug.description = connector.description;
+    plug.gender = connector.gender;
+    plug.picture = connector.picture;
+    for (const Pin &pin : connector.pins)
+        plug.pins.push_back({pin.label, pin.circuitText, pin.makerColor});
+    return plug;
 }
 
 bool deviceMatches(const Device &device, const QString &query)
@@ -208,9 +317,11 @@ Connector deviceConnector(const Device &device, size_t plug, const QString &firm
     if (!from.description.isEmpty())
         c.description += u". "_s + from.description;
     c.gender = from.gender;
-    QStringList notes{Tr::tr("Pinout from %1").arg(device.sourceTitle)};
-    if (!device.sourceUrl.isEmpty())
-        notes.back() += u": "_s + device.sourceUrl;
+    QStringList notes;
+    if (!device.sourceTitle.isEmpty())
+        notes << Tr::tr("Pinout from %1").arg(device.sourceTitle)
+                     + (device.sourceUrl.isEmpty() || device.sourceUrl == device.sourceTitle ? QString()
+                                                                                             : u": "_s + device.sourceUrl);
     if (!firmware.isEmpty())
         notes << Tr::tr("With firmware %1 or later.").arg(firmware);
     if (!device.notes.isEmpty())
@@ -226,8 +337,7 @@ Connector deviceConnector(const Device &device, size_t plug, const QString &firm
         c.pins.push_back(std::move(p));
     }
     c.pinoutLocked = true;
-    if (from.face)
-        c.picture = plugFaceSvg(*from.face);
+    c.picture = from.face ? plugFaceSvg(*from.face) : from.picture;
     return c;
 }
 

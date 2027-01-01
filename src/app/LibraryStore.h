@@ -82,6 +82,25 @@ struct AssemblyFile
 // `problems` gets a line for each file left out because something in it is wrong.
 const std::vector<Device> &builtInDevices(QStringList *problems = nullptr);
 
+// A device the user added: a JSON file (the format of resources/device-library) in a "devices"
+// folder beside a parts library, like the assemblies. `path` is empty for one that is built in.
+struct DeviceFile
+{
+    Device device;
+    QString path;
+    QString libraryFolder; // "" = personal
+};
+// The built-in devices and those of every library, by maker, then name. Of several with one id the
+// first counts: the writable library, personal, the folders, built in. Files that cannot be read
+// are left out, each with a line in `warnings`.
+std::vector<DeviceFile> listDevices(QStringList *warnings = nullptr);
+QString devicePath(const QString &libraryFolder, const QString &deviceId);
+// Saves `device` into the library of `libraryFolder`, replacing the file of its id.
+bool saveDevice(const QString &libraryFolder, const Device &device, QString *error);
+// The device in the file at `path`; nullopt with `*error` set if it can't be read or is wrong.
+std::optional<Device> readDeviceFile(const QString &path, QString *error);
+bool writeDeviceFile(const QString &path, const Device &device, QString *error);
+
 // The assemblies of every library, in merge order (the writable library, personal, then the
 // folders); one per name (case-insensitive), the first. Files that cannot be read are left
 // out, each with a line in `warnings`.

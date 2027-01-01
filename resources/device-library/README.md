@@ -10,16 +10,20 @@ dialog and in the connector's notes. Check against the maker's latest pinout bef
 
 ## Where they come from
 
-The first 51 devices come from [Loomwerks](https://github.com/th3cavalry/loomwerks) by th3cavalry, a
+The first 50 devices come from [Loomwerks](https://github.com/th3cavalry/loomwerks) by th3cavalry, a
 wiring harness program built on this one (GPL-3.0-or-later, like this program), with its author's
 permission: `web/modules.js` and `web/faces.js` at commit `0c1bb70` (2026-12-31). Each file names the
 maker's document the pinout was read from.
 
-Compared pin by pin with the maker's document while adding them (2026-12-31, 471 of 2750 pins):
-MoTeC M150, MaxxECU GEN2 RACE, Holley Terminator X, AEM Infinity 506/508, AiM PDM08 (35-pin plug) and
-Speeduino v0.4. No differences found. The other devices, and the pin layout drawings, were not checked again.
+Compared pin by pin with the maker's document while adding them (2026-12-31, 431 of 2710 pins):
+MoTeC M150, MaxxECU GEN2 RACE, Holley Terminator X, AEM Infinity 506/508 and AiM PDM08 (35-pin plug).
+No differences found. The other devices, and the pin layout drawings, were not checked again.
 
 ## Adding a device
+
+To use a device of your own, no build is needed: see "Your own devices" in the main README. To ship one
+with the program, save it there with *Save to File...*, give it a `source` with a link, and put the
+file here under its `id`. Or write one by hand:
 
 1. Copy a file here, for example `motec-m150.json`. Name it after the device's `id`:
    lowercase letters, digits and hyphens.
@@ -68,4 +72,5 @@ Speeduino v0.4. No differences found. The other devices, and the pin layout draw
 | `gender` | `male` or `female`; optional. |
 | `pins` | In order. `circuit` is empty for a pin with no use, or that the maker does not list. `color` is the wire in the maker's own loom; optional. |
 | `face` | Where each pin sits, optional. `rows` top to bottom, `.` for an empty place; shorter rows are centered. `side`: seen from the `wire` side or the `mating` side (the program draws the wire side). `latch`: `top`, `bottom`, `left`, `right`, `ends`, or left out. `source`: whose drawing it is. |
+| `picture` | A photo or drawing of the connector, base64, shown when there is no `face`. Optional. |
 | `firmware` | Pins that get a function with later firmware. Optional. |

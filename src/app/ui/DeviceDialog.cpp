@@ -1,15 +1,22 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "ui/DeviceDialog.h"
 
+#include "ui/FileFolders.h"
 #include "ui/PictureField.h"
 
 #include <QComboBox>
 #include <QDialogButtonBox>
+#include <QDir>
+#include <QFile>
+#include <QFileDialog>
+#include <QFormLayout>
 #include <QHBoxLayout>
 #include <QHeaderView>
 #include <QLabel>
 #include <QLineEdit>
 #include <QListWidget>
+#include <QMessageBox>
+#include <QPlainTextEdit>
 #include <QPushButton>
 #include <QSignalBlocker>
 #include <QSplitter>
@@ -25,11 +32,14 @@ namespace tbh::app {
 
 namespace {
 constexpr int kDeviceRole = Qt::UserRole; // index in m_devices; makers have none
+constexpr int kAllKinds = -1, kOwn = -2;  // in the kind list, beside the DeviceKinds
+constexpr DeviceKind kKinds[] = {DeviceKind::EngineEcu, DeviceKind::TransmissionController, DeviceKind::Power,
+                                 DeviceKind::Can,       DeviceKind::Dash,                   DeviceKind::Other};
 } // namespace
 
-DeviceDialog::DeviceDialog(const std::vector<Device> &devices, QWidget *parent)
+DeviceDialog::DeviceDialog(const QString &writableFolder, QWidget *parent)
     : QDialog(parent)
-    , m_devices(devices)
+    , m_writableFolder(writableFolder)
     , m_search(new QLineEdit(this))
     , m_kind(new QComboBox(this))
     , m_tree(new QTreeWidget(this))
@@ -42,6 +52,9 @@ DeviceDialog::DeviceDialog(const std::vector<Device> &devices, QWidget *parent)
     , m_faceSource(new QLabel(this))
     , m_pins(new QTableWidget(0, 3, this))
     , m_add(nullptr)
+    , m_delete(nullptr)
+    , m_save(nullptr)
+    , m_problems(new QLabel(this))
 {
     setWindowTitle(tr("Add Built-in Connector"));
 
@@ -49,11 +62,6 @@ DeviceDialog::DeviceDialog(const std::vector<Device> &devices, QWidget *parent)
     m_search->setClearButtonEnabled(true);
     m_search->setAccessibleName(tr("Search devices"));
     m_kind->setAccessibleName(tr("Kind of device"));
-    m_kind->addItem(tr("All devices"), -1);
-    for (const DeviceKind kind : {DeviceKind::EngineEcu, DeviceKind::TransmissionController, DeviceKind::Power,
-                                  DeviceKind::Can, DeviceKind::Dash, DeviceKind::Other})
-        if (std::any_of(devices.begin(), devices.end(), [&](const Device &d) { return d.kind == kind; }))
-            m_kind->addItem(deviceKindName(kind), int(kind));
     m_tree->setHeaderHidden(true);
     m_tree->setAccessibleName(tr("Devices"));
 
@@ -84,6 +92,18 @@ DeviceDialog::DeviceDialog(const std::vector<Device> &devices, QWidget *parent)
     auto *buttons = new QDialogButtonBox(QDialogButtonBox::Cancel, this);
     m_add = buttons->addButton(tr("&Add to Sheet"), QDialogButtonBox::AcceptRole);
     m_add->setDefault(true);
+    auto *import = new QPushButton(tr("&Import..."), this);
+    import->setToolTip(tr("Add device files someone gave you to your library"));
+    m_save = new QPushButton(tr("&Save to File..."), this);
+    m_save->setToolTip(tr("Save this device as a file to give to someone"));
+    m_delete = new QPushButton(tr("&Delete..."), this);
+    for (QPushButton *button : {import, m_save, m_delete})
+        button->setAutoDefault(false);
+    m_problems->setWordWrap(true);
+    m_problems->setTextFormat(Qt::PlainText);
+    connect(import, &QPushButton::clicked, this, &DeviceDialog::chooseImport);
+    connect(m_save, &QPushButton::clicked, this, &DeviceDialog::saveToFile);
+    connect(m_delete, &QPushButton::clicked, this, &DeviceDialog::deleteDevice);
     connect(buttons, &QDialogButtonBox::accepted, this, &QDialog::accept);
     connect(buttons, &QDialogButtonBox::rejected, this, &QDialog::reject);
     connect(m_search, &QLineEdit::textChanged, this, &DeviceDialog::fillTree);
@@ -126,14 +146,123 @@ DeviceDialog::DeviceDialog(const std::vector<Device> &devices, QWidget *parent)
     splitter->setChildrenCollapsible(false);
     auto *layout = new QVBoxLayout(this);
     layout->addWidget(splitter, 1);
-    layout->addWidget(buttons);
+    layout->addWidget(m_problems);
+    auto *bottom = new QHBoxLayout;
+    bottom->addWidget(import);
+    bottom->addWidget(m_save);
+    bottom->addWidget(m_delete);
+    bottom->addStretch();
+    bottom->addWidget(buttons);
+    layout->addLayout(bottom);
     resize(980, 660);
 
-    fillTree();
+    reload();
     m_search->setFocus();
 }
 
+void DeviceDialog::reload(const QString &deviceId)
+{
+    QStringList warnings;
+    std::vector<libraryStore::DeviceFile> devices = libraryStore::listDevices(&warnings);
+    m_problems->setText(warnings.join(u'\n'));
+    m_problems->setVisible(!warnings.isEmpty());
+    {
+        const QSignalBlocker treeBlocker(m_tree), kindBlocker(m_kind);
+        m_tree->clear(); // its items are indexes into the old list
+        m_devices = std::move(devices);
+        const QVariant kind = m_kind->currentData();
+        m_kind->clear();
+        m_kind->addItem(tr("All devices"), kAllKinds);
+        if (std::any_of(m_devices.begin(), m_devices.end(), [](const auto &d) { return !d.path.isEmpty(); }))
+            m_kind->addItem(tr("Added by you or your team"), kOwn);
+        for (const DeviceKind k : kKinds)
+            if (std::any_of(m_devices.begin(), m_devices.end(), [&](const auto &d) { return d.device.kind == k; }))
+                m_kind->addItem(deviceKindName(k), int(k));
+        m_kind->setCurrentIndex(std::max(0, m_kind->findData(kind)));
+    }
+    fillTree();
+    if (deviceId.isEmpty())
+        return;
+    for (QTreeWidgetItemIterator it(m_tree); *it; ++it) {
+        const QVariant index = (*it)->data(0, kDeviceRole);
+        if (index.isValid() && m_devices[size_t(index.toInt())].device.id == deviceId)
+            m_tree->setCurrentItem(*it);
+    }
+}
+
+void DeviceDialog::chooseImport()
+{
+    const QStringList paths = QFileDialog::getOpenFileNames(this, tr("Import Devices"), fileFolders::deviceFolder(),
+                                                            tr("Device files (*.json)"));
+    if (paths.isEmpty())
+        return;
+    fileFolders::rememberDevice(paths.front());
+    importFiles(paths);
+}
+
+void DeviceDialog::importFiles(const QStringList &paths)
+{
+    QStringList problems;
+    QString last;
+    for (const QString &path : paths) {
+        QString error;
+        const std::optional<Device> device = libraryStore::readDeviceFile(path, &error);
+        if (!device)
+            problems << error;
+        else if (saveDeviceAsking(this, m_writableFolder, *device))
+            last = device->id;
+    }
+    if (!last.isEmpty()) {
+        m_search->clear(); // or a filter could hide what was just added
+        m_kind->setCurrentIndex(0);
+        reload(last);
+    }
+    if (!problems.isEmpty())
+        QMessageBox::warning(this, tr("Import Devices"), problems.join(u"\n\n"_s));
+}
+
+void DeviceDialog::saveToFile()
+{
+    const Device *d = device();
+    if (!d)
+        return;
+    QString path = QFileDialog::getSaveFileName(
+        this, tr("Save Device to File"), QDir(fileFolders::deviceFolder()).filePath(deviceIdFor(d->id) + u".json"_s),
+        tr("Device files (*.json)"));
+    if (path.isEmpty())
+        return;
+    QString error;
+    if (!libraryStore::writeDeviceFile(path, *d, &error))
+        QMessageBox::warning(this, tr("Save Device to File"), error);
+    else
+        fileFolders::rememberDevice(path);
+}
+
+void DeviceDialog::deleteDevice()
+{
+    const libraryStore::DeviceFile *d = current();
+    if (!d || d->path.isEmpty() || d->libraryFolder != m_writableFolder)
+        return;
+    if (QMessageBox::question(this, tr("Delete Device"),
+                              tr("Delete %1 from your library? Connectors already in a drawing stay as they are. "
+                                 "This can't be undone.")
+                                  .arg(d->device.fullName()))
+        != QMessageBox::Yes)
+        return;
+    QFile file(d->path);
+    if (!file.remove())
+        QMessageBox::warning(this, tr("Delete Device"),
+                             tr("Could not delete %1: %2").arg(QDir::toNativeSeparators(d->path), file.errorString()));
+    reload();
+}
+
 const Device *DeviceDialog::device() const
+{
+    const libraryStore::DeviceFile *d = current();
+    return d ? &d->device : nullptr;
+}
+
+const libraryStore::DeviceFile *DeviceDialog::current() const
 {
     const QTreeWidgetItem *item = m_tree->currentItem();
     const QVariant index = item ? item->data(0, kDeviceRole) : QVariant();
@@ -156,7 +285,7 @@ QString DeviceDialog::firmware() const
 
 void DeviceDialog::fillTree()
 {
-    const Device *before = device();
+    const Device *before = device(); // m_devices only changes in reload(), which empties the tree first
     const int kind = m_kind->currentData().toInt();
     QTreeWidgetItem *current = nullptr;
     QTreeWidgetItem *first = nullptr;
@@ -165,8 +294,9 @@ void DeviceDialog::fillTree()
         m_tree->clear();
         QTreeWidgetItem *maker = nullptr;
         for (size_t i = 0; i < m_devices.size(); ++i) {
-            const Device &d = m_devices[i];
-            if ((kind >= 0 && int(d.kind) != kind) || !deviceMatches(d, m_search->text()))
+            const Device &d = m_devices[i].device;
+            const bool own = !m_devices[i].path.isEmpty();
+            if ((kind >= 0 && int(d.kind) != kind) || (kind == kOwn && !own) || !deviceMatches(d, m_search->text()))
                 continue;
             if (!maker || maker->text(0) != d.manufacturer) {
                 maker = new QTreeWidgetItem(m_tree, {d.manufacturer});
@@ -174,7 +304,8 @@ void DeviceDialog::fillTree()
             }
             auto *item = new QTreeWidgetItem(maker, {d.name});
             item->setData(0, kDeviceRole, int(i));
-            item->setToolTip(0, deviceKindName(d.kind));
+            item->setToolTip(0, own ? tr("%1, added by you or your team").arg(deviceKindName(d.kind))
+                                    : deviceKindName(d.kind));
             if (!first)
                 first = item;
             if (&d == before)
@@ -218,16 +349,29 @@ void DeviceDialog::showDevice()
     QStringList about;
     if (d) {
         const QString title = d->sourceTitle.toHtmlEscaped();
-        about << tr("Pinout from: %1")
-                     .arg(d->sourceUrl.isEmpty()
-                              ? title
-                              : u"<a href=\"%1\">%2</a>"_s.arg(d->sourceUrl.toHtmlEscaped(), title));
+        if (!title.isEmpty())
+            about << tr("Pinout from: %1")
+                         .arg(d->sourceUrl.isEmpty()
+                                  ? title
+                                  : u"<a href=\"%1\">%2</a>"_s.arg(d->sourceUrl.toHtmlEscaped(), title));
+        if (const auto *file = current(); !file->path.isEmpty())
+            about << (file->libraryFolder.isEmpty()
+                          ? tr("Added to your library")
+                          : tr("From the library in %1").arg(QDir::toNativeSeparators(file->libraryFolder)))
+                         .toHtmlEscaped();
         if (!d->notes.isEmpty())
             about << d->notes.toHtmlEscaped();
         about << u"<b>%1</b>"_s.arg(
             tr("Not verified: check it against the maker's latest pinout before wiring.").toHtmlEscaped());
     }
     m_about->setText(about.join(u"<br>"_s));
+    const auto *file = current();
+    const bool own = file && !file->path.isEmpty();
+    m_save->setEnabled(file);
+    m_delete->setEnabled(own && file->libraryFolder == m_writableFolder);
+    m_delete->setToolTip(m_delete->isEnabled() ? tr("Delete this device from your library")
+                         : own                 ? tr("This device is in a library your edits do not go to")
+                                               : tr("Built-in devices can't be deleted"));
     showPlug();
     updateAdd();
 }
@@ -239,10 +383,12 @@ void DeviceDialog::showPlug()
     m_pins->setRowCount(0);
     const bool any = d && row >= 0 && row < int(d->plugs.size());
     const PlugFace *face = any && d->plugs[size_t(row)].face ? &*d->plugs[size_t(row)].face : nullptr;
-    m_face->setVisible(m_face->setPicture(face ? plugFaceSvg(*face) : QByteArray()));
-    m_faceSource->setText(!any   ? QString()
-                          : face ? tr("Pin layout from: %1").arg(face->source)
-                                 : tr("No pin layout drawing for this connector."));
+    m_face->setVisible(m_face->setPicture(face ? plugFaceSvg(*face) : any ? d->plugs[size_t(row)].picture : QByteArray()));
+    const bool picture = any && !face && !d->plugs[size_t(row)].picture.isEmpty();
+    m_faceSource->setText(!any || picture                 ? QString()
+                          : face && !face->source.isEmpty() ? tr("Pin layout from: %1").arg(face->source)
+                          : face                            ? QString()
+                                                            : tr("No pin layout drawing for this connector."));
     if (!any)
         return;
     const std::vector<DevicePin> pins = devicePins(*d, size_t(row), firmware());
@@ -264,6 +410,120 @@ void DeviceDialog::showPlug()
 void DeviceDialog::updateAdd()
 {
     m_add->setEnabled(device() && !plugs().empty());
+}
+
+SaveDeviceDialog::SaveDeviceDialog(const QString &libraryName, std::vector<Connector> connectors, QWidget *parent)
+    : QDialog(parent)
+    , m_connectors(std::move(connectors))
+    , m_maker(new QLineEdit(this))
+    , m_name(new QLineEdit(this))
+    , m_shortName(new QLineEdit(this))
+    , m_kind(new QComboBox(this))
+    , m_sourceTitle(new QLineEdit(this))
+    , m_sourceUrl(new QLineEdit(this))
+    , m_notes(new QPlainTextEdit(this))
+{
+    setWindowTitle(tr("Save as Device"));
+    QStringList labels;
+    for (const Connector &c : m_connectors)
+        labels << c.label;
+    auto *intro = new QLabel(tr("Saves these connectors to add again with Place > Add Built-in Connector...: %1. Their pin "
+                                "names, circuits, part numbers and pictures are kept; wires, terminals and seals are not "
+                                "(Save as Assembly keeps those). It is saved in %2.")
+                                 .arg(labels.join(u", "_s), libraryName),
+                             this);
+    intro->setWordWrap(true);
+    intro->setTextFormat(Qt::PlainText);
+    m_maker->setPlaceholderText(tr("e.g. Haltech"));
+    m_name->setPlaceholderText(tr("e.g. Nexus R5"));
+    m_shortName->setPlaceholderText(tr("Optional, for the connectors' labels"));
+    for (const DeviceKind kind : kKinds)
+        m_kind->addItem(deviceKindName(kind), int(kind));
+    m_sourceTitle->setPlaceholderText(tr("Optional, e.g. Installation manual, page 12"));
+    m_sourceUrl->setPlaceholderText(tr("Optional, https://..."));
+    m_notes->setPlaceholderText(tr("Optional, anything to know before wiring"));
+    m_notes->setTabChangesFocus(true);
+    m_notes->setFixedHeight(QFontMetrics(m_notes->font()).lineSpacing() * 3 + 12);
+    auto *form = new QFormLayout;
+    form->addRow(tr("&Maker:"), m_maker);
+    form->addRow(tr("&Device:"), m_name);
+    form->addRow(tr("S&hort name:"), m_shortName);
+    form->addRow(tr("&Kind:"), m_kind);
+    form->addRow(tr("&Pinout from:"), m_sourceTitle);
+    form->addRow(tr("&Link:"), m_sourceUrl);
+    form->addRow(tr("&Notes:"), m_notes);
+    auto *buttons = new QDialogButtonBox(QDialogButtonBox::Save | QDialogButtonBox::Cancel, this);
+    QPushButton *save = buttons->button(QDialogButtonBox::Save);
+    save->setEnabled(false);
+    for (QLineEdit *edit : {m_maker, m_name})
+        connect(edit, &QLineEdit::textChanged, save, [this, save] {
+            save->setEnabled(!m_maker->text().trimmed().isEmpty() && !m_name->text().trimmed().isEmpty());
+        });
+    connect(buttons, &QDialogButtonBox::accepted, this, &QDialog::accept);
+    connect(buttons, &QDialogButtonBox::rejected, this, &QDialog::reject);
+    auto *layout = new QVBoxLayout(this);
+    layout->addWidget(intro);
+    layout->addLayout(form);
+    layout->addWidget(buttons);
+    resize(480, layout->hasHeightForWidth() ? layout->totalHeightForWidth(480) : sizeHint().height());
+}
+
+Device SaveDeviceDialog::device() const
+{
+    Device d;
+    d.manufacturer = m_maker->text().trimmed();
+    d.name = m_name->text().trimmed();
+    d.shortName = m_shortName->text().trimmed();
+    d.id = deviceIdFor(d.fullName());
+    d.kind = DeviceKind(m_kind->currentData().toInt());
+    d.sourceTitle = m_sourceTitle->text().trimmed();
+    d.sourceUrl = m_sourceUrl->text().trimmed();
+    d.notes = m_notes->toPlainText().trimmed();
+    for (const Connector &c : m_connectors)
+        d.plugs.push_back(plugFromConnector(c, d.shortName.isEmpty() ? d.name : d.shortName));
+    return d;
+}
+
+QString deviceProblem(const std::vector<Connector> &connectors)
+{
+    if (connectors.empty())
+        return DeviceDialog::tr("Select the connectors of the device on the schematic.");
+    for (const Connector &c : connectors)
+        if (std::any_of(c.pins.begin(), c.pins.end(), [](const Pin &p) { return p.sameContact; }))
+            return DeviceDialog::tr("%1 has contacts with several lines, which a device can't hold yet. Use Save Selection as "
+                                    "Assembly instead.")
+                .arg(c.label);
+    Device d;
+    d.id = d.manufacturer = d.name = u"x"_s;
+    for (const Connector &c : connectors)
+        d.plugs.push_back(plugFromConnector(c, {}));
+    QString error;
+    return readDevice(writeDevice(d), &error) ? QString() : DeviceDialog::tr("This can't be saved as a device: %1.").arg(error);
+}
+
+bool saveDeviceAsking(QWidget *parent, const QString &folder, const Device &device)
+{
+    const QString title = DeviceDialog::tr("Save Device");
+    QString error;
+    const std::optional<Device> checked = readDevice(writeDevice(device), &error);
+    if (!checked) {
+        QMessageBox::warning(parent, title, DeviceDialog::tr("This can't be saved as a device: %1.").arg(error));
+        return false;
+    }
+    const std::vector<Device> &builtIn = libraryStore::builtInDevices();
+    QString question;
+    if (QFile::exists(libraryStore::devicePath(folder, device.id)))
+        question = DeviceDialog::tr("Your library already has %1. Replace it?").arg(device.fullName());
+    else if (std::any_of(builtIn.begin(), builtIn.end(), [&](const Device &d) { return d.id == deviceIdFor(device.id); }))
+        question = DeviceDialog::tr("%1 is built in. Use this one in its place? Deleting it brings the built-in one back.")
+                       .arg(device.fullName());
+    if (!question.isEmpty() && QMessageBox::question(parent, title, question) != QMessageBox::Yes)
+        return false;
+    if (!libraryStore::saveDevice(folder, *checked, &error)) {
+        QMessageBox::warning(parent, title, error);
+        return false;
+    }
+    return true;
 }
 
 } // namespace tbh::app

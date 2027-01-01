@@ -25,4 +25,8 @@ void rememberHarness(const QString &harnessPath);
 QString pictureFolder();
 void rememberPicture(const QString &path);
 
+// Where to import a device file from, or save one to (#31): the folder of the last, else the documents folder.
+QString deviceFolder();
+void rememberDevice(const QString &path);
+
 } // namespace tbh::app::fileFolders

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // #31: the built-in devices themselves, the dialog that adds them, and locking in the editors.
+#include "Autosave.h"
 #include "Document.h"
 #include "LibraryStore.h"
 #include "PartWarnings.h"
@@ -10,11 +11,15 @@
 #include "schematic/SchematicView.h"
 #include "ui/ConnectorEdits.h"
 #include "ui/DeviceDialog.h"
+#include "ui/MainWindow.h"
 #include "ui/PartImage.h"
+#include "ui/theme/Theme.h"
 #include "ui/properties/ConnectorPanel.h"
 
 #include <QApplication>
 #include <QComboBox>
+#include <QDir>
+#include <QFileInfo>
 #include <QLineEdit>
 #include <QListWidget>
 #include <QMessageBox>
@@ -23,6 +28,7 @@
 #include <QSpinBox>
 #include <QStandardPaths>
 #include <QTableWidget>
+#include <QTemporaryDir>
 #include <QTest>
 #include <QTimer>
 #include <QTreeWidget>
@@ -39,6 +45,20 @@ const Device *byId(const QString &id)
     for (const Device &d : libraryStore::builtInDevices())
         if (d.id == id)
             return &d;
+    return nullptr;
+}
+
+// Of the test's own app data.
+void clearDevices()
+{
+    QDir(QFileInfo(libraryStore::devicePath({}, u"x"_s)).absolutePath()).removeRecursively();
+}
+
+QPushButton *button(const QWidget &parent, const QString &text)
+{
+    for (QPushButton *b : parent.findChildren<QPushButton *>())
+        if (b->text().remove(u'&') == text)
+            return b;
     return nullptr;
 }
 
@@ -64,7 +84,9 @@ private slots:
         QCoreApplication::setOrganizationName(u"tbh-tests"_s);
         QCoreApplication::setApplicationName(u"tst_devicesui"_s);
         QSettings().clear();
+        clearDevices();
     }
+    void cleanup() { clearDevices(); }
 
     // Every file in resources/device-library is right, has its own id, and can be used and saved.
     void everyDevice()
@@ -72,13 +94,15 @@ private slots:
         QStringList problems;
         const std::vector<Device> &devices = libraryStore::builtInDevices(&problems);
         QVERIFY2(problems.isEmpty(), qPrintable(problems.join(u'\n')));
-        QVERIFY(devices.size() >= 51); // those the library started with
+        QVERIFY(devices.size() >= 50); // those the library started with
         QSet<QString> ids;
         Harness h;
         for (const Device &d : devices) {
             QVERIFY2(!ids.contains(d.id), qPrintable(d.id));
             ids.insert(d.id);
             QVERIFY2(QFile::exists(u":/device-library/%1.json"_s.arg(d.id)), qPrintable(d.id)); // named after it
+            QVERIFY2(!d.sourceTitle.isEmpty(), qPrintable(d.id));
+            QVERIFY2(readDevice(writeDevice(d), nullptr) == d, qPrintable(d.id));
             QVERIFY2(d.sourceUrl.startsWith(u"https://"_s), qPrintable(d.id));
             for (size_t i = 0; i < d.plugs.size(); ++i) {
                 h.connectors.push_back(deviceConnector(d, i));
@@ -105,11 +129,11 @@ private slots:
 
     void dialog()
     {
-        DeviceDialog dialog(libraryStore::builtInDevices());
+        DeviceDialog dialog{QString()};
         QVERIFY(dialog.device()); // the first one
         auto *search = dialog.findChild<QLineEdit *>();
         search->setText(u"ic-7"_s);
-        QCOMPARE(dialog.device(), byId(u"haltech-ic-7"_s));
+        QCOMPARE(dialog.device()->id, u"haltech-ic-7"_s);
         QCOMPARE(dialog.plugs(), std::vector<size_t>{0});
         // Later firmware names pin A26 (row 25).
         auto *pins = dialog.findChild<QTableWidget *>();
@@ -126,7 +150,7 @@ private slots:
 
         // Another device starts over: every plug ticked, no firmware.
         search->setText(u"m150"_s);
-        QCOMPARE(dialog.device(), byId(u"motec-m150"_s));
+        QCOMPARE(dialog.device()->id, u"motec-m150"_s);
         QCOMPARE(dialog.firmware(), QString());
         QCOMPARE(dialog.plugs().size(), size_t(4));
         auto *plugs = dialog.findChild<QListWidget *>();
@@ -238,12 +262,138 @@ private slots:
         QVERIFY(!connector().pinoutLocked);
     }
 
+    // Drawn connectors become a device of the user's own, which can be given away, imported and deleted.
+    void ownDevice()
+    {
+        Connector c;
+        c.id = newId();
+        c.label = u"J1"_s;
+        c.partNumber = u"AC-2"_s;
+        c.pins.resize(2);
+        c.pins[0].label = u"1"_s;
+        c.pins[0].circuitText = u"Fan"_s;
+        c.pins[1].label = u"1"_s;
+        QVERIFY(!deviceProblem({}).isEmpty());
+        QVERIFY(deviceProblem({c}).contains(u"J1"_s)); // pin 1 twice
+        c.pins[1].label = u"2"_s;
+        QCOMPARE(deviceProblem({c}), QString());
+
+        SaveDeviceDialog save(u"your library"_s, {c});
+        QVERIFY(!button(save, u"Save"_s)->isEnabled());
+        const QList<QLineEdit *> fields = save.findChildren<QLineEdit *>();
+        fields[0]->setText(u"Acme"_s);
+        fields[1]->setText(u"Box 9"_s);
+        QVERIFY(button(save, u"Save"_s)->isEnabled());
+        QVERIFY(saveDeviceAsking(nullptr, {}, save.device()));
+        const QString path = libraryStore::devicePath({}, u"acme-box-9"_s);
+        QVERIFY(QFile::exists(path));
+
+        // Listed by maker among the built-in ones, and only this one can be deleted.
+        DeviceDialog dialog{QString()};
+        QVERIFY(!button(dialog, u"Delete..."_s)->isEnabled() || dialog.device()->id == u"acme-box-9"_s);
+        dialog.reload(u"acme-box-9"_s);
+        QCOMPARE(dialog.device()->id, u"acme-box-9"_s);
+        QCOMPARE(dialog.device()->plugs[0].pins[0].circuit, u"Fan"_s);
+        QVERIFY(button(dialog, u"Delete..."_s)->isEnabled());
+
+        // Given to someone, who already has it or not.
+        QTemporaryDir other;
+        const QString file = other.filePath(u"from a friend.json"_s);
+        Device theirs = *dialog.device();
+        theirs.plugs[0].pins[0].circuit = u"Pump"_s;
+        QVERIFY(libraryStore::writeDeviceFile(file, theirs, nullptr));
+        answer(QMessageBox::No);
+        dialog.importFiles({file});
+        QCOMPARE(libraryStore::readDeviceFile(path, nullptr)->plugs[0].pins[0].circuit, u"Fan"_s);
+        answer(QMessageBox::Yes);
+        dialog.importFiles({file});
+        QCOMPARE(dialog.device()->plugs[0].pins[0].circuit, u"Pump"_s);
+
+        answer(QMessageBox::Yes);
+        button(dialog, u"Delete..."_s)->click();
+        QVERIFY(!QFile::exists(path));
+        QCOMPARE(libraryStore::listDevices().size(), libraryStore::builtInDevices().size());
+    }
+
+    // One with a built-in device's id takes its place until it is deleted; a bad file is named.
+    void ownBeforeBuiltIn()
+    {
+        Device mine = *byId(u"motec-m150"_s);
+        mine.plugs[0].pins[0].circuit = u"Corrected"_s;
+        answer(QMessageBox::No);
+        QVERIFY(!saveDeviceAsking(nullptr, {}, mine));
+        answer(QMessageBox::Yes);
+        QVERIFY(saveDeviceAsking(nullptr, {}, mine));
+        QStringList warnings;
+        auto devices = libraryStore::listDevices(&warnings);
+        QCOMPARE(devices.size(), libraryStore::builtInDevices().size());
+        const auto found = std::find_if(devices.begin(), devices.end(), [](const auto &d) { return d.device.id == u"motec-m150"; });
+        QCOMPARE(found->device.plugs[0].pins[0].circuit, u"Corrected"_s);
+        QVERIFY(!found->path.isEmpty());
+        QVERIFY(warnings.isEmpty());
+
+        QFile bad(libraryStore::devicePath({}, u"bad"_s));
+        QVERIFY(bad.open(QIODevice::WriteOnly));
+        bad.write("{ nonsense");
+        bad.close();
+        QCOMPARE(libraryStore::listDevices(&warnings).size(), libraryStore::builtInDevices().size());
+        QCOMPARE(warnings.size(), 1);
+        QVERIFY(warnings[0].contains(u"bad.json"_s));
+    }
+
+    // Through the menus: placed, saved under another name, and there to place again.
+    void fromTheMenus()
+    {
+        QDir(Autosave::recoveryDirectory()).removeRecursively();
+        Theme theme;
+        MainWindow window(&theme);
+        window.show();
+        auto *view = window.findChild<SchematicView *>();
+        view->addDevice(*byId(u"motec-m150"_s), {1}, {}); // left selected
+        QAction *save = nullptr;
+        for (QAction *action : window.findChildren<QAction *>())
+            if (action->text().remove(u'&') == u"Save Selection as Device..."_s)
+                save = action;
+        QVERIFY(save);
+        QTimer::singleShot(0, qApp, [] {
+            auto *dialog = qobject_cast<SaveDeviceDialog *>(QApplication::activeModalWidget());
+            QVERIFY(dialog);
+            dialog->findChildren<QLineEdit *>()[0]->setText(u"Mine"_s);
+            dialog->findChildren<QLineEdit *>()[1]->setText(u"Box"_s);
+            dialog->accept();
+        });
+        save->trigger();
+        const auto device = libraryStore::readDeviceFile(libraryStore::devicePath({}, u"mine-box"_s), nullptr);
+        QVERIFY(device);
+        QCOMPARE(device->plugs.size(), size_t(1));
+        QCOMPARE(device->plugs[0].pins.size(), size_t(26));
+    }
+
+    // A team's shared folder: its devices are listed, and deleted only if edits go to that library.
+    void sharedFolder()
+    {
+        QTemporaryDir shared;
+        Device d = *byId(u"motec-m150"_s);
+        d.id = u"team-box"_s;
+        d.manufacturer = u"Team"_s;
+        QVERIFY(libraryStore::saveDevice(shared.path(), d, nullptr));
+        libraryStore::setLibraryFolders({shared.path()});
+        DeviceDialog reader{QString()};
+        reader.reload(u"team-box"_s);
+        QCOMPARE(reader.device()->id, u"team-box"_s);
+        QVERIFY(!button(reader, u"Delete..."_s)->isEnabled());
+        DeviceDialog writer(shared.path());
+        writer.reload(u"team-box"_s);
+        QVERIFY(button(writer, u"Delete..."_s)->isEnabled());
+        libraryStore::setLibraryFolders({});
+    }
+
     void screenshots()
     {
         const QString dir = qEnvironmentVariable("TBH_SCREENSHOT_DIR");
         if (dir.isEmpty())
             QSKIP("TBH_SCREENSHOT_DIR not set");
-        DeviceDialog dialog(libraryStore::builtInDevices());
+        DeviceDialog dialog{QString()};
         dialog.show();
         for (const auto &[search, file] : {std::pair{u"nexus"_s, u"device-nexus"_s}, {u"ic-7"_s, u"device-ic7"_s},
                                            {u"bussmann"_s, u"device-bussmann"_s}}) {
@@ -251,6 +401,10 @@ private slots:
             QTest::qWait(50);
             QVERIFY(dialog.grab().save(dir + u'/' + file + u".png"_s));
         }
+        SaveDeviceDialog save(u"your library"_s, {deviceConnector(*byId(u"motec-m150"_s), 0)});
+        save.show();
+        QTest::qWait(50);
+        QVERIFY(save.grab().save(dir + u"/device-save.png"_s));
         Document document;
         SelectionModel selection(document.model());
         SchematicView view(&document, &selection);

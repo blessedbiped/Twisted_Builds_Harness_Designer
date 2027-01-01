@@ -134,6 +134,7 @@ private:
     // #13: asks for a name and saves the schematic selection as an assembly in the library
     // under Preferences > Save my edits to; inserts one from any library or a .tbh file.
     void saveSelectionAsAssembly();
+    void saveSelectionAsDevice(); // #31
     void insertAssembly();
     void addBuiltInConnector(); // #31
     void saveSelectionAsPremade(); // #16

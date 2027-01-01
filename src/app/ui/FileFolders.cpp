@@ -14,6 +14,7 @@ namespace {
 constexpr auto kLastExportKey = "files/lastExportFolder";
 constexpr auto kHarnessFolderKey = "files/harnessFolder";
 constexpr auto kPictureFolderKey = "files/pictureFolder";
+constexpr auto kDeviceFolderKey = "files/deviceFolder";
 // Harness path, export folder, harness path, export folder...: the latest first.
 constexpr auto kExportFoldersKey = "files/exportFolders";
 constexpr qsizetype kMaxHarnesses = 30;
@@ -82,6 +83,17 @@ QString pictureFolder()
 void rememberPicture(const QString &path)
 {
     QSettings().setValue(QLatin1StringView(kPictureFolderKey), QFileInfo(path).absolutePath());
+}
+
+QString deviceFolder()
+{
+    const QString last = QSettings().value(QLatin1StringView(kDeviceFolderKey)).toString();
+    return usable(last) ? last : QStandardPaths::writableLocation(QStandardPaths::DocumentsLocation);
+}
+
+void rememberDevice(const QString &path)
+{
+    QSettings().setValue(QLatin1StringView(kDeviceFolderKey), QFileInfo(path).absolutePath());
 }
 
 } // namespace tbh::app::fileFolders

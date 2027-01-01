@@ -193,6 +193,22 @@ Library defaultLibrary()
     return io::deserializeLibrary(file.readAll(), nullptr).value_or(Library{});
 }
 
+namespace {
+
+bool byMakerAndName(const Device &a, const Device &b)
+{
+    static const QCollator order = [] { // "PDM8" before "PDM32"
+        QCollator c;
+        c.setNumericMode(true);
+        c.setCaseSensitivity(Qt::CaseInsensitive);
+        return c;
+    }();
+    const int maker = order.compare(a.manufacturer, b.manufacturer);
+    return maker != 0 ? maker < 0 : order.compare(a.name, b.name) < 0;
+}
+
+} // namespace
+
 const std::vector<Device> &builtInDevices(QStringList *problems)
 {
     static const auto loaded = [] {
@@ -208,12 +224,7 @@ const std::vector<Device> &builtInDevices(QStringList *problems)
             else
                 result.second << name + QStringLiteral(": ") + error;
         }
-        QCollator order; // "PDM8" before "PDM32"
-        order.setNumericMode(true);
-        order.setCaseSensitivity(Qt::CaseInsensitive);
-        std::stable_sort(result.first.begin(), result.first.end(), [&](const Device &a, const Device &b) {
-            return order.compare(a.fullName(), b.fullName()) < 0;
-        });
+        std::stable_sort(result.first.begin(), result.first.end(), byMakerAndName);
         return result;
     }();
     if (problems)
@@ -248,6 +259,27 @@ namespace {
 
 constexpr auto kFoldersKey = "library/folders";
 constexpr auto kWritableFolderKey = "library/writableFolder";
+
+// "" = personal. The same order as the parts libraries: writable first, then personal, then the folders.
+QStringList librariesInOrder()
+{
+    const QString writable = writableLibraryFolder();
+    QStringList order{writable};
+    if (!writable.isEmpty())
+        order << QString();
+    for (const QString &folder : libraryFolders()) {
+        if (folder != writable)
+            order << folder;
+    }
+    return order;
+}
+
+QString besideLibrary(const QString &libraryFolder, const QString &name)
+{
+    const QString base =
+        libraryFolder.isEmpty() ? QFileInfo(userLibraryPath()).absolutePath() : QDir::cleanPath(libraryFolder);
+    return QDir(base).filePath(name);
+}
 
 bool saveLibraryTo(const QString &path, const Library &library, QString *error);
 
@@ -417,9 +449,7 @@ bool saveLibraryTo(const QString &path, const Library &library, QString *error)
 
 QString assemblyFolder(const QString &libraryFolder)
 {
-    const QString base =
-        libraryFolder.isEmpty() ? QFileInfo(userLibraryPath()).absolutePath() : QDir::cleanPath(libraryFolder);
-    return QDir(base).filePath(QStringLiteral("assemblies"));
+    return besideLibrary(libraryFolder, QStringLiteral("assemblies"));
 }
 
 QString assemblyPath(const QString &libraryFolder, const QString &name)
@@ -445,18 +475,9 @@ QString assemblyPath(const QString &libraryFolder, const QString &name)
 
 std::vector<AssemblyFile> listAssemblies(QStringList *warnings)
 {
-    // The same order as the parts libraries: writable first, then personal, then the folders.
-    const QString writable = writableLibraryFolder();
-    QStringList order{writable};
-    if (!writable.isEmpty())
-        order << QString();
-    for (const QString &folder : libraryFolders()) {
-        if (folder != writable)
-            order << folder;
-    }
     std::vector<AssemblyFile> assemblies;
     QSet<QString> names;
-    for (const QString &library : std::as_const(order)) {
+    for (const QString &library : librariesInOrder()) {
         const QDir dir(assemblyFolder(library));
         for (const QFileInfo &file :
              dir.entryInfoList({QStringLiteral("*.tbh")}, QDir::Files | QDir::Readable, QDir::Name | QDir::IgnoreCase)) {
@@ -489,6 +510,82 @@ bool saveAssembly(const QString &libraryFolder, const Harness &assembly, QString
         return false;
     }
     return io::writeTbhFile(path, assembly, error);
+}
+
+QString devicePath(const QString &libraryFolder, const QString &deviceId)
+{
+    // Through deviceIdFor(), so an id in a file from someone else can't name another folder.
+    return QDir(besideLibrary(libraryFolder, QStringLiteral("devices"))).filePath(deviceIdFor(deviceId) + QStringLiteral(".json"));
+}
+
+std::optional<Device> readDeviceFile(const QString &path, QString *error)
+{
+    constexpr qint64 kLargest = 32 * 1024 * 1024; // with photos; anything more is not a device
+    QFile file(path);
+    QString problem;
+    std::optional<Device> device;
+    if (!file.open(QIODevice::ReadOnly))
+        problem = file.errorString();
+    else if (file.size() > kLargest)
+        problem = Tr::tr("the file is too large for a device");
+    else
+        device = readDevice(file.readAll(), &problem);
+    if (!device && error)
+        *error = Tr::tr("The device file %1 could not be read: %2").arg(QDir::toNativeSeparators(path), problem);
+    return device;
+}
+
+bool writeDeviceFile(const QString &path, const Device &device, QString *error)
+{
+    QSaveFile file(path);
+    const QByteArray data = writeDevice(device);
+    if (!file.open(QIODevice::WriteOnly) || file.write(data) != data.size() || !file.commit()) {
+        if (error)
+            *error = Tr::tr("Could not save the device to %1: %2").arg(QDir::toNativeSeparators(path), file.errorString());
+        return false;
+    }
+    return true;
+}
+
+bool saveDevice(const QString &libraryFolder, const Device &device, QString *error)
+{
+    const QString path = devicePath(libraryFolder, device.id);
+    const QString folder = QFileInfo(path).absolutePath();
+    if (!QDir().mkpath(folder)) {
+        if (error)
+            *error = Tr::tr("Could not create the folder %1.").arg(QDir::toNativeSeparators(folder));
+        return false;
+    }
+    return writeDeviceFile(path, device, error);
+}
+
+std::vector<DeviceFile> listDevices(QStringList *warnings)
+{
+    std::vector<DeviceFile> devices;
+    QSet<QString> ids;
+    for (const QString &library : librariesInOrder()) {
+        const QDir dir(besideLibrary(library, QStringLiteral("devices")));
+        for (const QFileInfo &file :
+             dir.entryInfoList({QStringLiteral("*.json")}, QDir::Files | QDir::Readable, QDir::Name | QDir::IgnoreCase)) {
+            QString error;
+            auto device = readDeviceFile(file.absoluteFilePath(), &error);
+            if (!device) {
+                if (warnings)
+                    *warnings << error;
+                continue;
+            }
+            if (ids.contains(deviceIdFor(device->id)))
+                continue;
+            ids.insert(deviceIdFor(device->id));
+            devices.push_back({std::move(*device), file.absoluteFilePath(), library});
+        }
+    }
+    for (const Device &device : builtInDevices())
+        if (!ids.contains(device.id))
+            devices.push_back({device, {}, {}});
+    std::stable_sort(devices.begin(), devices.end(),
+                     [](const DeviceFile &a, const DeviceFile &b) { return byMakerAndName(a.device, b.device); });
+    return devices;
 }
 
 bool saveUserLibrary(const Library &library, QString *error)
