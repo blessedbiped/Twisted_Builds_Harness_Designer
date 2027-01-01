@@ -5,6 +5,7 @@
 #include "io/TbhFile.h"
 #include "model/Library.h"
 
+#include <QCollator>
 #include <QCoreApplication>
 #include <QDir>
 #include <QFile>
@@ -19,6 +20,8 @@
 #include "Portable.h"
 
 #include <QStandardPaths>
+
+#include <algorithm>
 
 namespace tbh::app::libraryStore {
 
@@ -188,6 +191,34 @@ Library defaultLibrary()
     if (!file.open(QIODevice::ReadOnly))
         return {};
     return io::deserializeLibrary(file.readAll(), nullptr).value_or(Library{});
+}
+
+const std::vector<Device> &builtInDevices(QStringList *problems)
+{
+    static const auto loaded = [] {
+        std::pair<std::vector<Device>, QStringList> result;
+        const QDir folder(QStringLiteral(":/device-library"));
+        for (const QString &name : folder.entryList({QStringLiteral("*.json")}, QDir::Files, QDir::Name)) {
+            QFile file(folder.filePath(name));
+            QString error;
+            if (!file.open(QIODevice::ReadOnly))
+                result.second << name + QStringLiteral(": ") + file.errorString();
+            else if (auto device = readDevice(file.readAll(), &error))
+                result.first.push_back(std::move(*device));
+            else
+                result.second << name + QStringLiteral(": ") + error;
+        }
+        QCollator order; // "PDM8" before "PDM32"
+        order.setNumericMode(true);
+        order.setCaseSensitivity(Qt::CaseInsensitive);
+        std::stable_sort(result.first.begin(), result.first.end(), [&](const Device &a, const Device &b) {
+            return order.compare(a.fullName(), b.fullName()) < 0;
+        });
+        return result;
+    }();
+    if (problems)
+        *problems = loaded.second;
+    return loaded.first;
 }
 
 Library loadUserLibrary(QString *warning)

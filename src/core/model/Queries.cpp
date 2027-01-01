@@ -278,13 +278,14 @@ std::vector<QString> wiresAtLayoutNode(const Harness &harness, const LayoutNode 
 
 namespace {
 
-Pin *findPin(Harness &harness, const WireEnd &end)
+// With `editable`, nullptr too if the pinout is locked (#31): its circuits are not to change.
+Pin *findPin(Harness &harness, const WireEnd &end, bool editable = false)
 {
     const auto *ref = std::get_if<PinRef>(&end);
     if (!ref)
         return nullptr;
     for (Connector &c : harness.connectors) {
-        if (c.id != ref->connectorId)
+        if (c.id != ref->connectorId || (editable && c.pinoutLocked))
             continue;
         for (Pin &p : c.pins) {
             if (p.id == ref->pinId)
@@ -361,7 +362,7 @@ CircuitTextFill fillEmptyCircuitText(Harness &harness, const std::vector<QString
 
         for (Wire *w : net) {
             for (const WireEnd *end : {&w->endA, &w->endB}) {
-                Pin *p = findPin(harness, *end);
+                Pin *p = findPin(harness, *end, true);
                 if (p && p->circuitText.isEmpty()) {
                     p->circuitText = text;
                     changed.connectorIds.insert(std::get<PinRef>(*end).connectorId);
@@ -372,7 +373,8 @@ CircuitTextFill fillEmptyCircuitText(Harness &harness, const std::vector<QString
                 // pin was renamed); fall back to the net's text.
                 QString name = text;
                 for (const WireEnd *end : {&w->endA, &w->endB}) {
-                    if (const Pin *p = findPin(harness, *end)) {
+                    const Pin *p = findPin(harness, *end);
+                    if (p && !p->circuitText.isEmpty()) { // a locked pin may have none
                         name = p->circuitText;
                         break;
                     }
@@ -394,7 +396,7 @@ CircuitTextFill renameCircuitText(Harness &harness, const std::vector<QString> &
     for (const std::vector<Wire *> &net : circuitNets(harness, wireIds)) {
         for (Wire *w : net) {
             for (const WireEnd *end : {&w->endA, &w->endB}) {
-                Pin *p = findPin(harness, *end);
+                Pin *p = findPin(harness, *end, true);
                 if (p && p->circuitText == oldText) {
                     p->circuitText = newText;
                     changed.connectorIds.insert(std::get<PinRef>(*end).connectorId);

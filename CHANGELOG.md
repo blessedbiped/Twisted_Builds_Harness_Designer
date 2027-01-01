@@ -2,6 +2,19 @@
 
 ## 0.1.4 (in progress)
 
+### Built-in connectors
+- **ECUs, power boxes, dashes and more, with their pinouts** ([#31](https://github.com/twisted-builds-llc/Twisted_Builds_Harness_Designer/issues/31)): *Place > Add Built-in
+  Connector...* (**D**) has 51 devices with 114 plugs, from AEM, AiM, Ecumaster, Emtron, FuelTech, Haltech,
+  Holley, Link, MaxxECU, MoTeC and others. Search or pick one, see its pins, pin layout and a link to the
+  maker's document, tick the plugs you need, and they are added side by side with every pin named.
+  **The pinouts are not verified**: check them against the maker's latest before wiring. The library
+  started from [Loomwerks](https://github.com/th3cavalry/loomwerks) by th3cavalry, with thanks. To add a
+  device, see `resources/device-library/README.md`.
+- **Locked pinouts** ([#31](https://github.com/twisted-builds-llc/Twisted_Builds_Harness_Designer/issues/31)): these connectors come locked, so their pin names, circuits and pin
+  count are not changed by mistake. *Unlock pinout* in Properties, or in the right-click menu, lets you
+  rename an auxiliary output for what it drives. Any connector can be locked. Wires, terminals,
+  seals and notes can be changed either way.
+
 ### Pinouts tab
 - **Pinouts on screen** ([#41](https://github.com/twisted-builds-llc/Twisted_Builds_Harness_Designer/issues/41)): a *Pinouts* tab between Layout and BOM. Pick a connector
   or splice to see its picture, part and every pin with its circuit, wire, color, terminal and where it

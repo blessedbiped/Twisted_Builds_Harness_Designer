@@ -144,6 +144,14 @@ QVariant PinTableModel::data(const QModelIndex &index, int role) const
             return pin.isCavityPlug ? Qt::Checked : Qt::Unchecked;
         return {};
     }
+    if (role == Qt::ToolTipRole && (index.column() == Label || index.column() == Circuit)) {
+        QStringList tips;
+        if (!pin.makerColor.isEmpty())
+            tips << tr("Maker's loom: %1").arg(pin.makerColor);
+        if (c->pinoutLocked)
+            tips << tr("The pinout is locked. Press Unlock pinout above to change it.");
+        return tips.isEmpty() ? QVariant() : tips.join(u'\n');
+    }
     if (role == Qt::DecorationRole || role == Qt::ToolTipRole || role == Qt::ForegroundRole) {
         const QStringList warnings = partWarnings(index.row(), index.column());
         const bool partColumn = index.column() == Terminal || index.column() == Seal || index.column() == PlugPart;
@@ -197,6 +205,12 @@ bool PinTableModel::fixedByPremade(int column) const
         return false;
     const Connector *c = m_document->model()->find<Connector>(m_connectorId);
     return c && c->premade.isSet();
+}
+
+bool PinTableModel::fixedByLock(int column) const
+{
+    const Connector *c = m_document->model()->find<Connector>(m_connectorId);
+    return (column == Label || column == Circuit) && c && c->pinoutLocked;
 }
 
 bool PinTableModel::fixedByContact(const Connector &connector, int row, int column) const
@@ -276,7 +290,7 @@ bool PinTableModel::setCellTexts(const std::vector<std::pair<QModelIndex, QStrin
     PinConnections connections;
     for (const auto &[index, text] : cells) {
         if (!index.isValid() || index.row() >= int(updated.pins.size()) || fixedByPremade(index.column())
-            || fixedByContact(updated, index.row(), index.column()))
+            || fixedByLock(index.column()) || fixedByContact(updated, index.row(), index.column()))
             continue;
         Pin &pin = updated.pins[size_t(index.row())];
         if (index.column() == Wired) {
@@ -299,7 +313,7 @@ bool PinTableModel::setCellTexts(const std::vector<std::pair<QModelIndex, QStrin
     // #34: a contact the library gives several lines, put on an ordinary pin, brings them along.
     // From the last pin up, so the rows before it keep their place.
     const Connector before = *current;
-    for (size_t row = before.pins.size(); row-- > 0;) {
+    for (size_t row = before.pinoutLocked ? 0 : before.pins.size(); row-- > 0;) { // #31: no new pins if locked
         const Pin &pin = updated.pins[row];
         const PinPart *part = pin.terminalPartNumber.trimmed() != before.pins[row].terminalPartNumber.trimmed()
                                   ? m_document->model()->library().pinPart(PinPartKind::Terminal, pin.terminalPartNumber)
@@ -369,7 +383,7 @@ QStringList PinTableModel::wiredChoices(int row) const
 Qt::ItemFlags PinTableModel::flags(const QModelIndex &index) const
 {
     // #16 D12-3: the contacts and seals of a placed pre-made part come with it.
-    if (fixedByPremade(index.column()))
+    if (fixedByPremade(index.column()) || fixedByLock(index.column()))
         return Qt::ItemIsEnabled | Qt::ItemIsSelectable;
     if (const Connector *c = m_document->model()->find<Connector>(m_connectorId);
         c && fixedByContact(*c, index.row(), index.column()))
@@ -797,6 +811,14 @@ ConnectorPanel::ConnectorPanel(Document *document, QWidget *parent)
     auto *pinsRow = new QHBoxLayout;
     pinsRow->addWidget(m_pinCount, 1);
     pinsRow->addWidget(pattern);
+    m_lock = new QPushButton(this);
+    m_lock->setObjectName(QStringLiteral("pinoutLock"));
+    m_lock->setToolTip(tr("A locked pinout keeps its pin names, circuits and number of pins from being changed by "
+                          "mistake. Connectors of the built-in devices come locked."));
+    connect(m_lock, &QPushButton::clicked, this, [this] {
+        if (const Connector *c = m_document->model()->find<Connector>(m_id))
+            setPinoutLocked(m_document, m_id, !c->pinoutLocked);
+    });
     auto *displayRow = new QHBoxLayout;
     displayRow->addWidget(m_collapsed);
     displayRow->addWidget(new QLabel(tr("Visible rows:"), this));
@@ -908,6 +930,10 @@ ConnectorPanel::ConnectorPanel(Document *document, QWidget *parent)
     }
     form->addRow(tr("&Notes:"), m_notes);
     form->addRow(tr("Pins:"), pinsRow);
+    auto *lockRow = new QHBoxLayout;
+    lockRow->addWidget(m_lock);
+    lockRow->addStretch();
+    form->addRow(tr("Pinout:"), lockRow);
     form->addRow(tr("Display:"), displayRow);
     auto *shownLabel = new QLabel(tr("Pins on s&heet:"), this);
     shownLabel->setBuddy(m_shownPins);
@@ -1015,8 +1041,10 @@ void ConnectorPanel::refresh()
     const bool fixed = c->premade.isSet();
     for (QLineEdit *edit : {m_partNumber, m_manufacturer, m_description})
         edit->setReadOnly(fixed);
-    for (QWidget *w : std::initializer_list<QWidget *>{m_gender, m_pinCount, m_pattern})
-        w->setEnabled(!fixed);
+    m_gender->setEnabled(!fixed);
+    for (QWidget *w : std::initializer_list<QWidget *>{m_pinCount, m_pattern})
+        w->setEnabled(!fixed && !c->pinoutLocked);
+    m_lock->setText(c->pinoutLocked ? tr("Unlock pinout") : tr("Lock pinout"));
     // (The pin table's Terminal / Seal cells follow the tag through PinTableModel::flags.)
     m_label->setText(c->label);
     m_partNumber->setText(c->partNumber);
@@ -1159,8 +1187,11 @@ void ConnectorPanel::applyHousing(Connector edited, const ConnectorPart &housing
     if (housing.gender != Gender::None)
         edited.gender = housing.gender;
     edited.pins = current->pins;
-    std::vector<Pin> pins = resizedPins(current->pins, int(housing.cavityLabels.size()));
-    setCavityLabels(pins, housing.cavityLabels);
+    std::vector<Pin> pins = current->pins;
+    if (!current->pinoutLocked) { // #31: else the part only, with the pins as they are
+        pins = resizedPins(pins, int(housing.cavityLabels.size()));
+        setCavityLabels(pins, housing.cavityLabels);
+    }
     const auto lost = wiresLostByPinChange(model->harness(), *current, pins);
     if (!confirmWireRemoval(this, model->harness(), lost, tr("Using housing %1").arg(housing.partNumber))) {
         refresh(); // back to the connector as it is

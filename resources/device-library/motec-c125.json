@@ -1,0 +1,59 @@
+{
+  "id": "motec-c125",
+  "kind": "dash",
+  "manufacturer": "MoTeC",
+  "name": "C125",
+  "notes": "The analog inputs and aux outputs need MoTeC's I/O upgrade.",
+  "source": { "title": "MoTeC C125 product page", "url": "https://www.motec.com.au/products/C125" },
+  "connectors": [
+    {
+      "label": "34-pin",
+      "description": "Superseal 34-pin, keying 1, MoTeC 65044",
+      "face": {
+        "rows": [
+          "1 2 3 4 5 6 7 8 9",
+          "10 11 12 13 14 15 16 17",
+          "18 19 20 21 22 23 24 25",
+          "26 27 28 29 30 31 32 33 34"
+        ],
+        "side": "wire", "latch": "top", "source": "Haltech's wire-side drawing"
+      },
+      "pins": [
+        { "pin": "1", "circuit": "Ethernet transmit -" },
+        { "pin": "2", "circuit": "Ethernet transmit +" },
+        { "pin": "3", "circuit": "Analog voltage 1 (I/O upgrade)" },
+        { "pin": "4", "circuit": "Analog voltage 2 (I/O upgrade)" },
+        { "pin": "5", "circuit": "Analog voltage 3 (I/O upgrade)" },
+        { "pin": "6", "circuit": "Analog voltage 4 (I/O upgrade)" },
+        { "pin": "7", "circuit": "Sensor 8V" },
+        { "pin": "8", "circuit": "Sensor 5V" },
+        { "pin": "9", "circuit": "Sensor 0V" },
+        { "pin": "10", "circuit": "Ethernet receive -" },
+        { "pin": "11", "circuit": "Ethernet receive +" },
+        { "pin": "12", "circuit": "Analog voltage 5 (I/O upgrade)" },
+        { "pin": "13", "circuit": "Analog voltage 6 (I/O upgrade)" },
+        { "pin": "14", "circuit": "Digital in 1" },
+        { "pin": "15", "circuit": "Digital in 2" },
+        { "pin": "16", "circuit": "Analog temperature 1 (I/O upgrade)" },
+        { "pin": "17", "circuit": "Analog temperature 2 (I/O upgrade)" },
+        { "pin": "18", "circuit": "CAN 1 low" },
+        { "pin": "19", "circuit": "CAN 1 high" },
+        { "pin": "20", "circuit": "RS232-1 transmit" },
+        { "pin": "21", "circuit": "Speed 1" },
+        { "pin": "22", "circuit": "Speed 2" },
+        { "pin": "23", "circuit": "Speed 3" },
+        { "pin": "24", "circuit": "Video in 1" },
+        { "pin": "25", "circuit": "RS232-2 receive" },
+        { "pin": "26", "circuit": "CAN 2 low / RS232 ground" },
+        { "pin": "27", "circuit": "CAN 2 high / RS232 receive" },
+        { "pin": "28", "circuit": "RS232-1 receive" },
+        { "pin": "29", "circuit": "Aux output 1 (I/O upgrade)" },
+        { "pin": "30", "circuit": "Aux output 2 (I/O upgrade)" },
+        { "pin": "31", "circuit": "Aux output 3 (I/O upgrade)" },
+        { "pin": "32", "circuit": "Aux output 4 (I/O upgrade)" },
+        { "pin": "33", "circuit": "Battery positive" },
+        { "pin": "34", "circuit": "Battery negative" }
+      ]
+    }
+  ]
+}

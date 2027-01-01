@@ -1,0 +1,208 @@
+{
+  "id": "haltech-nexus-r5",
+  "kind": "ecu",
+  "manufacturer": "Haltech",
+  "name": "Nexus R5",
+  "notes": "Functions and wire colors as Haltech's own V8 harness uses them. Battery power and ground go to separate plugs on the case.",
+  "source": { "title": "HT-186200 guide, pages 4 and 5", "url": "https://cdn.shopify.com/s/files/1/0091/3450/6041/files/HT-186200_QSG_v9_WEB.pdf" },
+  "connectors": [
+    {
+      "label": "A",
+      "description": "Superseal 34-pin, keyway 1",
+      "face": {
+        "rows": [
+          "A1 A2 A3 A4 A5 A6 A7 A8 A9",
+          "A10 A11 A12 A13 A14 A15 A16 A17",
+          "A18 A19 A20 A21 A22 A23 A24 A25",
+          "A26 A27 A28 A29 A30 A31 A32 A33 A34"
+        ],
+        "side": "wire", "latch": "top", "source": "Haltech's wire-side drawing"
+      },
+      "pins": [
+        { "pin": "A1", "circuit": "Injector 1", "color": "blue" },
+        { "pin": "A2", "circuit": "Injector 2", "color": "blue/black" },
+        { "pin": "A3", "circuit": "Injector 3", "color": "blue/brown" },
+        { "pin": "A4", "circuit": "Injector 4", "color": "blue/red" },
+        { "pin": "A5", "circuit": "Injector 5", "color": "blue/orange" },
+        { "pin": "A6", "circuit": "Injector 6", "color": "blue/yellow" },
+        { "pin": "A7", "circuit": "Injector 7", "color": "blue/green" },
+        { "pin": "A8", "circuit": "Injector 8", "color": "blue/violet" },
+        { "pin": "A9", "circuit": "DPO 1", "color": "violet/black" },
+        { "pin": "A10", "circuit": "Power ground", "color": "black" },
+        { "pin": "A11", "circuit": "Power ground", "color": "black" },
+        { "pin": "A12", "circuit": "DPO 2", "color": "violet/brown" },
+        { "pin": "A13", "circuit": "Ignition switch 1", "color": "pink" },
+        { "pin": "A14", "circuit": "DPO 3", "color": "violet/red" },
+        { "pin": "A15", "circuit": "DPO 4", "color": "violet/orange" },
+        { "pin": "A16", "circuit": "DPO 5", "color": "violet/yellow" },
+        { "pin": "A17", "circuit": "DPO 6", "color": "violet/green" },
+        { "pin": "A18", "circuit": "DPO 7", "color": "black/yellow" },
+        { "pin": "A19", "circuit": "HBO 1", "color": "brown/black" },
+        { "pin": "A20", "circuit": "HBO 2", "color": "brown/red" },
+        { "pin": "A21", "circuit": "HBO 3", "color": "brown/green" },
+        { "pin": "A22", "circuit": "HBO 4", "color": "brown/pink" },
+        { "pin": "A23", "circuit": "CAN 1 high", "color": "white" },
+        { "pin": "A24", "circuit": "CAN 1 low", "color": "blue" },
+        { "pin": "A25", "circuit": "DPO 8", "color": "violet" },
+        { "pin": "A26", "circuit": "Ignition switch 2", "color": "red" },
+        { "pin": "A27", "circuit": "Ignition 1", "color": "yellow/black" },
+        { "pin": "A28", "circuit": "Ignition 2", "color": "yellow/red" },
+        { "pin": "A29", "circuit": "Ignition 3", "color": "yellow/orange" },
+        { "pin": "A30", "circuit": "Ignition 4", "color": "yellow/green" },
+        { "pin": "A31", "circuit": "Ignition 5", "color": "yellow/brown" },
+        { "pin": "A32", "circuit": "Ignition 6", "color": "yellow/blue" },
+        { "pin": "A33", "circuit": "Ignition 7", "color": "yellow/violet" },
+        { "pin": "A34", "circuit": "Ignition 8", "color": "yellow/gray" }
+      ]
+    },
+    {
+      "label": "B",
+      "description": "Superseal 26-pin, keyway 1",
+      "face": {
+        "rows": [
+          "B1 B2 B3 B4 B5 B6 B7",
+          "B8 B9 B10 B11 B12 B13",
+          "B14 B15 B16 B17 B18 B19",
+          "B20 B21 B22 B23 B24 B25 B26"
+        ],
+        "side": "wire", "latch": "top", "source": "Haltech's wire-side drawing"
+      },
+      "pins": [
+        { "pin": "B1", "circuit": "Injector secondary 1", "color": "light blue" },
+        { "pin": "B2", "circuit": "Injector secondary 2", "color": "light blue/black" },
+        { "pin": "B3", "circuit": "Injector secondary 3", "color": "light blue/brown" },
+        { "pin": "B4", "circuit": "Injector secondary 4", "color": "light blue/red" },
+        { "pin": "B5", "circuit": "Injector secondary 5", "color": "light blue/orange" },
+        { "pin": "B6", "circuit": "Injector secondary 6", "color": "light blue/yellow" },
+        { "pin": "B7", "circuit": "Injector secondary 7", "color": "light blue/green" },
+        { "pin": "B8", "circuit": "Injector secondary 8", "color": "light blue/violet" },
+        { "pin": "B9", "circuit": "SPI 7", "color": "gray/green" },
+        { "pin": "B10", "circuit": "SPI 8", "color": "gray/violet" },
+        { "pin": "B11", "circuit": "SPI 9", "color": "gray/blue" },
+        { "pin": "B12", "circuit": "SPI 10", "color": "gray/white" },
+        { "pin": "B13", "circuit": "" },
+        { "pin": "B14", "circuit": "Injector 17", "color": "light blue/gray" },
+        { "pin": "B15", "circuit": "IGN 9", "color": "light yellow/black" },
+        { "pin": "B16", "circuit": "IGN 10", "color": "light yellow/red" },
+        { "pin": "B17", "circuit": "IGN 11", "color": "light yellow/orange" },
+        { "pin": "B18", "circuit": "IGN 12", "color": "light yellow/green" },
+        { "pin": "B19", "circuit": "" },
+        { "pin": "B20", "circuit": "Injector 18", "color": "light blue/blue" },
+        { "pin": "B21", "circuit": "Wideband 2, wire 1", "color": "gray" },
+        { "pin": "B22", "circuit": "Wideband 2, wire 2", "color": "yellow" },
+        { "pin": "B23", "circuit": "Wideband 2, wire 3", "color": "red" },
+        { "pin": "B24", "circuit": "Wideband 2, wire 4", "color": "black" },
+        { "pin": "B25", "circuit": "Wideband 2, wire 5", "color": "white" },
+        { "pin": "B26", "circuit": "Wideband 2, wire 6", "color": "green" }
+      ]
+    },
+    {
+      "label": "C",
+      "description": "Superseal 34-pin, keyway 2",
+      "face": {
+        "rows": [
+          "C1 C2 C3 C4 C5 C6 C7 C8 C9",
+          "C10 C11 C12 C13 C14 C15 C16 C17",
+          "C18 C19 C20 C21 C22 C23 C24 C25",
+          "C26 C27 C28 C29 C30 C31 C32 C33 C34"
+        ],
+        "side": "wire", "latch": "top", "source": "Haltech's wire-side drawing"
+      },
+      "pins": [
+        { "pin": "C1", "circuit": "Trigger +", "color": "yellow" },
+        { "pin": "C2", "circuit": "Trigger -", "color": "green" },
+        { "pin": "C3", "circuit": "Home +", "color": "yellow" },
+        { "pin": "C4", "circuit": "Home -", "color": "green" },
+        { "pin": "C5", "circuit": "SPI 1 (vehicle speed)", "color": "gray/brown" },
+        { "pin": "C6", "circuit": "SPI 2", "color": "gray/red" },
+        { "pin": "C7", "circuit": "SPI 3", "color": "gray/orange" },
+        { "pin": "C8", "circuit": "SPI 4 (flex fuel)", "color": "gray/yellow" },
+        { "pin": "C9", "circuit": "+8V sensor supply", "color": "orange/white" },
+        { "pin": "C10", "circuit": "Coolant temperature", "color": "white" },
+        { "pin": "C11", "circuit": "Air temperature", "color": "white/yellow" },
+        { "pin": "C12", "circuit": "Fuel pressure", "color": "white/gray" },
+        { "pin": "C13", "circuit": "Oil pressure", "color": "white/violet" },
+        { "pin": "C14", "circuit": "Oil temperature", "color": "white/green" },
+        { "pin": "C15", "circuit": "TPS", "color": "white/orange" },
+        { "pin": "C16", "circuit": "AVI 7", "color": "white/black" },
+        { "pin": "C17", "circuit": "AVI 8", "color": "white/brown" },
+        { "pin": "C18", "circuit": "AVI 9", "color": "white/red" },
+        { "pin": "C19", "circuit": "SPI 5 (driveshaft speed)", "color": "gray/pink" },
+        { "pin": "C20", "circuit": "SPI 6", "color": "gray/light green" },
+        { "pin": "C21", "circuit": "CAN 2 high", "color": "white" },
+        { "pin": "C22", "circuit": "CAN 2 low", "color": "blue" },
+        { "pin": "C23", "circuit": "" },
+        { "pin": "C24", "circuit": "" },
+        { "pin": "C25", "circuit": "+5V sensor supply", "color": "orange" },
+        { "pin": "C26", "circuit": "Signal ground A", "color": "black/white" },
+        { "pin": "C27", "circuit": "AVI 10", "color": "light green" },
+        { "pin": "C28", "circuit": "MAP", "color": "light green/black" },
+        { "pin": "C29", "circuit": "Wideband 1, wire 1", "color": "gray" },
+        { "pin": "C30", "circuit": "Wideband 1, wire 2", "color": "yellow" },
+        { "pin": "C31", "circuit": "Wideband 1, wire 3", "color": "red" },
+        { "pin": "C32", "circuit": "Wideband 1, wire 4", "color": "black" },
+        { "pin": "C33", "circuit": "Wideband 1, wire 5", "color": "white" },
+        { "pin": "C34", "circuit": "Wideband 1, wire 6", "color": "green" }
+      ]
+    },
+    {
+      "label": "D",
+      "description": "Superseal 26-pin, keyway 3",
+      "face": {
+        "rows": [
+          "D1 D2 D3 D4 D5 D6 D7",
+          "D8 D9 D10 D11 D12 D13",
+          "D14 D15 D16 D17 D18 D19",
+          "D20 D21 D22 D23 D24 D25 D26"
+        ],
+        "side": "wire", "latch": "top", "source": "Haltech's wire-side drawing"
+      },
+      "pins": [
+        { "pin": "D1", "circuit": "+12V CAN power", "color": "pink/red" },
+        { "pin": "D2", "circuit": "+12V sensor supply", "color": "pink/brown" },
+        { "pin": "D3", "circuit": "Starter output", "color": "pink/black" },
+        { "pin": "D4", "circuit": "HCO 4", "color": "pink/orange" },
+        { "pin": "D5", "circuit": "HCO 5", "color": "pink/yellow" },
+        { "pin": "D6", "circuit": "HCO 6", "color": "pink/green" },
+        { "pin": "D7", "circuit": "HCO 7", "color": "pink/violet" },
+        { "pin": "D8", "circuit": "HCO 8", "color": "pink/blue" },
+        { "pin": "D9", "circuit": "Signal ground B", "color": "black/gray" },
+        { "pin": "D10", "circuit": "AVI 12", "color": "light green/brown" },
+        { "pin": "D11", "circuit": "AVI 13", "color": "light green/red" },
+        { "pin": "D12", "circuit": "AVI 14", "color": "light green/orange" },
+        { "pin": "D13", "circuit": "HCO 9", "color": "pink/gray" },
+        { "pin": "D14", "circuit": "HCO 10", "color": "pink/white" },
+        { "pin": "D15", "circuit": "+5V sensor supply", "color": "orange/red" },
+        { "pin": "D16", "circuit": "AVI 15", "color": "light green/yellow" },
+        { "pin": "D17", "circuit": "AVI 16", "color": "light green/green" },
+        { "pin": "D18", "circuit": "AVI 17", "color": "light green/violet" },
+        { "pin": "D19", "circuit": "HCO 11", "color": "pink/light green" },
+        { "pin": "D20", "circuit": "HCO 12", "color": "pink/light blue" },
+        { "pin": "D21", "circuit": "AVI 18", "color": "green/black" },
+        { "pin": "D22", "circuit": "AVI 19", "color": "green/brown" },
+        { "pin": "D23", "circuit": "AVI 20", "color": "green/red" },
+        { "pin": "D24", "circuit": "AVI 21", "color": "green/orange" },
+        { "pin": "D25", "circuit": "AVI 22", "color": "green/yellow" },
+        { "pin": "D26", "circuit": "AVI 23", "color": "green/violet" }
+      ]
+    },
+    {
+      "label": "E",
+      "description": "DTP 4-pin",
+      "partNumber": "DTP06-4S",
+      "face": {
+        "rows": [
+          "E4 E1",
+          "E3 E2"
+        ],
+        "side": "wire", "latch": "top", "source": "the makers' drawings"
+      },
+      "pins": [
+        { "pin": "E1", "circuit": "Injector power", "color": "red/blue" },
+        { "pin": "E2", "circuit": "Ignition coil power", "color": "red/yellow" },
+        { "pin": "E3", "circuit": "Fuel pump", "color": "red/orange" },
+        { "pin": "E4", "circuit": "Thermofan", "color": "red/green" }
+      ]
+    }
+  ]
+}

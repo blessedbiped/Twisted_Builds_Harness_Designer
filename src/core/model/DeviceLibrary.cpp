@@ -1,0 +1,291 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+#include "model/DeviceLibrary.h"
+
+#include <QCoreApplication>
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QJsonObject>
+#include <QSet>
+
+#include <algorithm>
+#include <iterator>
+
+using namespace Qt::StringLiterals;
+
+namespace tbh {
+
+namespace {
+
+class Tr
+{
+    Q_DECLARE_TR_FUNCTIONS(tbh::DeviceLibrary)
+};
+
+constexpr std::pair<const char *, DeviceKind> kKinds[] = {
+    {"ecu", DeviceKind::EngineEcu}, {"tcu", DeviceKind::TransmissionController}, {"power", DeviceKind::Power},
+    {"can", DeviceKind::Can},       {"dash", DeviceKind::Dash},                  {"other", DeviceKind::Other}};
+constexpr std::pair<const char *, PlugFace::Latch> kLatches[] = {
+    {"", PlugFace::Latch::None},     {"top", PlugFace::Latch::Top},     {"bottom", PlugFace::Latch::Bottom},
+    {"left", PlugFace::Latch::Left}, {"right", PlugFace::Latch::Right}, {"ends", PlugFace::Latch::Ends}};
+constexpr std::pair<const char *, Gender> kGenders[] = {
+    {"none", Gender::None}, {"male", Gender::Male}, {"female", Gender::Female}};
+
+template <typename T, size_t N>
+std::optional<T> valueOf(const std::pair<const char *, T> (&names)[N], const QString &text)
+{
+    for (const auto &[name, value] : names)
+        if (text == QLatin1StringView(name))
+            return value;
+    return std::nullopt;
+}
+
+QStringList places(const QString &row)
+{
+    return row.split(u' ', Qt::SkipEmptyParts);
+}
+
+// What is wrong with the face for these pins, or "".
+QString faceProblem(const PlugFace &face, const QSet<QString> &pins)
+{
+    QSet<QString> placed;
+    for (const QString &row : face.rows) {
+        for (const QString &label : places(row)) {
+            if (label == u".")
+                continue;
+            if (!pins.contains(label))
+                return Tr::tr("the face has a pin \"%1\" that the plug does not").arg(label);
+            if (placed.contains(label))
+                return Tr::tr("the face has pin \"%1\" twice").arg(label);
+            placed.insert(label);
+        }
+    }
+    return placed.size() == pins.size() ? QString() : Tr::tr("the face leaves out some pins");
+}
+
+} // namespace
+
+QString deviceKindName(DeviceKind kind)
+{
+    switch (kind) {
+    case DeviceKind::EngineEcu:
+        return Tr::tr("Engine ECUs");
+    case DeviceKind::TransmissionController:
+        return Tr::tr("Transmission controllers");
+    case DeviceKind::Power:
+        return Tr::tr("Power distribution");
+    case DeviceKind::Can:
+        return Tr::tr("CAN gateways");
+    case DeviceKind::Dash:
+        return Tr::tr("Dashes and displays");
+    case DeviceKind::Other:
+        break;
+    }
+    return Tr::tr("Other devices");
+}
+
+std::optional<Device> readDevice(const QByteArray &json, QString *error)
+{
+    auto fail = [&](const QString &text) {
+        if (error)
+            *error = text;
+        return std::nullopt;
+    };
+    QJsonParseError parse;
+    const QJsonObject o = QJsonDocument::fromJson(json, &parse).object();
+    if (parse.error != QJsonParseError::NoError)
+        return fail(parse.errorString());
+    Device d;
+    d.id = o[u"id"].toString();
+    d.manufacturer = o[u"manufacturer"].toString();
+    d.name = o[u"name"].toString();
+    d.shortName = o[u"shortName"].toString();
+    d.notes = o[u"notes"].toString();
+    d.sourceTitle = o[u"source"][u"title"].toString();
+    d.sourceUrl = o[u"source"][u"url"].toString();
+    if (d.id.isEmpty() || d.manufacturer.isEmpty() || d.name.isEmpty())
+        return fail(Tr::tr("id, manufacturer and name are needed"));
+    if (d.sourceTitle.isEmpty())
+        return fail(Tr::tr("source needs a title: the document the pinout was read from"));
+    const auto kind = valueOf(kKinds, o[u"kind"].toString());
+    if (!kind)
+        return fail(Tr::tr("unknown kind \"%1\"").arg(o[u"kind"].toString()));
+    d.kind = *kind;
+
+    QSet<QString> everyPin;
+    for (const QJsonValue &value : o[u"connectors"].toArray()) {
+        const QJsonObject c = value.toObject();
+        DevicePlug plug;
+        plug.label = c[u"label"].toString();
+        plug.partNumber = c[u"partNumber"].toString();
+        plug.manufacturer = c[u"manufacturer"].toString();
+        plug.description = c[u"description"].toString();
+        const QString where = Tr::tr("connector \"%1\": %2").arg(plug.label);
+        if (plug.label.isEmpty())
+            return fail(where.arg(Tr::tr("it needs a label")));
+        const auto gender = valueOf(kGenders, c[u"gender"].toString(u"none"_s));
+        if (!gender)
+            return fail(where.arg(Tr::tr("unknown gender \"%1\"").arg(c[u"gender"].toString())));
+        plug.gender = *gender;
+        QSet<QString> pins;
+        for (const QJsonValue &v : c[u"pins"].toArray()) {
+            DevicePin pin{v[u"pin"].toString(), v[u"circuit"].toString(), v[u"color"].toString()};
+            if (pin.label.isEmpty() || pins.contains(pin.label))
+                return fail(where.arg(Tr::tr("pin \"%1\" has no name or is there twice").arg(pin.label)));
+            pins.insert(pin.label);
+            plug.pins.push_back(std::move(pin));
+        }
+        if (plug.pins.size() < size_t(kMinPins) || plug.pins.size() > size_t(kMaxPins))
+            return fail(where.arg(Tr::tr("it needs %1 to %2 pins").arg(kMinPins).arg(kMaxPins)));
+        if (c.contains(u"face")) {
+            const QJsonObject f = c[u"face"].toObject();
+            PlugFace face;
+            for (const QJsonValue &row : f[u"rows"].toArray())
+                face.rows << row.toString();
+            const QString side = f[u"side"].toString();
+            const auto latch = valueOf(kLatches, f[u"latch"].toString());
+            if (!latch || (side != u"wire" && side != u"mating"))
+                return fail(where.arg(Tr::tr("unknown side or latch in the face")));
+            face.wireSide = side == u"wire";
+            face.latch = *latch;
+            face.source = f[u"source"].toString();
+            if (const QString problem = faceProblem(face, pins); !problem.isEmpty())
+                return fail(where.arg(problem));
+            plug.face = std::move(face);
+        }
+        everyPin.unite(pins);
+        d.plugs.push_back(std::move(plug));
+    }
+    if (d.plugs.empty())
+        return fail(Tr::tr("it has no connectors"));
+    for (const QJsonValue &v : o[u"firmware"].toArray()) {
+        DeviceFirmware firmware{v[u"name"].toString(), v[u"url"].toString(), {}};
+        const QJsonObject pins = v[u"pins"].toObject();
+        for (auto it = pins.begin(); it != pins.end(); ++it) {
+            if (!everyPin.contains(it.key()))
+                return fail(Tr::tr("firmware \"%1\" has a pin \"%2\" that no connector does").arg(firmware.name, it.key()));
+            firmware.pins[it.key()] = it.value().toString();
+        }
+        if (firmware.name.isEmpty())
+            return fail(Tr::tr("a firmware needs a name"));
+        d.firmware.push_back(std::move(firmware));
+    }
+    return d;
+}
+
+bool deviceMatches(const Device &device, const QString &query)
+{
+    QStringList text{device.manufacturer, device.name, deviceKindName(device.kind)};
+    for (const DevicePlug &plug : device.plugs)
+        text << plug.partNumber << plug.description;
+    const QString all = text.join(u' ');
+    const QStringList words = query.split(u' ', Qt::SkipEmptyParts);
+    return std::all_of(words.begin(), words.end(),
+                       [&](const QString &word) { return all.contains(word, Qt::CaseInsensitive); });
+}
+
+std::vector<DevicePin> devicePins(const Device &device, size_t plug, const QString &firmware)
+{
+    std::vector<DevicePin> pins = device.plugs[plug].pins;
+    const auto it = std::find_if(device.firmware.begin(), device.firmware.end(),
+                                 [&](const DeviceFirmware &f) { return f.name == firmware; });
+    if (firmware.isEmpty() || it == device.firmware.end())
+        return pins;
+    for (DevicePin &pin : pins)
+        if (const auto added = it->pins.find(pin.label); added != it->pins.end())
+            pin.circuit = added->second;
+    return pins;
+}
+
+Connector deviceConnector(const Device &device, size_t plug, const QString &firmware)
+{
+    const DevicePlug &from = device.plugs[plug];
+    Connector c;
+    c.id = newId();
+    c.label = (device.shortName.isEmpty() ? device.name : device.shortName) + u' ' + from.label;
+    c.partNumber = from.partNumber;
+    c.manufacturer = from.manufacturer;
+    c.description = device.fullName();
+    if (!from.description.isEmpty())
+        c.description += u". "_s + from.description;
+    c.gender = from.gender;
+    QStringList notes{Tr::tr("Pinout from %1").arg(device.sourceTitle)};
+    if (!device.sourceUrl.isEmpty())
+        notes.back() += u": "_s + device.sourceUrl;
+    if (!firmware.isEmpty())
+        notes << Tr::tr("With firmware %1 or later.").arg(firmware);
+    if (!device.notes.isEmpty())
+        notes << device.notes;
+    notes << Tr::tr("Not verified: check it against the maker's latest pinout before wiring.");
+    c.notes = notes.join(u'\n');
+    for (const DevicePin &pin : devicePins(device, plug, firmware)) {
+        Pin p;
+        p.id = newId();
+        p.label = pin.label;
+        p.circuitText = pin.circuit;
+        p.makerColor = pin.color;
+        c.pins.push_back(std::move(p));
+    }
+    c.pinoutLocked = true;
+    if (from.face)
+        c.picture = plugFaceSvg(*from.face);
+    return c;
+}
+
+QByteArray plugFaceSvg(const PlugFace &face)
+{
+    qsizetype across = 0;
+    for (const QString &row : face.rows)
+        across = std::max(across, places(row).size());
+    if (across == 0)
+        return {};
+    // A cavity is 40 units; the housing goes 20 around them, the latch 16 more, and the caption
+    // needs its own width under a small plug.
+    constexpr double kCell = 40, kEdge = 20, kTab = 16, kCaption = 26, kMargin = kEdge + kTab + 2;
+    const double w = kCell * double(across), h = kCell * double(face.rows.size());
+    const double left = -std::max(kMargin, (110 - w) / 2);
+    const double width = w - 2 * left, height = h + 2 * kMargin + kCaption;
+    QString svg = u"<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"%1 %2 %3 %4\" width=\"%3\" height=\"%4\" "
+                  "font-family=\"sans-serif\" text-anchor=\"middle\">"_s
+                      .arg(left).arg(-kMargin).arg(width).arg(height);
+    svg += u"<rect x=\"%1\" y=\"%2\" width=\"%3\" height=\"%4\" fill=\"#ffffff\"/>"_s
+               .arg(left).arg(-kMargin).arg(width).arg(height);
+    auto box = [&](double x, double y, double bw, double bh, double round) {
+        svg += u"<rect x=\"%1\" y=\"%2\" width=\"%3\" height=\"%4\" rx=\"%5\" fill=\"#e4e7ea\" stroke=\"#3c444c\" "
+               "stroke-width=\"2\"/>"_s
+                   .arg(x).arg(y).arg(bw).arg(bh).arg(round);
+    };
+    using Latch = PlugFace::Latch;
+    Latch latch = face.latch;
+    if (!face.wireSide && (latch == Latch::Left || latch == Latch::Right)) // seen from the other side
+        latch = latch == Latch::Left ? Latch::Right : Latch::Left;
+    const double wide = std::min(64.0, w / 2 + 16), tall = std::min(64.0, h / 2 + 16);
+    if (latch == Latch::Top)
+        box(w / 2 - wide / 2, -kEdge - kTab, wide, kTab + 8, 4);
+    if (latch == Latch::Bottom)
+        box(w / 2 - wide / 2, h + kEdge - 8, wide, kTab + 8, 4);
+    if (latch == Latch::Left || latch == Latch::Ends)
+        box(-kEdge - kTab, h / 2 - tall / 2, kTab + 8, tall, 4);
+    if (latch == Latch::Right || latch == Latch::Ends)
+        box(w + kEdge - 8, h / 2 - tall / 2, kTab + 8, tall, 4);
+    box(-kEdge, -kEdge, w + 2 * kEdge, h + 2 * kEdge, 14);
+    for (qsizetype r = 0; r < face.rows.size(); ++r) {
+        const QStringList row = places(face.rows[r]);
+        for (qsizetype i = 0; i < row.size(); ++i) {
+            if (row[i] == u".")
+                continue;
+            double x = (w - kCell * double(row.size())) / 2 + kCell * (double(i) + 0.5);
+            if (!face.wireSide)
+                x = w - x;
+            const double y = kCell * (double(r) + 0.5);
+            const int size = row[i].size() > 4 ? 9 : row[i].size() > 3 ? 11 : row[i].size() > 2 ? 14 : 17;
+            svg += u"<circle cx=\"%1\" cy=\"%2\" r=\"17\" fill=\"#ffffff\" stroke=\"#3c444c\" stroke-width=\"1.5\"/>"
+                   "<text x=\"%1\" y=\"%3\" font-size=\"%4\" fill=\"#16191c\">%5</text>"_s
+                       .arg(x).arg(y).arg(y + size * 0.36).arg(size).arg(row[i].toHtmlEscaped());
+        }
+    }
+    svg += u"<text x=\"%1\" y=\"%2\" font-size=\"15\" fill=\"#3c444c\">%3</text></svg>"_s
+               .arg(w / 2).arg(h + kMargin + 15).arg(Tr::tr("Wire side").toHtmlEscaped());
+    return svg.toUtf8();
+}
+
+} // namespace tbh

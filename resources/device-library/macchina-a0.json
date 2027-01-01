@@ -1,0 +1,32 @@
+{
+  "id": "macchina-a0",
+  "kind": "can",
+  "manufacturer": "Macchina",
+  "name": "A0",
+  "notes": "It plugs into an OBD-II socket, so this is the socket to wire for it.",
+  "source": { "title": "Macchina reference", "url": "https://docs.macchina.cc/a0-docs/detailed-reference" },
+  "connectors": [
+    {
+      "label": "OBD socket",
+      "description": "OBD-II socket (SAE J1962), 16-pin",
+      "pins": [
+        { "pin": "1", "circuit": "" },
+        { "pin": "2", "circuit": "" },
+        { "pin": "3", "circuit": "" },
+        { "pin": "4", "circuit": "Chassis ground" },
+        { "pin": "5", "circuit": "Ground" },
+        { "pin": "6", "circuit": "CAN high" },
+        { "pin": "7", "circuit": "" },
+        { "pin": "8", "circuit": "" },
+        { "pin": "9", "circuit": "" },
+        { "pin": "10", "circuit": "" },
+        { "pin": "11", "circuit": "" },
+        { "pin": "12", "circuit": "" },
+        { "pin": "13", "circuit": "" },
+        { "pin": "14", "circuit": "CAN low" },
+        { "pin": "15", "circuit": "" },
+        { "pin": "16", "circuit": "Battery +12V" }
+      ]
+    }
+  ]
+}

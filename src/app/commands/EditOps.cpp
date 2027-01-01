@@ -1686,7 +1686,8 @@ Library missingParts(const Library &assembly, const Library &library)
 } // namespace
 
 std::unique_ptr<QUndoCommand> insertAssembly(HarnessModel *model, Harness assembly, QPointF center,
-                                             QSet<QString> *newItemIds, const QString &sheetId)
+                                             QSet<QString> *newItemIds, const QString &sheetId,
+                                             const QString &text)
 {
     const QString name = assembly.info.name;
     prepareAssembly(assembly, model->harness());
@@ -1714,8 +1715,9 @@ std::unique_ptr<QUndoCommand> insertAssembly(HarnessModel *model, Harness assemb
     const QPointF offset(std::round(wanted.x() / kCanvasGrid) * kCanvasGrid, std::round(wanted.y() / kCanvasGrid) * kCanvasGrid);
     const Library missing = missingParts(assembly.library, model->library());
 
-    auto chain = std::make_unique<ChainCommand>(name.isEmpty() ? Tr::tr("Insert assembly")
-                                                               : Tr::tr("Insert assembly %1").arg(name));
+    auto chain = std::make_unique<ChainCommand>(!text.isEmpty()  ? text
+                                                : name.isEmpty() ? Tr::tr("Insert assembly")
+                                                                 : Tr::tr("Insert assembly %1").arg(name));
     if (!missing.isEmpty())
         chain->add(std::make_unique<SetEmbeddedLibraryCommand>(model, mergeLibraries(model->harness().library, missing)));
     chain->add(pasteFragment(model, std::move(assembly), offset, newItemIds, sheetId));

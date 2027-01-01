@@ -1,0 +1,100 @@
+{
+  "id": "haltech-elite-2500",
+  "kind": "ecu",
+  "manufacturer": "Haltech",
+  "name": "Elite 2500",
+  "notes": "Wire colors are those of Haltech's own loom.",
+  "source": { "title": "Haltech support pages", "url": "https://support.haltech.com/portal/en/kb/articles/main-connector-34-pin-elite2500" },
+  "connectors": [
+    {
+      "label": "34-pin",
+      "description": "Main plug, 34-pin",
+      "face": {
+        "rows": [
+          "1 2 3 4 5 6 7 8 9",
+          "10 11 12 13 14 15 16 17",
+          "18 19 20 21 22 23 24 25",
+          "26 27 28 29 30 31 32 33 34"
+        ],
+        "side": "wire", "latch": "top", "source": "Haltech's wire-side drawing"
+      },
+      "pins": [
+        { "pin": "1", "circuit": "DPO 2", "color": "violet/brown" },
+        { "pin": "2", "circuit": "AVI 4", "color": "orange/yellow" },
+        { "pin": "3", "circuit": "IGN 1", "color": "yellow/black" },
+        { "pin": "4", "circuit": "IGN 2", "color": "yellow/red" },
+        { "pin": "5", "circuit": "IGN 3", "color": "yellow/orange" },
+        { "pin": "6", "circuit": "IGN 4", "color": "yellow/green" },
+        { "pin": "7", "circuit": "IGN 5", "color": "yellow/brown" },
+        { "pin": "8", "circuit": "IGN 6", "color": "yellow/blue" },
+        { "pin": "9", "circuit": "+5V DC", "color": "orange" },
+        { "pin": "10", "circuit": "Battery ground", "color": "black" },
+        { "pin": "11", "circuit": "Battery ground", "color": "black" },
+        { "pin": "12", "circuit": "+8V DC", "color": "orange/white" },
+        { "pin": "13", "circuit": "12V ignition input", "color": "pink" },
+        { "pin": "14", "circuit": "AVI 10 (TPS)", "color": "white" },
+        { "pin": "15", "circuit": "AVI 9 (MAP)", "color": "yellow" },
+        { "pin": "16", "circuit": "AVI 2", "color": "orange/black" },
+        { "pin": "17", "circuit": "AVI 3", "color": "orange/red" },
+        { "pin": "18", "circuit": "DPO 1", "color": "violet/black" },
+        { "pin": "19", "circuit": "INJ 1", "color": "blue" },
+        { "pin": "20", "circuit": "INJ 2", "color": "blue/black" },
+        { "pin": "21", "circuit": "INJ 3", "color": "blue/brown" },
+        { "pin": "22", "circuit": "INJ 4", "color": "blue/red" },
+        { "pin": "23", "circuit": "DPO 3", "color": "violet/red" },
+        { "pin": "24", "circuit": "DPO 5 (fuel pump trigger)", "color": "black/yellow" },
+        { "pin": "25", "circuit": "DPO 6 (ECR out)", "color": "black/red" },
+        { "pin": "26", "circuit": "ECU injector power input (required)", "color": "red/blue" },
+        { "pin": "27", "circuit": "INJ 5", "color": "blue/orange" },
+        { "pin": "28", "circuit": "INJ 6", "color": "blue/yellow" },
+        { "pin": "29", "circuit": "INJ 7", "color": "blue/green" },
+        { "pin": "30", "circuit": "INJ 8", "color": "blue/violet" },
+        { "pin": "31", "circuit": "Stepper 1 P1 / DPO", "color": "green" },
+        { "pin": "32", "circuit": "Stepper 1 P2 / DPO", "color": "green/black" },
+        { "pin": "33", "circuit": "Stepper 1 P3 / DPO", "color": "green/brown" },
+        { "pin": "34", "circuit": "Stepper 1 P4 / DPO", "color": "green/red" }
+      ]
+    },
+    {
+      "label": "26-pin",
+      "description": "Main plug, 26-pin",
+      "face": {
+        "rows": [
+          "1 2 3 4 5 6 7",
+          "8 9 10 11 12 13",
+          "14 15 16 17 18 19",
+          "20 21 22 23 24 25 26"
+        ],
+        "side": "wire", "latch": "top", "source": "Haltech's wire-side drawing"
+      },
+      "pins": [
+        { "pin": "1", "circuit": "Crank trigger +", "color": "yellow, shielded" },
+        { "pin": "2", "circuit": "Cam home +", "color": "yellow, shielded" },
+        { "pin": "3", "circuit": "AVI 7 (air temp)", "color": "gray" },
+        { "pin": "4", "circuit": "AVI 8 (coolant temp)", "color": "violet" },
+        { "pin": "5", "circuit": "Crank trigger -", "color": "green, shielded" },
+        { "pin": "6", "circuit": "Cam home -", "color": "green, shielded" },
+        { "pin": "7", "circuit": "SPI 4", "color": "gray/red, shielded" },
+        { "pin": "8", "circuit": "SPI 1", "color": "gray, shielded" },
+        { "pin": "9", "circuit": "SPI 2", "color": "gray/black, shielded" },
+        { "pin": "10", "circuit": "SPI 3", "color": "gray/brown, shielded" },
+        { "pin": "11", "circuit": "+13.8V ECU supply", "color": "red/white" },
+        { "pin": "12", "circuit": "AVI 6 (O2 input 1)", "color": "gray/orange, shielded" },
+        { "pin": "13", "circuit": "AVI 1 (O2 input 2)", "color": "gray/yellow, shielded" },
+        { "pin": "14", "circuit": "Signal ground", "color": "black/white" },
+        { "pin": "15", "circuit": "Signal ground", "color": "black/white" },
+        { "pin": "16", "circuit": "Signal ground", "color": "black/white" },
+        { "pin": "17", "circuit": "IGN 7", "color": "yellow/violet" },
+        { "pin": "18", "circuit": "IGN 8", "color": "yellow/gray" },
+        { "pin": "19", "circuit": "DPO 4", "color": "violet/orange" },
+        { "pin": "20", "circuit": "AVI 5", "color": "orange/green" },
+        { "pin": "21", "circuit": "Knock 1", "color": "gray/green" },
+        { "pin": "22", "circuit": "Knock 2", "color": "gray/blue" },
+        { "pin": "23", "circuit": "CAN high", "color": "white" },
+        { "pin": "24", "circuit": "CAN low", "color": "blue" },
+        { "pin": "25", "circuit": "DBW 1 / DPO", "color": "brown/black" },
+        { "pin": "26", "circuit": "DBW 2 / DPO", "color": "brown/red" }
+      ]
+    }
+  ]
+}

@@ -48,7 +48,7 @@ run the `screenshots`/`screenshot` test functions in `tests/app`.
   maximum is a preference (`Document::open` raises it for files that have more), prices and cost to build (`Library::prices`,
   `bom/Cost`, `ui/PricesPage`, BOM Cost tab -> `MainWindow::savePrice`, `PdfExportOptions::costSheet`; prices are library
   only, never in a harness file but a copy saved for sharing with them). Bugs: #33 (`BomView::showNextFlagged`), #37, #38 (S-curve in `CableItem::follow`).
-  Wanted: ProWire micro ident numbers, and a check of the seeded ones. #36 declined by Dale. #31 is being set up by Dale.
+  Wanted: ProWire micro ident numbers, and a check of the seeded ones. #36 declined by Dale. Dale adds more devices to #31 himself.
   **Next: tester feedback in stages, plan section 7**. Built: #39 (`PinoutRow::terminalPartNumber/sealPartNumber`), #40 (`PartCounter::addAtPin`), #34
   pre-made coax, #12 note text side, #29 ProWire seeds (approximate parts used last, `identPartFor`). #12 one balloon
   per spot listing every BOM item there (`Target::numbers`, `balloonText`, `placeAt` in `buildBom`). Layout names
@@ -69,6 +69,10 @@ run the `screenshots`/`screenshot` test functions in `tests/app`.
   Parts Library is a dock with Save/Revert (`ui/LibraryPanel`, `MainWindow::refreshLibraryPanel/settleLibraryEdits`;
   anything else that changes `m_libraries` goes through `useLibraries`), #45 printed pinouts list used pins only
   (`Connector::printedPins`, `printedPinoutTables`; the Pinouts tab uses `pinoutTables`, every pin).
+  #31 built-in connectors (plan section 12): `resources/device-library/*.json` (one file per device, globbed into the
+  binary; format and credits to Loomwerks in its README; unverified), `model/DeviceLibrary`, `ui/DeviceDialog`
+  (Place > Add Built-in Connector, D), `SchematicView::addDevice`. Locked pinouts: `Connector::pinoutLocked`; anything that
+  changes pin names, circuits or the pin count asks `unlockPinoutToEdit` first. `Pin::makerColor` is for reference.
   Not verified: pointing squares on a real printer (balloons printed fine for Dale), CI, Windows/macOS packages with Qt SVG.
 - **v0.1.3 merged to `main` and tagged** (built on branch `v.0.1.3_work`; release notes in `CHANGELOG.md`). Released early by
   Dale's choice (2026-12-23). Plan and decisions are in `docs/V0.1.3_PLAN.md`; standing rules in `docs/REQUIREMENTS.md`

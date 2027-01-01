@@ -190,6 +190,11 @@ Loading fails with a message if:
   bytes in base64 as the library's `viewImage`, and shown in its place. Written once: other
   connectors with the same picture have `pictureOf`, the id of the one that carries it (one that is
   missing means no picture). Older versions keep both.
+- `pinoutLocked` (v0.1.4, optional, #31, default `false`, written only when `true`): the program does not
+  change the connector's pin names, circuits or number of pins until the user unlocks it. Connectors
+  from the built-in devices start locked. Additive, no schema bump; older versions keep it unread.
+- Pin `makerColor` (v0.1.4, optional, #31, written only when not empty): the wire's color in the maker's own
+  loom, e.g. `"violet/brown"`. For reference only. Additive, no schema bump.
 - Pin order in the array is the display order. Pin `label` is free text.
 - Pin `contact` (schema 6, `separate` | `included` | `shell`, default `separate`, written only
   otherwise): the pin takes a terminal of its own, its contact comes with the connector (no

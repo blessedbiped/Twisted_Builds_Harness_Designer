@@ -1,0 +1,108 @@
+{
+  "id": "emtron-sl8",
+  "kind": "ecu",
+  "manufacturer": "Emtron",
+  "name": "SL8",
+  "notes": "Ignition outputs are logic level. Emtron's drawing puts digital in 7 and 8 on A32 and A33, as here; its table says A33 and A34, but gives A34 to the aux supply as well. Ask Emtron before you use them.",
+  "source": { "title": "SL8 pin assignment template, April 2015", "url": "https://cdn.shopify.com/s/files/1/0786/6659/6669/files/sl8-ecu-pin-assignment-template.pdf" },
+  "connectors": [
+    {
+      "label": "A",
+      "description": "Superseal 1.0, 34-pin",
+      "face": {
+        "rows": [
+          "A1 A2 A3 A4 A5 A6 A7 A8 A9",
+          "A10 A11 A12 A13 A14 A15 A16 A17",
+          "A18 A19 A20 A21 A22 A23 A24 A25",
+          "A26 A27 A28 A29 A30 A31 A32 A33 A34"
+        ],
+        "side": "wire", "latch": "top", "source": "Emtron's drawing"
+      },
+      "pins": [
+        { "pin": "A1", "circuit": "Injector 1" },
+        { "pin": "A2", "circuit": "Injector 2" },
+        { "pin": "A3", "circuit": "Injector 3" },
+        { "pin": "A4", "circuit": "Injector 4" },
+        { "pin": "A5", "circuit": "Injector 5" },
+        { "pin": "A6", "circuit": "Injector 6" },
+        { "pin": "A7", "circuit": "Injector 7" },
+        { "pin": "A8", "circuit": "Injector 8" },
+        { "pin": "A9", "circuit": "+8V sensor supply" },
+        { "pin": "A10", "circuit": "Aux 1" },
+        { "pin": "A11", "circuit": "Aux 2" },
+        { "pin": "A12", "circuit": "Aux 3" },
+        { "pin": "A13", "circuit": "Aux 4" },
+        { "pin": "A14", "circuit": "Aux 5" },
+        { "pin": "A15", "circuit": "Aux 6" },
+        { "pin": "A16", "circuit": "Aux 7" },
+        { "pin": "A17", "circuit": "Aux 8" },
+        { "pin": "A18", "circuit": "Aux 9" },
+        { "pin": "A19", "circuit": "Aux 10" },
+        { "pin": "A20", "circuit": "Digital in 1" },
+        { "pin": "A21", "circuit": "Digital in 2" },
+        { "pin": "A22", "circuit": "Digital in 3" },
+        { "pin": "A23", "circuit": "Digital in 4" },
+        { "pin": "A24", "circuit": "Digital in 5" },
+        { "pin": "A25", "circuit": "Digital in 6" },
+        { "pin": "A26", "circuit": "Ignition 1" },
+        { "pin": "A27", "circuit": "Ignition 2" },
+        { "pin": "A28", "circuit": "Ignition 3" },
+        { "pin": "A29", "circuit": "Ignition 4" },
+        { "pin": "A30", "circuit": "Ignition 5" },
+        { "pin": "A31", "circuit": "Ignition 6" },
+        { "pin": "A32", "circuit": "Ignition 7 / Digital in 7" },
+        { "pin": "A33", "circuit": "Ignition 8 / Digital in 8" },
+        { "pin": "A34", "circuit": "Aux 9 and 10 supply" }
+      ]
+    },
+    {
+      "label": "B",
+      "description": "Superseal 1.0, 34-pin",
+      "face": {
+        "rows": [
+          "B1 B2 B3 B4 B5 B6 B7 B8 B9",
+          "B10 B11 B12 B13 B14 B15 B16 B17",
+          "B18 B19 B20 B21 B22 B23 B24 B25",
+          "B26 B27 B28 B29 B30 B31 B32 B33 B34"
+        ],
+        "side": "wire", "latch": "top", "source": "Emtron's drawing"
+      },
+      "pins": [
+        { "pin": "B1", "circuit": "ECU supply" },
+        { "pin": "B2", "circuit": "+5V sensor supply" },
+        { "pin": "B3", "circuit": "EFI relay" },
+        { "pin": "B4", "circuit": "Ignition switch" },
+        { "pin": "B5", "circuit": "Crank index +" },
+        { "pin": "B6", "circuit": "Crank index -" },
+        { "pin": "B7", "circuit": "Sync sensor +" },
+        { "pin": "B8", "circuit": "Sync sensor -" },
+        { "pin": "B9", "circuit": "Shield ground" },
+        { "pin": "B10", "circuit": "Sensor ground" },
+        { "pin": "B11", "circuit": "Analog volt 1" },
+        { "pin": "B12", "circuit": "Analog volt 2" },
+        { "pin": "B13", "circuit": "Analog volt 3" },
+        { "pin": "B14", "circuit": "Analog volt 4" },
+        { "pin": "B15", "circuit": "Analog volt 5" },
+        { "pin": "B16", "circuit": "Knock 1 +" },
+        { "pin": "B17", "circuit": "Knock 1 -" },
+        { "pin": "B18", "circuit": "Ground" },
+        { "pin": "B19", "circuit": "Analog volt 6" },
+        { "pin": "B20", "circuit": "Analog volt 7" },
+        { "pin": "B21", "circuit": "Analog volt 8" },
+        { "pin": "B22", "circuit": "Analog volt 9" },
+        { "pin": "B23", "circuit": "Analog volt 10" },
+        { "pin": "B24", "circuit": "Knock 2 +" },
+        { "pin": "B25", "circuit": "Knock 2 -" },
+        { "pin": "B26", "circuit": "Ground" },
+        { "pin": "B27", "circuit": "CAN 1 high" },
+        { "pin": "B28", "circuit": "CAN 1 low" },
+        { "pin": "B29", "circuit": "CAN 2 high" },
+        { "pin": "B30", "circuit": "CAN 2 low" },
+        { "pin": "B31", "circuit": "Ethernet transmit +" },
+        { "pin": "B32", "circuit": "Ethernet transmit -" },
+        { "pin": "B33", "circuit": "Ethernet receive +" },
+        { "pin": "B34", "circuit": "Ethernet receive -" }
+      ]
+    }
+  ]
+}

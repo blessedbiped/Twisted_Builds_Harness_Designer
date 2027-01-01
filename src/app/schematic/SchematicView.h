@@ -2,6 +2,7 @@
 #pragma once
 
 #include "calc/WireLength.h"
+#include "model/DeviceLibrary.h"
 #include "model/Harness.h"
 #include "schematic/SchematicItems.h"
 #include "ui/CanvasView.h"
@@ -70,6 +71,8 @@ public:
     // Inserts `assembly` as a copy (insertAssembly()) in the middle of the view on this
     // sheet, as one undo step, and selects it.
     void insertAssembly(Harness assembly);
+    // #31: adds these plugs of a built-in device side by side, as one undo step, and selects them.
+    void addDevice(const Device &device, const std::vector<size_t> &plugs, const QString &firmware);
     void selectAll();
     // Qt::AlignLeft/Right/Top/Bottom/HCenter/VCenter.
     void align(Qt::Alignment alignment);
@@ -167,6 +170,8 @@ protected:
     void clearSharedSelection() override;
 
 private:
+    // insertAssembly() with the undo step named `undoText` (empty = after the assembly).
+    void insertItems(Harness assembly, const QString &undoText);
     void addConnectorWithPins(std::vector<Pin> pins);
     std::pair<QPointF, QPointF> shieldEndsBeside(const QString &wireId) const;
     // Puts both cut ends at one new point in the loom (or in place of a bend or fork), on

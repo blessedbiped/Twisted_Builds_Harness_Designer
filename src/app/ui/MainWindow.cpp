@@ -27,6 +27,7 @@
 #include "io/TbhFile.h"
 #include "model/Assembly.h"
 #include "ui/AssemblyDialogs.h"
+#include "ui/DeviceDialog.h"
 #include "ui/LibraryPanel.h"
 #include "model/Queries.h"
 #include "layout/LayoutView.h"
@@ -979,6 +980,11 @@ void MainWindow::createMenus()
     selectTool->setChecked(true);
     QAction *addConnector = toolAction(view, nullptr, tr("Add Connector"), QKeySequence(Qt::Key_C),
                                        tr("Add a connector (C)"), [view] { view->addConnector(); });
+    QAction *addDevice = toolAction(view, nullptr, tr("Add Built-in Connector..."), QKeySequence(Qt::Key_D),
+                                    tr("Add the plugs of an engine ECU, power box, dash or other device, with the "
+                                       "maker's pinout (D)"),
+                                    [this] { addBuiltInConnector(); });
+    addDevice->setIconText(tr("Add Built-in")); // on the toolbar
     QAction *addRfConnector = toolAction(view, nullptr, tr("Add RF Connector"), QKeySequence(),
                                          tr("Add a connector for coax, such as an SMA or BNC: a center contact and a "
                                             "shell the shield lands on"),
@@ -1015,7 +1021,7 @@ void MainWindow::createMenus()
                                      tr("Draw a dashed outline around the selected items, e.g. the connectors "
                                         "of one assembly; dragging its edge moves everything inside (O)"),
                                      [view] { view->addOutline(); });
-    place->addActions({addConnector, addRfConnector, addSplice, addFlyingLead, addEyelet, addGround, addSchematicNote, addOutline,
+    place->addActions({addConnector, addDevice, addRfConnector, addSplice, addFlyingLead, addEyelet, addGround, addSchematicNote, addOutline,
                        selectTool, wireTool});
     QAction *insertAssemblyAction = place->addAction(tr("&Insert Assembly..."), this, &MainWindow::insertAssembly);
     insertAssemblyAction->setStatusTip(tr("Insert a copy of a saved assembly, or of another harness file, on this sheet"));
@@ -1248,7 +1254,7 @@ void MainWindow::createMenus()
     schematicBar->setMovable(false);
     schematicBar->addActions({selectTool, wireTool});
     schematicBar->addSeparator();
-    schematicBar->addActions({addConnector, addSplice, addFlyingLead, addEyelet, addGround});
+    schematicBar->addActions({addConnector, addDevice, addSplice, addFlyingLead, addEyelet, addGround});
     schematicBar->addSeparator();
     schematicBar->addAction(fit);
     schematicBar->addSeparator();
@@ -1606,6 +1612,15 @@ void MainWindow::saveSelectionAsPremade()
     }
     statusBar()->showMessage(tr("Saved pre-made part %1 \"%2\" in %3").arg(part->info.partNumber, dialog.name(), libraryName),
                              5000);
+}
+
+void MainWindow::addBuiltInConnector()
+{
+    DeviceDialog dialog(libraryStore::builtInDevices(), this);
+    if (dialog.exec() != QDialog::Accepted || !dialog.device())
+        return;
+    showEditor(m_schematic);
+    m_schematic->addDevice(*dialog.device(), dialog.plugs(), dialog.firmware());
 }
 
 void MainWindow::insertAssembly()
@@ -2127,6 +2142,7 @@ QString MainWindow::aboutText()
            "<p>Free, open-source wiring harness design software.</p>"
            "<p>This application makes no network connections. Your designs never leave "
            "this computer.</p>"
+           "<p>The built-in connectors started from Loomwerks by th3cavalry.</p>"
            "<p>Licensed under the GNU General Public License v3 or later.</p>")
                 .arg(QApplication::applicationDisplayName(), QApplication::applicationVersion())
             + portable::aboutText();

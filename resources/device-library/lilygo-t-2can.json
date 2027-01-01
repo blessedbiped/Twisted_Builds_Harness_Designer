@@ -1,0 +1,39 @@
+{
+  "id": "lilygo-t-2can",
+  "kind": "can",
+  "manufacturer": "LILYGO",
+  "name": "T-2CAN and T-2CAN FD",
+  "shortName": "T-2CAN",
+  "notes": "ESP32-S3 with two CAN buses. Both versions have the same terminals; on the FD version only CAN A can do CAN FD. Each bus has a 120 ohm resistor that has no switch: remove it if the board is not at an end of the bus.",
+  "source": { "title": "T-2CAN pin map", "url": "https://wiki.lilygo.cc/products/industrial-series/t-2can-fd/" },
+  "connectors": [
+    {
+      "label": "power",
+      "description": "Screw terminal, 2 places",
+      "pins": [
+        { "pin": "12-24V", "circuit": "+12V in (12 to 24 V)" },
+        { "pin": "GND", "circuit": "Ground" }
+      ]
+    },
+    {
+      "label": "CAN A",
+      "description": "Screw terminal, 4 places",
+      "pins": [
+        { "pin": "DGND", "circuit": "Bus reference DGND (isolated)" },
+        { "pin": "CANH", "circuit": "CAN A high" },
+        { "pin": "CANL", "circuit": "CAN A low" },
+        { "pin": "SGND", "circuit": "Bus reference SGND (isolated)" }
+      ]
+    },
+    {
+      "label": "CAN B",
+      "description": "Screw terminal, 4 places",
+      "pins": [
+        { "pin": "DGND", "circuit": "Bus reference DGND (isolated)" },
+        { "pin": "CANH", "circuit": "CAN B high" },
+        { "pin": "CANL", "circuit": "CAN B low" },
+        { "pin": "SGND", "circuit": "Bus reference SGND (isolated)" }
+      ]
+    }
+  ]
+}

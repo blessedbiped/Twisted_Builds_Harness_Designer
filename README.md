@@ -16,6 +16,7 @@ roadmap, and [CHANGELOG.md](CHANGELOG.md) for what changed in each version.
 
 ## What's new in 0.1.4 (in progress)
 
+- **Built-in connectors**: ECUs, power boxes and dashes with the maker's pinout filled in (check it before wiring).
 - **Pinouts tab**: every connector's pins, wires and picture on screen, following the schematic.
 - **BOM balloons** on the printed layout, numbered as the BOM's *Item* column.
 - **Flag notes point at connectors** with a line, and move with them.
@@ -186,6 +187,7 @@ them. That is expected; the steps below get past it.
 | Action | How |
 |---|---|
 | Add a connector / splice | **C** / **S** (or the toolbar) |
+| Add an ECU, power box or dash with its pinout | **D** (or the toolbar) |
 | Change pin count | `−` / `+` in the connector header, or click the number and type (1-999) |
 | Fill pin labels in bulk | Properties > **Pin labels...** (e.g. `A1-A8, B1-B8, C1-C12`) |
 | Edit a pin label or circuit | Double-click it; **Enter** moves down, **Tab** moves across |
@@ -304,7 +306,9 @@ against your manufacturer's datasheets before trusting bundle diameters or sleev
 
 Requirements: Qt 6.8 or newer, CMake 3.21+, Ninja, and a C++20 compiler
 (GCC 11+, Clang 14+, or MSVC 2022). Nothing is downloaded: the
-[miniz](https://github.com/richgel999/miniz) zip library is in `third_party/miniz` (MIT license).
+[miniz](https://github.com/richgel999/miniz) zip library is in `third_party/miniz` (MIT license). The built-in connectors started from
+[Loomwerks](https://github.com/th3cavalry/loomwerks) by th3cavalry (GPL-3.0-or-later); see
+`resources/device-library/README.md`.
 
 ```sh
 cmake --preset release -DCMAKE_PREFIX_PATH=/path/to/Qt/6.8.3/<compiler>

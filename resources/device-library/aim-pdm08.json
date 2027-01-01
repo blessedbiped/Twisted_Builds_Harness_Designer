@@ -1,0 +1,67 @@
+{
+  "id": "aim-pdm08",
+  "kind": "power",
+  "manufacturer": "AiM",
+  "name": "PDM08",
+  "notes": "Power outs 1 and 8 have two pins each. Out 1 is rated up to 25 A, out 8 up to 20 A with a series diode inside. The display and USB sockets are not here.",
+  "source": { "title": "PDM08 technical sheet 1.15", "url": "https://dwls.aim-sportline.com/technical-sheets/aim_pdm08_tech_sheet.pdf" },
+  "connectors": [
+    {
+      "label": "35-pin",
+      "description": "AMPSEAL 35-pin, black",
+      "partNumber": "776164-1",
+      "face": {
+        "rows": [
+          "1 2 3 4 5 6 7 8 9 10 11 12",
+          "13 14 15 16 17 18 19 20 21 22 23",
+          "24 25 26 27 28 29 30 31 32 33 34 35"
+        ],
+        "side": "wire", "latch": "top", "source": "TE's drawing of the family, which shows the numbers on the 23-way"
+      },
+      "pins": [
+        { "pin": "1", "circuit": "Power out 1" },
+        { "pin": "2", "circuit": "Power out 2" },
+        { "pin": "3", "circuit": "CAN AiM high" },
+        { "pin": "4", "circuit": "Power out 3" },
+        { "pin": "5", "circuit": "CAN ECU low" },
+        { "pin": "6", "circuit": "Power out 4" },
+        { "pin": "7", "circuit": "Power out 5" },
+        { "pin": "8", "circuit": "Channel in 1" },
+        { "pin": "9", "circuit": "Power out 6" },
+        { "pin": "10", "circuit": "Channel in 2" },
+        { "pin": "11", "circuit": "Power out 7" },
+        { "pin": "12", "circuit": "Power out 8" },
+        { "pin": "13", "circuit": "Power out 1" },
+        { "pin": "14", "circuit": "+Vb ext CAN" },
+        { "pin": "15", "circuit": "CAN AiM low" },
+        { "pin": "16", "circuit": "CAN ECU high" },
+        { "pin": "17", "circuit": "Ground" },
+        { "pin": "18", "circuit": "CAN 2 low" },
+        { "pin": "19", "circuit": "CAN 2 high" },
+        { "pin": "20", "circuit": "Channel in 3" },
+        { "pin": "21", "circuit": "Channel in 4" },
+        { "pin": "22", "circuit": "+5V reference" },
+        { "pin": "23", "circuit": "Power out 8" },
+        { "pin": "24", "circuit": "LIN" },
+        { "pin": "25", "circuit": "Ignition switch" },
+        { "pin": "26", "circuit": "+Vb out CAN" },
+        { "pin": "27", "circuit": "Ground" },
+        { "pin": "28", "circuit": "Speed 1" },
+        { "pin": "29", "circuit": "Speed 2" },
+        { "pin": "30", "circuit": "Channel in 5" },
+        { "pin": "31", "circuit": "+5V reference" },
+        { "pin": "32", "circuit": "+Vb out" },
+        { "pin": "33", "circuit": "Channel in 6" },
+        { "pin": "34", "circuit": "Ground" },
+        { "pin": "35", "circuit": "Ground" }
+      ]
+    },
+    {
+      "label": "Battery",
+      "description": "Amphenol Surlok, 100 A",
+      "pins": [
+        { "pin": "1", "circuit": "Battery, 9 to 15 V" }
+      ]
+    }
+  ]
+}

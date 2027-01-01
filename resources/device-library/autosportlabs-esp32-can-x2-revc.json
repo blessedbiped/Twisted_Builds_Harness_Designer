@@ -1,0 +1,22 @@
+{
+  "id": "autosportlabs-esp32-can-x2-revc",
+  "kind": "can",
+  "manufacturer": "Autosport Labs",
+  "name": "ESP32-CAN-X2 Rev C",
+  "notes": "The pin order is not the same as on the first board. The maker warns that pigtail colors may not match.",
+  "source": { "title": "Rev C wiki page", "url": "https://wiki.autosportlabs.com/ESP32-CAN-X2/RevC" },
+  "connectors": [
+    {
+      "label": "plug",
+      "description": "JST-PH, 6-pin",
+      "pins": [
+        { "pin": "1", "circuit": "CAN 1 low" },
+        { "pin": "2", "circuit": "CAN 2 low" },
+        { "pin": "3", "circuit": "CAN 2 high" },
+        { "pin": "4", "circuit": "Ground" },
+        { "pin": "5", "circuit": "CAN 1 high" },
+        { "pin": "6", "circuit": "+12V in" }
+      ]
+    }
+  ]
+}

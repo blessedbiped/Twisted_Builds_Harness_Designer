@@ -174,6 +174,9 @@ struct Pin {
     // pin. `sameContact`: in the same contact as the pin before it. See model/Contacts.h.
     QString line;
     bool sameContact = false;
+    // #31: the wire color in the maker's own loom, for a pin from the built-in devices, e.g.
+    // "violet/brown". For reference: it sets no wire's color. Empty = not known.
+    QString makerColor;
 
     bool operator==(const Pin &) const = default;
 };
@@ -204,6 +207,8 @@ struct Connector {
     QByteArray picture;
     PrintedPins printedPins = PrintedPins::Used;
     QStringList printPinIds; // for Chosen; ids of pins that are gone are ignored
+    // #31: the pin names, circuits and number of pins are not to be changed until unlocked.
+    bool pinoutLocked = false;
 
     bool operator==(const Connector &) const = default;
 };

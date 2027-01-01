@@ -57,8 +57,10 @@ std::unique_ptr<QUndoCommand> pasteFragment(HarnessModel *model, Harness fragmen
 // sheet `sheetId`, new circuit ids. Parts the assembly embeds that the model's library lacks
 // are added to the harness's embedded parts (D13-4). One undo step; the new item ids come
 // back through `newItemIds`.
+// `text` names the undo step; empty = "Insert assembly <name>".
 std::unique_ptr<QUndoCommand> insertAssembly(HarnessModel *model, Harness assembly, QPointF center,
-                                             QSet<QString> *newItemIds, const QString &sheetId = {});
+                                             QSet<QString> *newItemIds, const QString &sheetId = {},
+                                             const QString &text = {});
 
 // Adds a wire; one without a circuit id gets nextCircuitId(). Empty circuit text is filled across it (fillEmptyCircuitText): a pin
 // without text takes the text of the pin at the other end (through splices), and an

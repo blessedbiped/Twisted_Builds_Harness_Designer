@@ -1,0 +1,71 @@
+# Built-in connectors (unverified)
+
+Engine ECUs, transmission controllers, power boxes, CAN gateways and dashes, with the plugs a harness
+needs for them and the maker's pinout filled in (*Place > Add Built-in Connector...*). One JSON file per
+device. Every `*.json` file in this folder is built into the program.
+
+**These pinouts are not verified.** They were read from the makers' documents, but a maker changes pins
+between hardware revisions and firmware, and reading a drawing can go wrong. The program says so in the
+dialog and in the connector's notes. Check against the maker's latest pinout before wiring.
+
+## Where they come from
+
+The first 51 devices come from [Loomwerks](https://github.com/th3cavalry/loomwerks) by th3cavalry, a
+wiring harness program built on this one (GPL-3.0-or-later, like this program), with its author's
+permission: `web/modules.js` and `web/faces.js` at commit `0c1bb70` (2026-12-31). Each file names the
+maker's document the pinout was read from.
+
+Compared pin by pin with the maker's document while adding them (2026-12-31, 471 of 2750 pins):
+MoTeC M150, MaxxECU GEN2 RACE, Holley Terminator X, AEM Infinity 506/508, AiM PDM08 (35-pin plug) and
+Speeduino v0.4. No differences found. The other devices, and the pin layout drawings, were not checked again.
+
+## Adding a device
+
+1. Copy a file here, for example `motec-m150.json`. Name it after the device's `id`:
+   lowercase letters, digits and hyphens.
+2. Fill it in (below). Take the pinout from the maker's own document, and link it in `source`.
+   Copying text out of a PDF drawing often pairs pins with the wrong function: read the page by eye.
+3. Build, and run the `tst_devicesui` test. It names any file with a mistake in it: a missing name, a pin
+   listed twice, a pin layout that leaves a pin out.
+
+```json
+{
+  "id": "acme-box-5",
+  "kind": "power",
+  "manufacturer": "Acme",
+  "name": "Box 5 (2024)",
+  "shortName": "Box 5",
+  "notes": "Anything to know before wiring.",
+  "source": { "title": "Box 5 manual, page 12", "url": "https://..." },
+  "connectors": [
+    {
+      "label": "A",
+      "description": "Superseal 6-pin",
+      "partNumber": "ABC-6",
+      "face": {
+        "rows": [ "1 2 3", "4 5 6" ],
+        "side": "wire", "latch": "top", "source": "the manual's drawing"
+      },
+      "pins": [
+        { "pin": "1", "circuit": "Output 1 (20 A)", "color": "violet/brown" },
+        { "pin": "2", "circuit": "" }
+      ]
+    }
+  ],
+  "firmware": [ { "name": "V2", "url": "https://...", "pins": { "2": "Output 2" } } ]
+}
+```
+
+| Key | |
+|---|---|
+| `id`, `manufacturer`, `name` | Needed. |
+| `kind` | `ecu`, `tcu`, `power`, `can`, `dash` or `other`. |
+| `shortName` | For connector labels ("Box 5 A"). Left out: `name`. |
+| `notes` | Shown in the dialog and put in each connector's notes. Optional. |
+| `source` | The document the pinout was read from. `title` and an `https://` `url` are needed. |
+| `connectors` | The plugs **on the harness**, not the sockets on the device. |
+| `partNumber`, `manufacturer` of a connector | The mating plug's. Leave out what the maker does not give; do not guess. |
+| `gender` | `male` or `female`; optional. |
+| `pins` | In order. `circuit` is empty for a pin with no use, or that the maker does not list. `color` is the wire in the maker's own loom; optional. |
+| `face` | Where each pin sits, optional. `rows` top to bottom, `.` for an empty place; shorter rows are centered. `side`: seen from the `wire` side or the `mating` side (the program draws the wire side). `latch`: `top`, `bottom`, `left`, `right`, `ends`, or left out. `source`: whose drawing it is. |
+| `firmware` | Pins that get a function with later firmware. Optional. |

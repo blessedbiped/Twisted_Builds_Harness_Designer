@@ -1,0 +1,77 @@
+{
+  "id": "haltech-pd16",
+  "kind": "power",
+  "manufacturer": "Haltech",
+  "name": "PD16",
+  "notes": "Wire colors are those of Haltech's own loom. Battery power goes to a separate plug on the case.",
+  "source": { "title": "Wiring diagram 1.4, February 2023", "url": "https://cdn.shopify.com/s/files/1/0091/3450/6041/files/PD16_WiringDiagram.pdf" },
+  "connectors": [
+    {
+      "label": "A",
+      "description": "Superseal 34-pin, keyway 1",
+      "face": {
+        "rows": [
+          "A1 A2 A3 A4 A5 A6 A7 A8 A9",
+          "A10 A11 A12 A13 A14 A15 A16 A17",
+          "A18 A19 A20 A21 A22 A23 A24 A25",
+          "A26 A27 A28 A29 A30 A31 A32 A33 A34"
+        ],
+        "side": "wire", "latch": "top", "source": "Haltech's wire-side drawing"
+      },
+      "pins": [
+        { "pin": "A1", "circuit": "HBO 1", "color": "brown/yellow" },
+        { "pin": "A2", "circuit": "HBO 2", "color": "brown/blue" },
+        { "pin": "A3", "circuit": "8A HCO 1", "color": "pink/red" },
+        { "pin": "A4", "circuit": "8A HCO 2", "color": "pink/brown" },
+        { "pin": "A5", "circuit": "8A HCO 3", "color": "pink/black" },
+        { "pin": "A6", "circuit": "8A HCO 4", "color": "pink/orange" },
+        { "pin": "A7", "circuit": "8A HCO 5", "color": "pink/yellow" },
+        { "pin": "A8", "circuit": "8A HCO 6", "color": "pink/green" },
+        { "pin": "A9", "circuit": "8A HCO 7", "color": "pink/violet" },
+        { "pin": "A10", "circuit": "8A HCO 8", "color": "pink/blue" },
+        { "pin": "A11", "circuit": "Signal ground", "color": "black/white" },
+        { "pin": "A12", "circuit": "Sensor +5V", "color": "orange" },
+        { "pin": "A13", "circuit": "Ignition switch input", "color": "pink" },
+        { "pin": "A14", "circuit": "SPI 1", "color": "gray/brown" },
+        { "pin": "A15", "circuit": "SPI 2", "color": "gray/red" },
+        { "pin": "A16", "circuit": "SPI 3", "color": "gray/orange" },
+        { "pin": "A17", "circuit": "8A HCO 9", "color": "pink/gray" },
+        { "pin": "A18", "circuit": "8A HCO 10", "color": "pink/white" },
+        { "pin": "A19", "circuit": "SPI 4", "color": "gray/yellow" },
+        { "pin": "A20", "circuit": "AVI 1", "color": "white" },
+        { "pin": "A21", "circuit": "AVI 2", "color": "white/yellow" },
+        { "pin": "A22", "circuit": "CAN ground", "color": "black" },
+        { "pin": "A23", "circuit": "CAN high", "color": "white" },
+        { "pin": "A24", "circuit": "CAN low", "color": "blue" },
+        { "pin": "A25", "circuit": "CAN +12V out / ignition switch input", "color": "pink" },
+        { "pin": "A26", "circuit": "Ignition switch power", "color": "red" },
+        { "pin": "A27", "circuit": "AVI 3", "color": "white/gray" },
+        { "pin": "A28", "circuit": "AVI 4", "color": "white/violet" },
+        { "pin": "A29", "circuit": "" },
+        { "pin": "A30", "circuit": "" },
+        { "pin": "A31", "circuit": "Battery ground", "color": "black" },
+        { "pin": "A32", "circuit": "Battery ground", "color": "black" },
+        { "pin": "A33", "circuit": "Battery ground", "color": "black" },
+        { "pin": "A34", "circuit": "Battery ground", "color": "black" }
+      ]
+    },
+    {
+      "label": "B",
+      "description": "DTP 4-pin",
+      "partNumber": "DTP06-4S",
+      "face": {
+        "rows": [
+          "B4 B1",
+          "B3 B2"
+        ],
+        "side": "wire", "latch": "top", "source": "the makers' drawings"
+      },
+      "pins": [
+        { "pin": "B1", "circuit": "25A HCO 1", "color": "red/blue" },
+        { "pin": "B2", "circuit": "25A HCO 2", "color": "red/yellow" },
+        { "pin": "B3", "circuit": "25A HCO 3", "color": "red/orange" },
+        { "pin": "B4", "circuit": "25A HCO 4", "color": "red/green" }
+      ]
+    }
+  ]
+}

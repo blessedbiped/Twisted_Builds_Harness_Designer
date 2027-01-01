@@ -43,6 +43,7 @@ struct PinoutRow
     QString idents;      // #29: the markers on this end of the wire, as digits
     QString notes;       // the pin's notes (pin table Notes), trimmed
     QString pinId;       // empty for splices
+    QString makerColor;  // #31: Pin::makerColor; shown on screen, not printed
 };
 
 struct PinoutTable

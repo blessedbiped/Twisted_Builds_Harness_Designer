@@ -63,6 +63,7 @@ add_library(tbh_app_lib STATIC
     ui/properties/SpliceCoveringEditor.h ui/properties/SpliceCoveringEditor.cpp
     ui/properties/PremadeIncludesEditor.h ui/properties/PremadeIncludesEditor.cpp
     ui/AssemblyDialogs.h ui/AssemblyDialogs.cpp
+    ui/DeviceDialog.h ui/DeviceDialog.cpp
     ui/LibraryFoldersBox.h ui/LibraryFoldersBox.cpp
     ui/PreferencesDialog.h ui/PreferencesDialog.cpp
     ui/theme/Theme.h ui/theme/Theme.cpp
@@ -74,6 +75,12 @@ add_library(tbh_app_lib STATIC
     ui/WireColors.h ui/WireColors.cpp
 )
 target_include_directories(tbh_app_lib PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
+# #31: every device file in the folder is built in (resources/device-library/README.md).
+file(GLOB TBH_DEVICE_FILES CONFIGURE_DEPENDS "${PROJECT_SOURCE_DIR}/resources/device-library/*.json")
+qt_add_resources(tbh_app_lib "device_library"
+    PREFIX "/"
+    BASE "${PROJECT_SOURCE_DIR}/resources"
+    FILES ${TBH_DEVICE_FILES})
 qt_add_resources(tbh_app_lib "default_library"
     PREFIX "/"
     BASE "${PROJECT_SOURCE_DIR}/resources"

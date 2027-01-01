@@ -269,7 +269,11 @@ void PinoutView::showTable()
         texts[Circuit] = p.circuit;
         texts[Terminal] = pinoutTerminalText(p); // empty on a pin with nothing on it
         texts[Seal] = p.sealPartNumber;
-        texts[Notes] = p.notes;
+        QStringList notes{p.notes};
+        if (!p.makerColor.isEmpty()) // #31
+            notes << tr("Maker's loom: %1").arg(p.makerColor);
+        notes.removeAll(QString());
+        texts[Notes] = notes.join(u"; "_s);
         if (wired) {
             texts[Wire] = p.wireName;
             texts[CircuitId] = p.circuitId;

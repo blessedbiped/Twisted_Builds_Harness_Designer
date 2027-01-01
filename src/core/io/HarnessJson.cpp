@@ -313,6 +313,7 @@ Pin readPin(ObjectReader r)
     pin.line = r.string("line").trimmed();
     pin.sameContact = r.boolean("sameContact", false);
     pin.notes = r.string("notes");
+    pin.makerColor = r.string("makerColor");
     pin.extra = r.extra();
     return pin;
 }
@@ -414,6 +415,7 @@ Connector readConnector(ObjectReader r, QHash<QString, QString> &pictureOf)
             fail(Tr::tr("%1 must be a list of pin ids.").arg(r.context() + QStringLiteral(".printPinIds")));
         c.printPinIds << pin.toString();
     }
+    c.pinoutLocked = r.boolean("pinoutLocked", false);
     c.premade = readPremadeTag(r);
     c.picture = QByteArray::fromBase64(r.string("picture").toLatin1());
     if (const QString of = r.string("pictureOf"); !of.isEmpty())
@@ -912,6 +914,9 @@ QJsonObject writePin(const Pin &p)
     if (p.sameContact)
         o[u"sameContact"] = true;
     o[u"notes"] = p.notes;
+    o.remove(u"makerColor");
+    if (!p.makerColor.isEmpty())
+        o[u"makerColor"] = p.makerColor;
     return o;
 }
 
@@ -949,6 +954,9 @@ QJsonObject writeConnector(const Connector &c, const std::vector<Connector> &all
     o.remove(u"printPinIds");
     if (!c.printPinIds.isEmpty())
         o[u"printPinIds"] = QJsonArray::fromStringList(c.printPinIds);
+    o.remove(u"pinoutLocked");
+    if (c.pinoutLocked)
+        o[u"pinoutLocked"] = true;
     writePremadeTag(o, c.premade);
     // The bytes once, however many connectors have the picture.
     o.remove(u"picture");

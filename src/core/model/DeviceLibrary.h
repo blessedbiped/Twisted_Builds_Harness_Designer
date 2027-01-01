@@ -1,0 +1,100 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+#pragma once
+
+// #31: the built-in library of devices (engine ECUs, power boxes, dashes...) with the plugs a
+// harness needs for them, their pins already named. One JSON file per device in
+// resources/device-library; its README.md has the format and where the pinouts come from.
+
+#include "model/Harness.h"
+
+#include <QByteArray>
+#include <QString>
+#include <QStringList>
+
+#include <map>
+#include <optional>
+#include <vector>
+
+namespace tbh {
+
+enum class DeviceKind { EngineEcu, TransmissionController, Power, Can, Dash, Other };
+
+// Where each pin sits in a plug. `rows` as they look from `wireSide` (true: where the wires go
+// in; false: the mating face), pin names split by spaces, "." for an empty place. A row with
+// fewer places than the longest is centered.
+struct PlugFace
+{
+    enum class Latch { None, Top, Bottom, Left, Right, Ends };
+
+    QStringList rows;
+    bool wireSide = true;
+    Latch latch = Latch::None;
+    QString source; // whose drawing the arrangement was read from
+
+    bool operator==(const PlugFace &) const = default;
+};
+
+struct DevicePin
+{
+    QString label;
+    QString circuit; // empty: not used, or not listed by the maker
+    QString color;   // of the maker's own loom, e.g. "violet/brown"; empty = not given
+
+    bool operator==(const DevicePin &) const = default;
+};
+
+// One plug of the harness that goes to the device.
+struct DevicePlug
+{
+    QString label;
+    QString partNumber;
+    QString manufacturer;
+    QString description;
+    Gender gender = Gender::None;
+    std::vector<DevicePin> pins;
+    std::optional<PlugFace> face;
+};
+
+// What a later firmware of the device adds to its pins: pin label -> circuit.
+struct DeviceFirmware
+{
+    QString name;
+    QString url;
+    std::map<QString, QString> pins;
+};
+
+struct Device
+{
+    QString id;
+    DeviceKind kind = DeviceKind::Other;
+    QString manufacturer;
+    QString name;
+    QString shortName; // for connector labels; empty = name
+    QString notes;
+    QString sourceTitle; // the document the pinout was read from
+    QString sourceUrl;
+    std::vector<DevicePlug> plugs;
+    std::vector<DeviceFirmware> firmware;
+
+    QString fullName() const { return manufacturer + u' ' + name; }
+};
+
+QString deviceKindName(DeviceKind kind);
+
+// Reads one device file. nullopt with `*error` set if anything in it is wrong: a missing name, a
+// pin named twice, a face that leaves a pin out.
+std::optional<Device> readDevice(const QByteArray &json, QString *error);
+
+// True if every word of `query` is in the device's maker, name, kind or plugs.
+bool deviceMatches(const Device &device, const QString &query);
+
+// The circuits of `plug` with the named firmware's additions ("" = none).
+std::vector<DevicePin> devicePins(const Device &device, size_t plug, const QString &firmware);
+
+// The plug as a connector with new ids, its pinout locked. The notes say where it comes from.
+Connector deviceConnector(const Device &device, size_t plug, const QString &firmware = {});
+
+// The plug from the wire side as an SVG, with its pin names; empty if `face` has no pins.
+QByteArray plugFaceSvg(const PlugFace &face);
+
+} // namespace tbh

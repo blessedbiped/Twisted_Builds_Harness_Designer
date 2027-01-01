@@ -1,0 +1,20 @@
+{
+  "id": "meatpi-wican-usb",
+  "kind": "can",
+  "manufacturer": "MeatPi",
+  "name": "WiCAN USB",
+  "notes": "Leave VIN open when USB powers it. Earlier boards have a fifth place, TR: join it to CANH to turn on the 120 ohm resistor.",
+  "source": { "title": "MeatPi documentation", "url": "https://docs.meatpi.com/wican-usb/hardware/pinout/" },
+  "connectors": [
+    {
+      "label": "terminal",
+      "description": "Screw terminal, 4 places",
+      "pins": [
+        { "pin": "VIN", "circuit": "+12V in (7.5 to 36 V)" },
+        { "pin": "GND", "circuit": "Ground" },
+        { "pin": "CANL", "circuit": "CAN low" },
+        { "pin": "CANH", "circuit": "CAN high" }
+      ]
+    }
+  ]
+}

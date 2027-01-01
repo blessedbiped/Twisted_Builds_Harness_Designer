@@ -1,0 +1,211 @@
+{
+  "id": "fueltech-ft700",
+  "kind": "ecu",
+  "manufacturer": "FuelTech",
+  "name": "FT700 and FT700PLUS",
+  "shortName": "FT700",
+  "notes": "Wire colors are those of FuelTech's own harness. FuelTech wants the grounds run straight to the battery, and says not to use the shields as the ground of Hall sensors.",
+  "source": { "title": "FuelTech FT700 pinout", "url": "https://files.fueltech.com.br/manual/Ingles/Pinout_EN.pdf" },
+  "connectors": [
+    {
+      "label": "A",
+      "description": "34-pin",
+      "face": {
+        "rows": [
+          "A1 A2 A3 A4 A5 A6 A7 A8 A9",
+          "A10 A11 A12 A13 A14 A15 A16 A17",
+          "A18 A19 A20 A21 A22 A23 A24 A25",
+          "A26 A27 A28 A29 A30 A31 A32 A33 A34"
+        ],
+        "side": "wire", "latch": "top", "source": "FuelTech's diagram"
+      },
+      "pins": [
+        { "pin": "A1", "circuit": "Blue output 1", "color": "blue" },
+        { "pin": "A2", "circuit": "Blue output 2", "color": "blue" },
+        { "pin": "A3", "circuit": "Blue output 3", "color": "blue" },
+        { "pin": "A4", "circuit": "Blue output 4", "color": "blue" },
+        { "pin": "A5", "circuit": "Blue output 5", "color": "blue" },
+        { "pin": "A6", "circuit": "Blue output 6", "color": "blue" },
+        { "pin": "A7", "circuit": "Blue output 7", "color": "blue" },
+        { "pin": "A8", "circuit": "Blue output 8", "color": "blue" },
+        { "pin": "A9", "circuit": "Blue output 9", "color": "blue" },
+        { "pin": "A10", "circuit": "Blue output 10", "color": "blue" },
+        { "pin": "A11", "circuit": "Blue output 11", "color": "blue" },
+        { "pin": "A12", "circuit": "Blue output 12", "color": "blue" },
+        { "pin": "A13", "circuit": "Blue output 13", "color": "blue" },
+        { "pin": "A14", "circuit": "Blue output 14", "color": "blue" },
+        { "pin": "A15", "circuit": "Blue output 15", "color": "blue" },
+        { "pin": "A16", "circuit": "Blue output 16", "color": "blue" },
+        { "pin": "A17", "circuit": "Power ground", "color": "black/white" },
+        { "pin": "A18", "circuit": "Gray output 1", "color": "gray" },
+        { "pin": "A19", "circuit": "Gray output 2", "color": "gray" },
+        { "pin": "A20", "circuit": "Gray output 3", "color": "gray" },
+        { "pin": "A21", "circuit": "Gray output 4", "color": "gray" },
+        { "pin": "A22", "circuit": "Gray output 5", "color": "gray" },
+        { "pin": "A23", "circuit": "Gray output 6", "color": "gray" },
+        { "pin": "A24", "circuit": "Gray output 7", "color": "gray" },
+        { "pin": "A25", "circuit": "Gray output 8", "color": "gray" },
+        { "pin": "A26", "circuit": "Yellow output 1", "color": "yellow" },
+        { "pin": "A27", "circuit": "Yellow output 2", "color": "yellow" },
+        { "pin": "A28", "circuit": "Yellow output 3", "color": "yellow" },
+        { "pin": "A29", "circuit": "Yellow output 4", "color": "yellow" },
+        { "pin": "A30", "circuit": "Yellow output 5", "color": "yellow" },
+        { "pin": "A31", "circuit": "Yellow output 6", "color": "yellow" },
+        { "pin": "A32", "circuit": "Yellow output 7", "color": "yellow" },
+        { "pin": "A33", "circuit": "Yellow output 8", "color": "yellow" },
+        { "pin": "A34", "circuit": "+12V from relay", "color": "red" }
+      ]
+    },
+    {
+      "label": "B",
+      "description": "34-pin",
+      "face": {
+        "rows": [
+          "B1 B2 B3 B4 B5 B6 B7 B8 B9",
+          "B10 B11 B12 B13 B14 B15 B16 B17",
+          "B18 B19 B20 B21 B22 B23 B24 B25",
+          "B26 B27 B28 B29 B30 B31 B32 B33 B34"
+        ],
+        "side": "wire", "latch": "top", "source": "FuelTech's diagram"
+      },
+      "pins": [
+        { "pin": "B1", "circuit": "RPM signal", "color": "red, shielded" },
+        { "pin": "B2", "circuit": "RPM sensor reference (magnetic)", "color": "white, shielded" },
+        { "pin": "B3", "circuit": "Cam sync signal", "color": "red, shielded" },
+        { "pin": "B4", "circuit": "Cam sync reference", "color": "white, shielded" },
+        { "pin": "B5", "circuit": "White input 1", "color": "white" },
+        { "pin": "B6", "circuit": "White input 2", "color": "white" },
+        { "pin": "B7", "circuit": "White input 3", "color": "white" },
+        { "pin": "B8", "circuit": "White input 4", "color": "white" },
+        { "pin": "B9", "circuit": "White input 5", "color": "white" },
+        { "pin": "B10", "circuit": "Battery negative", "color": "black" },
+        { "pin": "B11", "circuit": "CAN A low", "color": "yellow/blue" },
+        { "pin": "B12", "circuit": "CAN A high", "color": "white/red" },
+        { "pin": "B13", "circuit": "White input 6", "color": "white" },
+        { "pin": "B14", "circuit": "White input 7", "color": "white" },
+        { "pin": "B15", "circuit": "White input 8", "color": "white" },
+        { "pin": "B16", "circuit": "White input 9", "color": "white" },
+        { "pin": "B17", "circuit": "White input 10", "color": "white" },
+        { "pin": "B18", "circuit": "Power ground", "color": "black/white" },
+        { "pin": "B19", "circuit": "Power ground", "color": "black/white" },
+        { "pin": "B20", "circuit": "CAN B high", "color": "white/red" },
+        { "pin": "B21", "circuit": "White input 11", "color": "white" },
+        { "pin": "B22", "circuit": "White input 12", "color": "white" },
+        { "pin": "B23", "circuit": "White input 13", "color": "white" },
+        { "pin": "B24", "circuit": "White input 14", "color": "white" },
+        { "pin": "B25", "circuit": "White input 15", "color": "white" },
+        { "pin": "B26", "circuit": "+12V from relay", "color": "red" },
+        { "pin": "B27", "circuit": "+5V out for sensors", "color": "green/red" },
+        { "pin": "B28", "circuit": "CAN B low", "color": "yellow/blue" },
+        { "pin": "B29", "circuit": "Sensor ground", "color": "green/black" },
+        { "pin": "B30", "circuit": "White input 16", "color": "white" },
+        { "pin": "B31", "circuit": "White input 17", "color": "white" },
+        { "pin": "B32", "circuit": "White input 18", "color": "white" },
+        { "pin": "B33", "circuit": "White input 19", "color": "white" },
+        { "pin": "B34", "circuit": "White input 20", "color": "white" }
+      ]
+    },
+    {
+      "label": "C",
+      "description": "26-pin, optional",
+      "face": {
+        "rows": [
+          "C1 C2 C3 C4 C5 C6 C7",
+          "C8 C9 C10 C11 C12 C13",
+          "C14 C15 C16 C17 C18 C19",
+          "C20 C21 C22 C23 C24 C25 C26"
+        ],
+        "side": "wire", "latch": "top", "source": "FuelTech's diagram"
+      },
+      "pins": [
+        { "pin": "C1", "circuit": "+12V from relay", "color": "red" },
+        { "pin": "C2", "circuit": "+12V from relay", "color": "red" },
+        { "pin": "C3", "circuit": "+12V from relay", "color": "red" },
+        { "pin": "C4", "circuit": "Gray output 9", "color": "gray" },
+        { "pin": "C5", "circuit": "Gray output 10", "color": "gray" },
+        { "pin": "C6", "circuit": "Gray output 11", "color": "gray" },
+        { "pin": "C7", "circuit": "Gray output 12", "color": "gray" },
+        { "pin": "C8", "circuit": "Yellow output 9", "color": "yellow" },
+        { "pin": "C9", "circuit": "Yellow output 10", "color": "yellow" },
+        { "pin": "C10", "circuit": "Yellow output 11", "color": "yellow" },
+        { "pin": "C11", "circuit": "Yellow output 12", "color": "yellow" },
+        { "pin": "C12", "circuit": "Yellow output 13", "color": "yellow" },
+        { "pin": "C13", "circuit": "Yellow output 14", "color": "yellow" },
+        { "pin": "C14", "circuit": "Yellow output 15", "color": "yellow" },
+        { "pin": "C15", "circuit": "Yellow output 16", "color": "yellow" },
+        { "pin": "C16", "circuit": "Yellow output 17", "color": "yellow" },
+        { "pin": "C17", "circuit": "Yellow output 18", "color": "yellow" },
+        { "pin": "C18", "circuit": "CAN C high", "color": "white/red" },
+        { "pin": "C19", "circuit": "CAN C low", "color": "blue/yellow" },
+        { "pin": "C20", "circuit": "Yellow output 19", "color": "yellow" },
+        { "pin": "C21", "circuit": "Yellow output 20", "color": "yellow" },
+        { "pin": "C22", "circuit": "Yellow output 21 / O2 heater 1 supply", "color": "yellow" },
+        { "pin": "C23", "circuit": "Yellow output 22 / O2 heater 2 supply", "color": "yellow" },
+        { "pin": "C24", "circuit": "Battery negative", "color": "black" },
+        { "pin": "C25", "circuit": "Battery negative", "color": "black" },
+        { "pin": "C26", "circuit": "Battery negative", "color": "black" }
+      ]
+    },
+    {
+      "label": "D",
+      "description": "26-pin, optional",
+      "face": {
+        "rows": [
+          "D1 D2 D3 D4 D5 D6 D7",
+          "D8 D9 D10 D11 D12 D13",
+          "D14 D15 D16 D17 D18 D19",
+          "D20 D21 D22 D23 D24 D25 D26"
+        ],
+        "side": "wire", "latch": "top", "source": "FuelTech's diagram"
+      },
+      "pins": [
+        { "pin": "D1", "circuit": "Frequency 1 +", "color": "red, shielded" },
+        { "pin": "D2", "circuit": "Frequency 1 -", "color": "white, shielded" },
+        { "pin": "D3", "circuit": "Frequency 2 +", "color": "red, shielded" },
+        { "pin": "D4", "circuit": "Frequency 2 -", "color": "white, shielded" },
+        { "pin": "D5", "circuit": "Frequency 3 +", "color": "red, shielded" },
+        { "pin": "D6", "circuit": "Frequency 3 -", "color": "white, shielded" },
+        { "pin": "D7", "circuit": "Frequency 4 +", "color": "red, shielded" },
+        { "pin": "D8", "circuit": "Frequency 4 -", "color": "white, shielded" },
+        { "pin": "D9", "circuit": "High speed input 1", "color": "pink" },
+        { "pin": "D10", "circuit": "High speed input 2", "color": "pink" },
+        { "pin": "D11", "circuit": "High speed input 3", "color": "pink" },
+        { "pin": "D12", "circuit": "High speed input 4", "color": "pink" },
+        { "pin": "D13", "circuit": "High speed input 5", "color": "pink" },
+        { "pin": "D14", "circuit": "High speed input 6", "color": "pink" },
+        { "pin": "D15", "circuit": "High speed input 7", "color": "pink" },
+        { "pin": "D16", "circuit": "High speed input 8", "color": "pink" },
+        { "pin": "D17", "circuit": "O2 1 signal", "color": "brown" },
+        { "pin": "D18", "circuit": "O2 1 ground", "color": "yellow" },
+        { "pin": "D19", "circuit": "O2 1 IP", "color": "red" },
+        { "pin": "D20", "circuit": "O2 1 calibration resistor", "color": "orange" },
+        { "pin": "D21", "circuit": "O2 1 heater negative", "color": "blue" },
+        { "pin": "D22", "circuit": "O2 2 signal", "color": "brown" },
+        { "pin": "D23", "circuit": "O2 2 ground", "color": "yellow" },
+        { "pin": "D24", "circuit": "O2 2 IP", "color": "red" },
+        { "pin": "D25", "circuit": "O2 2 calibration resistor", "color": "orange" },
+        { "pin": "D26", "circuit": "O2 2 heater negative", "color": "blue" }
+      ]
+    },
+    {
+      "label": "M",
+      "description": "14-pin, optional",
+      "pins": [
+        { "pin": "M1", "circuit": "Ethernet +", "color": "orange" },
+        { "pin": "M2", "circuit": "CAN D high", "color": "white/red" },
+        { "pin": "M3", "circuit": "Right microphone", "color": "black/white, shielded" },
+        { "pin": "M4", "circuit": "Right speaker", "color": "black/white, shielded" },
+        { "pin": "M5", "circuit": "Microphone ground", "color": "black" },
+        { "pin": "M6", "circuit": "Video 2 ground", "color": "black" },
+        { "pin": "M7", "circuit": "Video 2", "color": "black/white, shielded" },
+        { "pin": "M8", "circuit": "Ethernet -", "color": "green" },
+        { "pin": "M9", "circuit": "CAN D low", "color": "yellow/blue" },
+        { "pin": "M10", "circuit": "Left microphone", "color": "black/white, shielded" },
+        { "pin": "M11", "circuit": "Left speaker", "color": "black/white, shielded" },
+        { "pin": "M12", "circuit": "Speaker ground", "color": "black" },
+        { "pin": "M13", "circuit": "Video 1 ground", "color": "black" },
+        { "pin": "M14", "circuit": "Video 1", "color": "black/white, shielded" }
+      ]
+    }
+  ]
+}

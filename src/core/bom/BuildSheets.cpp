@@ -149,6 +149,7 @@ std::vector<PinoutTable> pinoutTables(const Harness &harness)
                     table.rows[i].cavityPlug = p.isCavityPlug;
                     table.rows[i].plugPartNumber = p.plugPartNumber;
                     table.rows[i].notes = p.notes.trimmed();
+                    table.rows[i].makerColor = p.makerColor;
                     const bool wired = !table.rows[i].wireId.isEmpty();
                     if (wired) {
                         table.rows[i].terminalPartNumber = p.terminalPartNumber.trimmed();

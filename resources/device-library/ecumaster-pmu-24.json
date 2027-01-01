@@ -1,0 +1,62 @@
+{
+  "id": "ecumaster-pmu-24",
+  "kind": "power",
+  "manufacturer": "Ecumaster",
+  "name": "PMU-24 DL",
+  "notes": "Battery power goes to the stud, not to this plug.",
+  "source": { "title": "Pinout v1.3", "url": "https://www.ecumaster.com/files/PMU/PMU-24_Pinout_v1.3.pdf" },
+  "connectors": [
+    {
+      "label": "PMU",
+      "description": "Sicma / FCI, 39-pin",
+      "pins": [
+        { "pin": "1", "circuit": "Output O13" },
+        { "pin": "2", "circuit": "Output O12" },
+        { "pin": "3", "circuit": "Output O11" },
+        { "pin": "4", "circuit": "Output O10" },
+        { "pin": "5", "circuit": "Output O9" },
+        { "pin": "6", "circuit": "Input A9 / Output O17" },
+        { "pin": "7", "circuit": "+12V switched" },
+        { "pin": "8", "circuit": "Input A14 / Output O22" },
+        { "pin": "9", "circuit": "Output O8 (wipers)" },
+        { "pin": "10", "circuit": "Output O7" },
+        { "pin": "11", "circuit": "Output O6" },
+        { "pin": "12", "circuit": "Output O5" },
+        { "pin": "13", "circuit": "Output O4" },
+        { "pin": "14", "circuit": "Output O14" },
+        { "pin": "15", "circuit": "+5V output" },
+        { "pin": "16", "circuit": "Input A2" },
+        { "pin": "17", "circuit": "Input A4" },
+        { "pin": "18", "circuit": "Input A6" },
+        { "pin": "19", "circuit": "Input A8" },
+        { "pin": "20", "circuit": "Input A11 / Output O19" },
+        { "pin": "21", "circuit": "Input A13 / Output O21" },
+        { "pin": "22", "circuit": "Input A16 / Output O24" },
+        { "pin": "23", "circuit": "CAN 1 high" },
+        { "pin": "24", "circuit": "CAN 2 high" },
+        { "pin": "25", "circuit": "Ground" },
+        { "pin": "26", "circuit": "Output O3" },
+        { "pin": "27", "circuit": "Output O15" },
+        { "pin": "28", "circuit": "Output O16" },
+        { "pin": "29", "circuit": "Input A1" },
+        { "pin": "30", "circuit": "Input A3" },
+        { "pin": "31", "circuit": "Input A5" },
+        { "pin": "32", "circuit": "Input A7" },
+        { "pin": "33", "circuit": "Input A10 / Output O18" },
+        { "pin": "34", "circuit": "Input A12 / Output O20" },
+        { "pin": "35", "circuit": "Input A15 / Output O23" },
+        { "pin": "36", "circuit": "CAN 1 low" },
+        { "pin": "37", "circuit": "CAN 2 low" },
+        { "pin": "38", "circuit": "Output O1" },
+        { "pin": "39", "circuit": "Output O2" }
+      ]
+    },
+    {
+      "label": "stud",
+      "description": "Battery stud",
+      "pins": [
+        { "pin": "1", "circuit": "Battery +12V" }
+      ]
+    }
+  ]
+}

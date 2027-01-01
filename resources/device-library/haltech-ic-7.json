@@ -1,0 +1,62 @@
+{
+  "id": "haltech-ic-7",
+  "kind": "dash",
+  "manufacturer": "Haltech",
+  "name": "iC-7 dash",
+  "notes": "Functions as Haltech's own harness HT-060300 uses them. Pins its guide leaves empty get a function with later firmware: choose yours when you add the dash. The dash does not ground the engine.",
+  "source": { "title": "HT-060300 quick start guide, page 10", "url": "https://cdn.shopify.com/s/files/1/0018/4257/7517/files/HT-060300_QSG_ONLINE.pdf" },
+  "connectors": [
+    {
+      "label": "34-pin",
+      "description": "Superseal 34-pin",
+      "face": {
+        "rows": [
+          "A1 A2 A3 A4 A5 A6 A7 A8 A9",
+          "A10 A11 A12 A13 A14 A15 A16 A17",
+          "A18 A19 A20 A21 A22 A23 A24 A25",
+          "A26 A27 A28 A29 A30 A31 A32 A33 A34"
+        ],
+        "side": "wire", "latch": "top", "source": "Haltech's wire-side drawing"
+      },
+      "pins": [
+        { "pin": "A1", "circuit": "CAN high" },
+        { "pin": "A2", "circuit": "CAN low" },
+        { "pin": "A3", "circuit": "+12V switched", "color": "red" },
+        { "pin": "A4", "circuit": "Battery ground", "color": "black" },
+        { "pin": "A5", "circuit": "+5V sensor supply (200 mA)" },
+        { "pin": "A6", "circuit": "" },
+        { "pin": "A7", "circuit": "" },
+        { "pin": "A8", "circuit": "" },
+        { "pin": "A9", "circuit": "" },
+        { "pin": "A10", "circuit": "" },
+        { "pin": "A11", "circuit": "" },
+        { "pin": "A12", "circuit": "" },
+        { "pin": "A13", "circuit": "" },
+        { "pin": "A14", "circuit": "" },
+        { "pin": "A15", "circuit": "" },
+        { "pin": "A16", "circuit": "" },
+        { "pin": "A17", "circuit": "AVI 9 (parking light, 12 V)" },
+        { "pin": "A18", "circuit": "AVI 1 (oil pressure)" },
+        { "pin": "A19", "circuit": "AVI 2 (fuel pressure)" },
+        { "pin": "A20", "circuit": "AVI 3 (coolant temp)" },
+        { "pin": "A21", "circuit": "AVI 4 (fuel level)" },
+        { "pin": "A22", "circuit": "AVI 5 (left turn, 12 V)" },
+        { "pin": "A23", "circuit": "AVI 6 (right turn, 12 V)" },
+        { "pin": "A24", "circuit": "AVI 7 (handbrake, to ground)" },
+        { "pin": "A25", "circuit": "AVI 8 (high beam, 12 V)" },
+        { "pin": "A26", "circuit": "" },
+        { "pin": "A27", "circuit": "" },
+        { "pin": "A28", "circuit": "" },
+        { "pin": "A29", "circuit": "" },
+        { "pin": "A30", "circuit": "Sensor ground" },
+        { "pin": "A31", "circuit": "" },
+        { "pin": "A32", "circuit": "" },
+        { "pin": "A33", "circuit": "DPI 1 (vehicle speed)" },
+        { "pin": "A34", "circuit": "Tacho in" }
+      ]
+    }
+  ],
+  "firmware": [
+    { "name": "Phase One", "url": "https://www.haltech.com/?p=7206929", "pins": {"A26":"DPO 1","A27":"DPO 2","A28":"DPO 3","A29":"DPO 4","A31":"DPI 3","A32":"DPI 2"} }
+  ]
+}

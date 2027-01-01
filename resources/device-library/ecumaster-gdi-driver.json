@@ -1,0 +1,94 @@
+{
+  "id": "ecumaster-gdi-driver",
+  "kind": "ecu",
+  "manufacturer": "Ecumaster",
+  "name": "GDI Driver",
+  "notes": "Ecumaster asks for 18 AWG on supply and power ground, and 20 AWG to the injectors and pumps.",
+  "source": { "title": "GDI Driver pinout v1.1, 2025-09-18", "url": "https://ecumaster.com/files/devices/GDIDriver/GDI_Driver_Pinout.pdf" },
+  "connectors": [
+    {
+      "label": "A",
+      "description": "Superseal 1.0, 26-pin",
+      "partNumber": "1473416-2",
+      "face": {
+        "rows": [
+          "A1 A2 A3 A4 A5 A6 A7",
+          "A8 A9 A10 A11 A12 A13",
+          "A14 A15 A16 A17 A18 A19",
+          "A20 A21 A22 A23 A24 A25 A26"
+        ],
+        "side": "wire", "latch": "top", "source": "Ecumaster's drawing"
+      },
+      "pins": [
+        { "pin": "A1", "circuit": "Injectors C and D high side" },
+        { "pin": "A2", "circuit": "Injectors A and B high side" },
+        { "pin": "A3", "circuit": "Injector D low side" },
+        { "pin": "A4", "circuit": "Injector C low side" },
+        { "pin": "A5", "circuit": "Injector B low side" },
+        { "pin": "A6", "circuit": "Injector A low side" },
+        { "pin": "A7", "circuit": "Pump 1 low side" },
+        { "pin": "A8", "circuit": "Pump 1 control" },
+        { "pin": "A9", "circuit": "Injector D control" },
+        { "pin": "A10", "circuit": "Injector C control" },
+        { "pin": "A11", "circuit": "Injector B control" },
+        { "pin": "A12", "circuit": "Injector A control" },
+        { "pin": "A13", "circuit": "Pump 1 high side" },
+        { "pin": "A14", "circuit": "Power ground" },
+        { "pin": "A15", "circuit": "Analog out 4" },
+        { "pin": "A16", "circuit": "Analog out 3" },
+        { "pin": "A17", "circuit": "Analog out 2" },
+        { "pin": "A18", "circuit": "Analog out 1" },
+        { "pin": "A19", "circuit": "+12V supply" },
+        { "pin": "A20", "circuit": "Power ground" },
+        { "pin": "A21", "circuit": "+5V source" },
+        { "pin": "A22", "circuit": "Analog ground" },
+        { "pin": "A23", "circuit": "Digital ground" },
+        { "pin": "A24", "circuit": "SENT 1" },
+        { "pin": "A25", "circuit": "SENT 2" },
+        { "pin": "A26", "circuit": "+12V supply" }
+      ]
+    },
+    {
+      "label": "B",
+      "description": "Superseal 1.0, 26-pin",
+      "partNumber": "3-1437290-8",
+      "face": {
+        "rows": [
+          "B1 B2 B3 B4 B5 B6 B7",
+          "B8 B9 B10 B11 B12 B13",
+          "B14 B15 B16 B17 B18 B19",
+          "B20 B21 B22 B23 B24 B25 B26"
+        ],
+        "side": "wire", "latch": "top", "source": "Ecumaster's drawing"
+      },
+      "pins": [
+        { "pin": "B1", "circuit": "Pump 2 low side" },
+        { "pin": "B2", "circuit": "Injector E low side" },
+        { "pin": "B3", "circuit": "Injector F low side" },
+        { "pin": "B4", "circuit": "Injector G low side" },
+        { "pin": "B5", "circuit": "Injector H low side" },
+        { "pin": "B6", "circuit": "Injectors E and F high side" },
+        { "pin": "B7", "circuit": "Injectors G and H high side" },
+        { "pin": "B8", "circuit": "Pump 2 high side" },
+        { "pin": "B9", "circuit": "Injector E control" },
+        { "pin": "B10", "circuit": "Injector F control" },
+        { "pin": "B11", "circuit": "Injector G control" },
+        { "pin": "B12", "circuit": "Injector H control" },
+        { "pin": "B13", "circuit": "Pump 2 control" },
+        { "pin": "B14", "circuit": "+12V supply" },
+        { "pin": "B15", "circuit": "Analog out 5" },
+        { "pin": "B16", "circuit": "Analog out 6" },
+        { "pin": "B17", "circuit": "Analog out 7" },
+        { "pin": "B18", "circuit": "Analog out 8" },
+        { "pin": "B19", "circuit": "Power ground" },
+        { "pin": "B20", "circuit": "+12V supply" },
+        { "pin": "B21", "circuit": "SENT 3" },
+        { "pin": "B22", "circuit": "SENT 4" },
+        { "pin": "B23", "circuit": "CAN low" },
+        { "pin": "B24", "circuit": "CAN high" },
+        { "pin": "B25", "circuit": "+5V source" },
+        { "pin": "B26", "circuit": "Power ground" }
+      ]
+    }
+  ]
+}

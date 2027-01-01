@@ -75,6 +75,8 @@ public:
     const Harness &harness() const;
     // #16 D12-3: Terminal and Seal cells of a placed pre-made connector (not editable).
     bool fixedByPremade(int column) const;
+    // #31: Pin and Circuit cells of a locked pinout (not editable).
+    bool fixedByLock(int column) const;
     // #34: a contact, seal or plug cell that cannot be edited here: the cavity's are on its
     // contact's first line, and a contact with lines is no plugged cavity.
     bool fixedByContact(const Connector &connector, int row, int column) const;
@@ -143,6 +145,7 @@ private:
     QWidget *m_premade;
     QLabel *m_premadePart;
     PremadeIncludesEditor *m_includes;
+    QPushButton *m_lock = nullptr; // #31: lock or unlock the pinout
     QPushButton *m_detach = nullptr;  // #16 D12-3: Detach from pre-made part
     QPushButton *m_pattern = nullptr; // Pin labels... (off while the part fixes them)
     QFormLayout *m_premadeRow = nullptr; // the form holding m_premade and m_picture (rows shown when used)

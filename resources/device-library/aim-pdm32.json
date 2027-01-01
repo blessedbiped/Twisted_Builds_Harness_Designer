@@ -1,0 +1,117 @@
+{
+  "id": "aim-pdm32",
+  "kind": "power",
+  "manufacturer": "AiM",
+  "name": "PDM32",
+  "notes": "High power out 1 has a series diode inside. The display, USB and video sockets are not here.",
+  "source": { "title": "PDM32 technical sheet 1.18", "url": "https://dwls.aim-sportline.com/technical-sheets/aim_pdm32_tech_sheet.pdf" },
+  "connectors": [
+    {
+      "label": "Black",
+      "description": "AMPSEAL 35-pin, black",
+      "partNumber": "776164-1",
+      "face": {
+        "rows": [
+          "1 2 3 4 5 6 7 8 9 10 11 12",
+          "13 14 15 16 17 18 19 20 21 22 23",
+          "24 25 26 27 28 29 30 31 32 33 34 35"
+        ],
+        "side": "wire", "latch": "top", "source": "TE's drawing of the family, which shows the numbers on the 23-way"
+      },
+      "pins": [
+        { "pin": "1", "circuit": "High power out 1" },
+        { "pin": "2", "circuit": "Mid power out 1" },
+        { "pin": "3", "circuit": "Mid power out 2" },
+        { "pin": "4", "circuit": "Mid power out 3" },
+        { "pin": "5", "circuit": "Mid power out 4" },
+        { "pin": "6", "circuit": "Mid power out 5" },
+        { "pin": "7", "circuit": "Mid power out 6" },
+        { "pin": "8", "circuit": "Mid power out 7" },
+        { "pin": "9", "circuit": "Mid power out 8" },
+        { "pin": "10", "circuit": "Ground" },
+        { "pin": "11", "circuit": "CAN AiM low" },
+        { "pin": "12", "circuit": "High power out 2" },
+        { "pin": "13", "circuit": "High power out 1" },
+        { "pin": "14", "circuit": "Low power out 1" },
+        { "pin": "15", "circuit": "Low power out 2" },
+        { "pin": "16", "circuit": "Low power out 3" },
+        { "pin": "17", "circuit": "Low power out 4" },
+        { "pin": "18", "circuit": "Low power out 5" },
+        { "pin": "19", "circuit": "Low power out 6" },
+        { "pin": "20", "circuit": "Low power out 7" },
+        { "pin": "21", "circuit": "Low power out 8" },
+        { "pin": "22", "circuit": "CAN AiM high" },
+        { "pin": "23", "circuit": "High power out 2" },
+        { "pin": "24", "circuit": "High power out 3" },
+        { "pin": "25", "circuit": "High power out 3" },
+        { "pin": "26", "circuit": "Channel in 11" },
+        { "pin": "27", "circuit": "Channel in 12" },
+        { "pin": "28", "circuit": "CAN 2 high" },
+        { "pin": "29", "circuit": "CAN 2 low" },
+        { "pin": "30", "circuit": "CAN ECU high / RS232 TX" },
+        { "pin": "31", "circuit": "CAN ECU low / RS232 RX" },
+        { "pin": "32", "circuit": "+Vb ext CAN" },
+        { "pin": "33", "circuit": "+Vb out CAN" },
+        { "pin": "34", "circuit": "High power out 4" },
+        { "pin": "35", "circuit": "High power out 4" }
+      ]
+    },
+    {
+      "label": "Gray",
+      "description": "AMPSEAL 35-pin, gray",
+      "partNumber": "776164-4",
+      "face": {
+        "rows": [
+          "1 2 3 4 5 6 7 8 9 10 11 12",
+          "13 14 15 16 17 18 19 20 21 22 23",
+          "24 25 26 27 28 29 30 31 32 33 34 35"
+        ],
+        "side": "wire", "latch": "top", "source": "TE's drawing of the family, which shows the numbers on the 23-way"
+      },
+      "pins": [
+        { "pin": "1", "circuit": "Half bridge out 1" },
+        { "pin": "2", "circuit": "Half bridge out 1" },
+        { "pin": "3", "circuit": "Low power out 9" },
+        { "pin": "4", "circuit": "Mid power out 9" },
+        { "pin": "5", "circuit": "Mid power out 10" },
+        { "pin": "6", "circuit": "Low power out 10" },
+        { "pin": "7", "circuit": "Low power out 11" },
+        { "pin": "8", "circuit": "Mid power out 11" },
+        { "pin": "9", "circuit": "Mid power out 12" },
+        { "pin": "10", "circuit": "Low power out 12" },
+        { "pin": "11", "circuit": "Half bridge out 2" },
+        { "pin": "12", "circuit": "Half bridge out 2" },
+        { "pin": "13", "circuit": "Power ground" },
+        { "pin": "14", "circuit": "Power ground" },
+        { "pin": "15", "circuit": "LIN" },
+        { "pin": "16", "circuit": "+5V analog reference" },
+        { "pin": "17", "circuit": "+Vb out" },
+        { "pin": "18", "circuit": "Ground" },
+        { "pin": "19", "circuit": "Speed 2" },
+        { "pin": "20", "circuit": "Speed 1" },
+        { "pin": "21", "circuit": "Channel in 9" },
+        { "pin": "22", "circuit": "Channel in 10" },
+        { "pin": "23", "circuit": "Ignition switch" },
+        { "pin": "24", "circuit": "Half bridge out 3" },
+        { "pin": "25", "circuit": "Half bridge out 3" },
+        { "pin": "26", "circuit": "Channel in 1" },
+        { "pin": "27", "circuit": "Channel in 2" },
+        { "pin": "28", "circuit": "Channel in 3" },
+        { "pin": "29", "circuit": "Channel in 4" },
+        { "pin": "30", "circuit": "Channel in 5" },
+        { "pin": "31", "circuit": "Channel in 6" },
+        { "pin": "32", "circuit": "Channel in 7" },
+        { "pin": "33", "circuit": "Channel in 8" },
+        { "pin": "34", "circuit": "Half bridge out 4" },
+        { "pin": "35", "circuit": "Half bridge out 4" }
+      ]
+    },
+    {
+      "label": "Battery",
+      "description": "Amphenol Surlok, 120 A",
+      "pins": [
+        { "pin": "1", "circuit": "Battery, 9 to 15 V" }
+      ]
+    }
+  ]
+}

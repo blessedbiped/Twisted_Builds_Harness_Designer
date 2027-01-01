@@ -1,0 +1,51 @@
+{
+  "id": "ecumaster-adu",
+  "kind": "dash",
+  "manufacturer": "Ecumaster",
+  "name": "ADU dash",
+  "notes": "The sheet does not say which screen sizes or revisions it covers. Compare it with the sheet for yours.",
+  "source": { "title": "Pinout ADU, 2016", "url": "https://www.ecumaster.com/wp/wp-content/uploads/2016/11/Pinout-ADU.pdf" },
+  "connectors": [
+    {
+      "label": "ADU",
+      "description": "35-pin plug",
+      "pins": [
+        { "pin": "1", "circuit": "USB ground" },
+        { "pin": "2", "circuit": "USB +5V" },
+        { "pin": "3", "circuit": "CAN 1 high" },
+        { "pin": "4", "circuit": "CAN 1 low" },
+        { "pin": "5", "circuit": "CAN 2 high" },
+        { "pin": "6", "circuit": "CAN 2 low" },
+        { "pin": "7", "circuit": "RS232 RX" },
+        { "pin": "8", "circuit": "RS232 TX" },
+        { "pin": "9", "circuit": "Sensor ground" },
+        { "pin": "10", "circuit": "+5V output" },
+        { "pin": "11", "circuit": "+12V switched" },
+        { "pin": "12", "circuit": "Battery +12V" },
+        { "pin": "13", "circuit": "USB D-" },
+        { "pin": "14", "circuit": "USB D+" },
+        { "pin": "15", "circuit": "Analog in A5" },
+        { "pin": "16", "circuit": "Analog in A3" },
+        { "pin": "17", "circuit": "Analog in A1" },
+        { "pin": "18", "circuit": "Frequency / digital in D8" },
+        { "pin": "19", "circuit": "Frequency / digital in D6" },
+        { "pin": "20", "circuit": "Frequency / digital in D4" },
+        { "pin": "21", "circuit": "Frequency / digital in D2" },
+        { "pin": "22", "circuit": "Power ground" },
+        { "pin": "23", "circuit": "Ground" },
+        { "pin": "24", "circuit": "Analog in A8" },
+        { "pin": "25", "circuit": "Analog in A7" },
+        { "pin": "26", "circuit": "Analog in A6" },
+        { "pin": "27", "circuit": "Analog in A4" },
+        { "pin": "28", "circuit": "Analog in A2" },
+        { "pin": "29", "circuit": "Analog output" },
+        { "pin": "30", "circuit": "Frequency / digital in D7" },
+        { "pin": "31", "circuit": "Frequency / digital in D5" },
+        { "pin": "32", "circuit": "Frequency / digital in D3" },
+        { "pin": "33", "circuit": "Frequency / digital in D1" },
+        { "pin": "34", "circuit": "Aux 1" },
+        { "pin": "35", "circuit": "Aux 2" }
+      ]
+    }
+  ]
+}

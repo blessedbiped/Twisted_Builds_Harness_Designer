@@ -1,0 +1,99 @@
+{
+  "id": "motec-m130",
+  "kind": "ecu",
+  "manufacturer": "MoTeC",
+  "name": "M130",
+  "source": { "title": "MoTeC M130 product page", "url": "https://www.motec.com.au/products/M130" },
+  "connectors": [
+    {
+      "label": "A",
+      "description": "Superseal 34-pin, keying 1, MoTeC 65044",
+      "face": {
+        "rows": [
+          "A1 A2 A3 A4 A5 A6 A7 A8 A9",
+          "A10 A11 A12 A13 A14 A15 A16 A17",
+          "A18 A19 A20 A21 A22 A23 A24 A25",
+          "A26 A27 A28 A29 A30 A31 A32 A33 A34"
+        ],
+        "side": "wire", "latch": "top", "source": "Haltech's wire-side drawing"
+      },
+      "pins": [
+        { "pin": "A1", "circuit": "Half bridge output 2" },
+        { "pin": "A2", "circuit": "Sensor 5V A" },
+        { "pin": "A3", "circuit": "Low side ignition 1" },
+        { "pin": "A4", "circuit": "Low side ignition 2" },
+        { "pin": "A5", "circuit": "Low side ignition 3" },
+        { "pin": "A6", "circuit": "Low side ignition 4" },
+        { "pin": "A7", "circuit": "Low side ignition 5" },
+        { "pin": "A8", "circuit": "Low side ignition 6" },
+        { "pin": "A9", "circuit": "Sensor 5V B" },
+        { "pin": "A10", "circuit": "Battery negative" },
+        { "pin": "A11", "circuit": "Battery negative" },
+        { "pin": "A12", "circuit": "Low side ignition 7" },
+        { "pin": "A13", "circuit": "Low side ignition 8" },
+        { "pin": "A14", "circuit": "Analog voltage 1" },
+        { "pin": "A15", "circuit": "Analog voltage 2" },
+        { "pin": "A16", "circuit": "Analog voltage 3" },
+        { "pin": "A17", "circuit": "Analog voltage 4" },
+        { "pin": "A18", "circuit": "Half bridge output 1" },
+        { "pin": "A19", "circuit": "Peak hold injector 1" },
+        { "pin": "A20", "circuit": "Peak hold injector 2" },
+        { "pin": "A21", "circuit": "Peak hold injector 3" },
+        { "pin": "A22", "circuit": "Peak hold injector 4" },
+        { "pin": "A23", "circuit": "Low side injector 1" },
+        { "pin": "A24", "circuit": "Low side injector 2" },
+        { "pin": "A25", "circuit": "Analog voltage 5" },
+        { "pin": "A26", "circuit": "Battery positive" },
+        { "pin": "A27", "circuit": "Peak hold injector 5" },
+        { "pin": "A28", "circuit": "Peak hold injector 6" },
+        { "pin": "A29", "circuit": "Peak hold injector 7" },
+        { "pin": "A30", "circuit": "Peak hold injector 8" },
+        { "pin": "A31", "circuit": "Half bridge output 3" },
+        { "pin": "A32", "circuit": "Half bridge output 4" },
+        { "pin": "A33", "circuit": "Half bridge output 5" },
+        { "pin": "A34", "circuit": "Half bridge output 6" }
+      ]
+    },
+    {
+      "label": "B",
+      "description": "Superseal 26-pin, keying 1, MoTeC 65045",
+      "face": {
+        "rows": [
+          "B1 B2 B3 B4 B5 B6 B7",
+          "B8 B9 B10 B11 B12 B13",
+          "B14 B15 B16 B17 B18 B19",
+          "B20 B21 B22 B23 B24 B25 B26"
+        ],
+        "side": "wire", "latch": "top", "source": "Haltech's wire-side drawing"
+      },
+      "pins": [
+        { "pin": "B1", "circuit": "Universal digital 1" },
+        { "pin": "B2", "circuit": "Universal digital 2" },
+        { "pin": "B3", "circuit": "Analog temperature 1" },
+        { "pin": "B4", "circuit": "Analog temperature 2" },
+        { "pin": "B5", "circuit": "Analog temperature 3" },
+        { "pin": "B6", "circuit": "Analog temperature 4" },
+        { "pin": "B7", "circuit": "Knock 1" },
+        { "pin": "B8", "circuit": "Universal digital 3" },
+        { "pin": "B9", "circuit": "Universal digital 4" },
+        { "pin": "B10", "circuit": "Universal digital 5" },
+        { "pin": "B11", "circuit": "Universal digital 6" },
+        { "pin": "B12", "circuit": "Battery backup" },
+        { "pin": "B13", "circuit": "Knock 2" },
+        { "pin": "B14", "circuit": "Universal digital 7" },
+        { "pin": "B15", "circuit": "Sensor 0V A" },
+        { "pin": "B16", "circuit": "Sensor 0V B" },
+        { "pin": "B17", "circuit": "CAN 1 high" },
+        { "pin": "B18", "circuit": "CAN 1 low" },
+        { "pin": "B19", "circuit": "Sensor 6.3V" },
+        { "pin": "B20", "circuit": "Analog voltage 6" },
+        { "pin": "B21", "circuit": "Analog voltage 7" },
+        { "pin": "B22", "circuit": "Analog voltage 8" },
+        { "pin": "B23", "circuit": "Ethernet transmit +" },
+        { "pin": "B24", "circuit": "Ethernet transmit -" },
+        { "pin": "B25", "circuit": "Ethernet receive +" },
+        { "pin": "B26", "circuit": "Ethernet receive -" }
+      ]
+    }
+  ]
+}

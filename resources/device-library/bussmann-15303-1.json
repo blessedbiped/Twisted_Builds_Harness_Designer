@@ -1,0 +1,46 @@
+{
+  "id": "bussmann-15303-1",
+  "kind": "power",
+  "manufacturer": "Eaton Bussmann",
+  "name": "15303-1 fuse block, 20 mini fuses",
+  "shortName": "Fuse block",
+  "notes": "Two buses of ten fuses. The maker does not number the cavities, so A1 to B10 are our names.",
+  "source": { "title": "15300 series data sheet", "url": "https://dtsheet.com/doc/1426331/15300-series-rtmr" },
+  "connectors": [
+    {
+      "label": "outputs",
+      "description": "20 outputs",
+      "partNumber": "15303-1",
+      "pins": [
+        { "pin": "A1", "circuit": "Fuse output" },
+        { "pin": "A2", "circuit": "Fuse output" },
+        { "pin": "A3", "circuit": "Fuse output" },
+        { "pin": "A4", "circuit": "Fuse output" },
+        { "pin": "A5", "circuit": "Fuse output" },
+        { "pin": "A6", "circuit": "Fuse output" },
+        { "pin": "A7", "circuit": "Fuse output" },
+        { "pin": "A8", "circuit": "Fuse output" },
+        { "pin": "A9", "circuit": "Fuse output" },
+        { "pin": "A10", "circuit": "Fuse output" },
+        { "pin": "B1", "circuit": "Fuse output" },
+        { "pin": "B2", "circuit": "Fuse output" },
+        { "pin": "B3", "circuit": "Fuse output" },
+        { "pin": "B4", "circuit": "Fuse output" },
+        { "pin": "B5", "circuit": "Fuse output" },
+        { "pin": "B6", "circuit": "Fuse output" },
+        { "pin": "B7", "circuit": "Fuse output" },
+        { "pin": "B8", "circuit": "Fuse output" },
+        { "pin": "B9", "circuit": "Fuse output" },
+        { "pin": "B10", "circuit": "Fuse output" }
+      ]
+    },
+    {
+      "label": "studs",
+      "description": "Input studs",
+      "pins": [
+        { "pin": "A", "circuit": "Bus A feed" },
+        { "pin": "B", "circuit": "Bus B feed" }
+      ]
+    }
+  ]
+}

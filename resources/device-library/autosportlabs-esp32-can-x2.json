@@ -1,0 +1,30 @@
+{
+  "id": "autosportlabs-esp32-can-x2",
+  "kind": "can",
+  "manufacturer": "Autosport Labs",
+  "name": "ESP32-CAN-X2",
+  "notes": "For the first board. Rev C has one 6-pin plug: see its own entry. The maker warns that pigtail colors may not match.",
+  "source": { "title": "Autosport Labs wiki", "url": "https://wiki.autosportlabs.com/ESP32-CAN-X2" },
+  "connectors": [
+    {
+      "label": "X1",
+      "description": "4-pin",
+      "pins": [
+        { "pin": "1", "circuit": "+12V in" },
+        { "pin": "2", "circuit": "CAN 1 high" },
+        { "pin": "3", "circuit": "CAN 1 low" },
+        { "pin": "4", "circuit": "Ground" }
+      ]
+    },
+    {
+      "label": "X2",
+      "description": "4-pin",
+      "pins": [
+        { "pin": "1", "circuit": "+12V in" },
+        { "pin": "2", "circuit": "CAN 2 high" },
+        { "pin": "3", "circuit": "CAN 2 low" },
+        { "pin": "4", "circuit": "Ground" }
+      ]
+    }
+  ]
+}

@@ -2,6 +2,7 @@
 #pragma once
 
 #include "model/Assembly.h"
+#include "model/DeviceLibrary.h"
 #include "model/Harness.h"
 
 // The user's parts library file (per user, outside any harness).
@@ -77,6 +78,10 @@ struct AssemblyFile
     AssemblyContents contents;
     QString premadePartNumber; // #16: saved as a pre-made part bought as this; "" = an assembly
 };
+// #31: the devices built into the program (model/DeviceLibrary.h), by maker, then name. Read once.
+// `problems` gets a line for each file left out because something in it is wrong.
+const std::vector<Device> &builtInDevices(QStringList *problems = nullptr);
+
 // The assemblies of every library, in merge order (the writable library, personal, then the
 // folders); one per name (case-insensitive), the first. Files that cannot be read are left
 // out, each with a line in `warnings`.

@@ -1,0 +1,23 @@
+{
+  "id": "rejsacan-v6",
+  "kind": "can",
+  "manufacturer": "RejsaCAN",
+  "name": "v6.0 (ESP32-C6, two buses)",
+  "shortName": "RejsaCAN v6",
+  "notes": "Two CAN buses. A jumper turns on the 120 ohm resistor of each.",
+  "source": { "title": "RejsaCAN v6.0 schematic", "url": "https://github.com/MagnusThome/RejsaCAN-ESP32/tree/main/Schematics" },
+  "connectors": [
+    {
+      "label": "J1",
+      "description": "Solder pads, 6 places",
+      "pins": [
+        { "pin": "1", "circuit": "+12V in" },
+        { "pin": "2", "circuit": "Ground" },
+        { "pin": "3", "circuit": "CAN 1 high" },
+        { "pin": "4", "circuit": "CAN 1 low" },
+        { "pin": "5", "circuit": "CAN 0 high" },
+        { "pin": "6", "circuit": "CAN 0 low" }
+      ]
+    }
+  ]
+}

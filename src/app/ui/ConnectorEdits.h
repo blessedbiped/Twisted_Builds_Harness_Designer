@@ -24,6 +24,12 @@ class UndoBatch;
 bool confirmWireRemoval(QWidget *parent, const Harness &harness, const std::vector<QString> &wireIds,
                         const QString &action);
 
+// #31: locks or unlocks a connector's pin names, circuits and number of pins. One undo step.
+void setPinoutLocked(Document *document, const QString &connectorId, bool locked);
+// True if the connector's pinout can be changed. If it is locked, asks whether to unlock it.
+bool unlockPinoutToEdit(QWidget *parent, Document *document, const QString &connectorId);
+
+// These ask to unlock a locked pinout first.
 bool changePinCount(QWidget *parent, Document *document, const QString &connectorId, int count);
 bool setPins(QWidget *parent, Document *document, const QString &connectorId, std::vector<Pin> pins,
              const QString &undoText);

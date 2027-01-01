@@ -1,0 +1,34 @@
+{
+  "id": "waveshare-esp32-s3-rs485-can",
+  "kind": "can",
+  "manufacturer": "Waveshare",
+  "name": "ESP32-S3-RS485-CAN",
+  "notes": "One isolated CAN bus. Its 120 ohm resistor is off until you fit the jumper.",
+  "source": { "title": "Waveshare documentation", "url": "https://docs.waveshare.com/ESP32-S3-RS485-CAN" },
+  "connectors": [
+    {
+      "label": "power",
+      "description": "Screw terminal, 2 places",
+      "pins": [
+        { "pin": "+", "circuit": "+12V in (7 to 36 V)" },
+        { "pin": "-", "circuit": "Ground" }
+      ]
+    },
+    {
+      "label": "RS485",
+      "description": "Screw terminal, 2 places",
+      "pins": [
+        { "pin": "A+", "circuit": "RS485 A+" },
+        { "pin": "B-", "circuit": "RS485 B-" }
+      ]
+    },
+    {
+      "label": "CAN",
+      "description": "Screw terminal, 2 places",
+      "pins": [
+        { "pin": "H", "circuit": "CAN high" },
+        { "pin": "L", "circuit": "CAN low" }
+      ]
+    }
+  ]
+}

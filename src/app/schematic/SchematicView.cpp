@@ -1018,6 +1018,14 @@ void SchematicView::editPinCell(const QString &connectorId, int row, int column)
         return;
     if (item->isCollapsed() || !item->isRowShown(row)) // a pin not on this sheet
         return;
+    if (item->connector().pinoutLocked) { // #31
+        // Asked once the mouse event that got here is done.
+        QTimer::singleShot(0, this, [this, connectorId, row, column] {
+            if (unlockPinoutToEdit(this, m_document, connectorId))
+                editPinCell(connectorId, row, column);
+        });
+        return;
+    }
     item->ensureRowVisible(row);
     m_scene->itemMoved(item);
     ensureVisible(item->mapRectToScene(item->rowRect(row)), 40, 40);
@@ -1102,6 +1110,13 @@ void SchematicView::editPinCount(const QString &connectorId)
     ConnectorItem *item = m_scene->connectorItem(connectorId);
     if (!item)
         return;
+    if (item->connector().pinoutLocked) { // #31
+        QTimer::singleShot(0, this, [this, connectorId] {
+            if (unlockPinoutToEdit(this, m_document, connectorId))
+                editPinCount(connectorId);
+        });
+        return;
+    }
     editText(item->mapRectToScene(item->countRect()), QString::number(item->cavityCount()),
              [this, connectorId](const QString &value, Nav) {
                  bool ok = false;
@@ -1518,6 +1533,28 @@ std::optional<Harness> SchematicView::selectionAssembly(const QString &name, con
 
 void SchematicView::insertAssembly(Harness assembly)
 {
+    insertItems(std::move(assembly), {});
+}
+
+void SchematicView::addDevice(const Device &device, const std::vector<size_t> &plugs, const QString &firmware)
+{
+    if (plugs.empty())
+        return;
+    Harness items;
+    qreal x = 0;
+    for (const size_t plug : plugs) {
+        Connector connector = deviceConnector(device, plug, firmware);
+        SchematicPlacement placement;
+        placement.position = {x, 0};
+        items.schematic.placements[connector.id] = placement;
+        items.connectors.push_back(std::move(connector));
+        x += ConnectorItem::kWidth + 5 * kCanvasGrid; // room for its wires
+    }
+    insertItems(std::move(items), tr("Add %1").arg(device.fullName()));
+}
+
+void SchematicView::insertItems(Harness assembly, const QString &undoText)
+{
     QSet<QString> newIds;
     // Beside what is there: a second copy exactly on the first would hide it.
     QRectF area;
@@ -1539,7 +1576,8 @@ void SchematicView::insertAssembly(Harness assembly)
     const QPointF moved = SchematicScene::snapped(viewCenterSnapped() - area.center());
     const QPointF center = positions.boundingRect().center() + moved + clearOffset(area.translated(moved));
     m_document->undoStack()->push(
-        tbh::app::insertAssembly(m_document->model(), std::move(assembly), center, &newIds, m_scene->currentSheet())
+        tbh::app::insertAssembly(m_document->model(), std::move(assembly), center, &newIds, m_scene->currentSheet(),
+                                 undoText)
             .release());
     Selection selection;
     for (const QString &id : std::as_const(newIds)) {
@@ -1920,6 +1958,9 @@ void SchematicView::contextMenuEvent(QContextMenuEvent *event)
         const QString connectorId = static_cast<ConnectorItem *>(item)->id();
         addPinLayoutActions(menu.addMenu(tr("Schematic Pins")), connectorId);
         addConnectorPictureActions(menu.addMenu(tr("Connector Picture")), m_document, connectorId, this);
+        const bool locked = static_cast<ConnectorItem *>(item)->connector().pinoutLocked;
+        menu.addAction(locked ? tr("Unlock Pinout") : tr("Lock Pinout"), this,
+                       [this, connectorId, locked] { setPinoutLocked(m_document, connectorId, !locked); });
     }
     const QPointF scenePos = mapToScene(event->pos());
     if (item && item->type() == WireItemType) {

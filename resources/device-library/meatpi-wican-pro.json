@@ -1,0 +1,32 @@
+{
+  "id": "meatpi-wican-pro",
+  "kind": "can",
+  "manufacturer": "MeatPi",
+  "name": "WiCAN PRO",
+  "notes": "It plugs into an OBD-II socket, so this is the socket to wire for it.",
+  "source": { "title": "MeatPi documentation", "url": "https://docs.meatpi.com/wican-pro/hardware/pinout/" },
+  "connectors": [
+    {
+      "label": "OBD socket",
+      "description": "OBD-II socket (SAE J1962), 16-pin",
+      "pins": [
+        { "pin": "1", "circuit": "Single-wire CAN (GM)" },
+        { "pin": "2", "circuit": "J1850 +" },
+        { "pin": "3", "circuit": "Medium speed CAN high" },
+        { "pin": "4", "circuit": "Ground" },
+        { "pin": "5", "circuit": "Ground" },
+        { "pin": "6", "circuit": "High speed CAN high" },
+        { "pin": "7", "circuit": "K line" },
+        { "pin": "8", "circuit": "" },
+        { "pin": "9", "circuit": "" },
+        { "pin": "10", "circuit": "J1850 -" },
+        { "pin": "11", "circuit": "Medium speed CAN low" },
+        { "pin": "12", "circuit": "CAN high (GM, pins 12 and 13)" },
+        { "pin": "13", "circuit": "CAN low (GM, pins 12 and 13)" },
+        { "pin": "14", "circuit": "High speed CAN low" },
+        { "pin": "15", "circuit": "L line" },
+        { "pin": "16", "circuit": "Battery +12V" }
+      ]
+    }
+  ]
+}

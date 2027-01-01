@@ -1,0 +1,109 @@
+{
+  "id": "maxxecu-pdm20",
+  "kind": "power",
+  "manufacturer": "MaxxECU",
+  "name": "PDM20",
+  "notes": "MaxxECU allows 10 A a pin: wire all the pins of an output for its full current. Keep its sensor ground apart from the ECU's.",
+  "source": { "title": "MaxxECU PDM20 documentation", "url": "https://www.maxxecu.com/webhelp/wirings-maxxecu_pdm20.html" },
+  "connectors": [
+    {
+      "label": "1",
+      "description": "Superseal 1.0, 34-pin",
+      "partNumber": "4-1437290-0",
+      "face": {
+        "rows": [
+          "1 2 3 4 5 6 7 8 9",
+          "10 11 12 13 14 15 16 17",
+          "18 19 20 21 22 23 24 25",
+          "26 27 28 29 30 31 32 33 34"
+        ],
+        "side": "wire", "latch": "top", "source": "Haltech's wire-side drawing"
+      },
+      "pins": [
+        { "pin": "1", "circuit": "Out 1" },
+        { "pin": "2", "circuit": "Out 2" },
+        { "pin": "3", "circuit": "Out 3" },
+        { "pin": "4", "circuit": "Out 4" },
+        { "pin": "5", "circuit": "Out 5" },
+        { "pin": "6", "circuit": "Out 6" },
+        { "pin": "7", "circuit": "Out 7" },
+        { "pin": "8", "circuit": "Out 8" },
+        { "pin": "9", "circuit": "Out 19" },
+        { "pin": "10", "circuit": "Out 1" },
+        { "pin": "11", "circuit": "Out 2" },
+        { "pin": "12", "circuit": "Out 3" },
+        { "pin": "13", "circuit": "Out 4" },
+        { "pin": "14", "circuit": "Out 5" },
+        { "pin": "15", "circuit": "Out 6" },
+        { "pin": "16", "circuit": "Out 7" },
+        { "pin": "17", "circuit": "Out 8" },
+        { "pin": "18", "circuit": "Out 1" },
+        { "pin": "19", "circuit": "Out 2" },
+        { "pin": "20", "circuit": "Out 3" },
+        { "pin": "21", "circuit": "Out 4" },
+        { "pin": "22", "circuit": "Out 5" },
+        { "pin": "23", "circuit": "Out 6" },
+        { "pin": "24", "circuit": "Out 7" },
+        { "pin": "25", "circuit": "Out 8" },
+        { "pin": "26", "circuit": "Chassis ground" },
+        { "pin": "27", "circuit": "Chassis ground" },
+        { "pin": "28", "circuit": "Chassis ground" },
+        { "pin": "29", "circuit": "Chassis ground" },
+        { "pin": "30", "circuit": "Chassis ground" },
+        { "pin": "31", "circuit": "Out 20" },
+        { "pin": "32", "circuit": "Out 20" },
+        { "pin": "33", "circuit": "Out 18" },
+        { "pin": "34", "circuit": "Out 18" }
+      ]
+    },
+    {
+      "label": "2",
+      "description": "Superseal 1.0, 26-pin",
+      "partNumber": "3-1437290-7",
+      "face": {
+        "rows": [
+          "1 2 3 4 5 6 7",
+          "8 9 10 11 12 13",
+          "14 15 16 17 18 19",
+          "20 21 22 23 24 25 26"
+        ],
+        "side": "wire", "latch": "top", "source": "Haltech's wire-side drawing"
+      },
+      "pins": [
+        { "pin": "1", "circuit": "Out 9" },
+        { "pin": "2", "circuit": "Out 10" },
+        { "pin": "3", "circuit": "Out 11" },
+        { "pin": "4", "circuit": "Out 12" },
+        { "pin": "5", "circuit": "Out 13" },
+        { "pin": "6", "circuit": "Out 14" },
+        { "pin": "7", "circuit": "Out 15" },
+        { "pin": "8", "circuit": "Out 9" },
+        { "pin": "9", "circuit": "Out 10" },
+        { "pin": "10", "circuit": "Out 11" },
+        { "pin": "11", "circuit": "Out 12" },
+        { "pin": "12", "circuit": "Out 13" },
+        { "pin": "13", "circuit": "Out 14" },
+        { "pin": "14", "circuit": "Analog in 1 (key in)" },
+        { "pin": "15", "circuit": "Analog in 2" },
+        { "pin": "16", "circuit": "Analog in 3" },
+        { "pin": "17", "circuit": "Analog in 4" },
+        { "pin": "18", "circuit": "CAN low" },
+        { "pin": "19", "circuit": "Out 16" },
+        { "pin": "20", "circuit": "Analog in 5" },
+        { "pin": "21", "circuit": "Analog in 6" },
+        { "pin": "22", "circuit": "Analog in 7" },
+        { "pin": "23", "circuit": "+5V sensor supply" },
+        { "pin": "24", "circuit": "Sensor ground" },
+        { "pin": "25", "circuit": "CAN high" },
+        { "pin": "26", "circuit": "Out 17" }
+      ]
+    },
+    {
+      "label": "Battery",
+      "description": "M6 screw",
+      "pins": [
+        { "pin": "1", "circuit": "Battery positive" }
+      ]
+    }
+  ]
+}

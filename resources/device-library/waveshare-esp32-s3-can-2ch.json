@@ -1,0 +1,34 @@
+{
+  "id": "waveshare-esp32-s3-can-2ch",
+  "kind": "can",
+  "manufacturer": "Waveshare",
+  "name": "ESP32-S3-CAN-2CH",
+  "notes": "Two isolated CAN buses. The 120 ohm resistor of each is off until you fit its jumper.",
+  "source": { "title": "Waveshare documentation", "url": "https://docs.waveshare.com/ESP32-S3-CAN-2CH" },
+  "connectors": [
+    {
+      "label": "power",
+      "description": "Screw terminal, 2 places",
+      "pins": [
+        { "pin": "+", "circuit": "+12V in (7 to 36 V)" },
+        { "pin": "-", "circuit": "Ground" }
+      ]
+    },
+    {
+      "label": "CAN 1",
+      "description": "Screw terminal, 2 places",
+      "pins": [
+        { "pin": "H", "circuit": "CAN 1 high" },
+        { "pin": "L", "circuit": "CAN 1 low" }
+      ]
+    },
+    {
+      "label": "CAN 2",
+      "description": "Screw terminal, 2 places",
+      "pins": [
+        { "pin": "H", "circuit": "CAN 2 high" },
+        { "pin": "L", "circuit": "CAN 2 low" }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,51 @@
+{
+  "id": "link-razor-pdm",
+  "kind": "power",
+  "manufacturer": "Link",
+  "name": "Razor PDM",
+  "notes": "Each high power output uses two pins. The two battery terminals are M6 studs and are not here.",
+  "source": { "title": "Link knowledge base, Razor PDM pinout", "url": "https://kb.linkecu.com/pdm-kb/latest/circuit-breaker-preset" },
+  "connectors": [
+    {
+      "label": "26-pin",
+      "description": "Superseal 1.0, 26-pin, Link C plug",
+      "face": {
+        "rows": [
+          "1 2 3 4 5 6 7",
+          "8 9 10 11 12 13",
+          "14 15 16 17 18 19",
+          "20 21 22 23 24 25 26"
+        ],
+        "side": "wire", "latch": "top", "source": "Link's wire-side drawing"
+      },
+      "pins": [
+        { "pin": "1", "circuit": "High power out 2" },
+        { "pin": "2", "circuit": "" },
+        { "pin": "3", "circuit": "CAN high" },
+        { "pin": "4", "circuit": "Ignition switch" },
+        { "pin": "5", "circuit": "Sensor 5V" },
+        { "pin": "6", "circuit": "Sensor ground" },
+        { "pin": "7", "circuit": "High power out 3" },
+        { "pin": "8", "circuit": "High power out 2" },
+        { "pin": "9", "circuit": "" },
+        { "pin": "10", "circuit": "CAN low" },
+        { "pin": "11", "circuit": "Sensor 5V" },
+        { "pin": "12", "circuit": "Sensor ground" },
+        { "pin": "13", "circuit": "High power out 3" },
+        { "pin": "14", "circuit": "High power out 1" },
+        { "pin": "15", "circuit": "ADIO 2" },
+        { "pin": "16", "circuit": "ADIO 4" },
+        { "pin": "17", "circuit": "ADIO 6" },
+        { "pin": "18", "circuit": "ADIO 8" },
+        { "pin": "19", "circuit": "High power out 4" },
+        { "pin": "20", "circuit": "High power out 1" },
+        { "pin": "21", "circuit": "ADIO 1" },
+        { "pin": "22", "circuit": "ADIO 3" },
+        { "pin": "23", "circuit": "ADIO 5" },
+        { "pin": "24", "circuit": "ADIO 7" },
+        { "pin": "25", "circuit": "" },
+        { "pin": "26", "circuit": "High power out 4" }
+      ]
+    }
+  ]
+}

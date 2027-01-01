@@ -1,0 +1,27 @@
+{
+  "id": "rejsacan-v3",
+  "kind": "can",
+  "manufacturer": "RejsaCAN",
+  "name": "v3.4 (ESP32-S3)",
+  "shortName": "RejsaCAN v3",
+  "notes": "One CAN bus. It switches itself off when the engine stops charging, unless its jumper says otherwise. A jumper turns on its 120 ohm resistor.",
+  "source": { "title": "RejsaCAN v3.4 schematic", "url": "https://github.com/MagnusThome/RejsaCAN-ESP32/tree/main/Schematics" },
+  "connectors": [
+    {
+      "label": "power",
+      "description": "Solder pads, 2 places",
+      "pins": [
+        { "pin": "1", "circuit": "+12V in" },
+        { "pin": "2", "circuit": "Ground" }
+      ]
+    },
+    {
+      "label": "CAN",
+      "description": "Solder pads, 2 places",
+      "pins": [
+        { "pin": "1", "circuit": "CAN high" },
+        { "pin": "2", "circuit": "CAN low" }
+      ]
+    }
+  ]
+}

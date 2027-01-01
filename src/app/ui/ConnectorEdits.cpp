@@ -54,6 +54,37 @@ bool confirmWireRemoval(QWidget *parent, const Harness &harness, const std::vect
     return box.exec() == QMessageBox::Ok;
 }
 
+void setPinoutLocked(Document *document, const QString &connectorId, bool locked)
+{
+    const Connector *current = document->model()->find<Connector>(connectorId);
+    if (!current || current->pinoutLocked == locked)
+        return;
+    Connector updated = *current;
+    updated.pinoutLocked = locked;
+    document->undoStack()->push(new UpdateEntityCommand<Connector>(
+        document->model(), std::move(updated), locked ? Tr::tr("Lock pinout") : Tr::tr("Unlock pinout")));
+}
+
+bool unlockPinoutToEdit(QWidget *parent, Document *document, const QString &connectorId)
+{
+    const Connector *connector = document->model()->find<Connector>(connectorId);
+    if (!connector)
+        return false;
+    if (!connector->pinoutLocked)
+        return true;
+    QMessageBox box(QMessageBox::Question, Tr::tr("Pinout Is Locked"),
+                    Tr::tr("The pin names and circuits of %1 are locked.").arg(connector->label),
+                    QMessageBox::Yes | QMessageBox::Cancel, parent);
+    box.setInformativeText(Tr::tr("Unlock them to change this connector in this harness, e.g. to name an auxiliary "
+                                  "output for what it drives. Wires, terminals, seals and notes can be changed either way."));
+    box.button(QMessageBox::Yes)->setText(Tr::tr("Unlock"));
+    box.setDefaultButton(QMessageBox::Cancel);
+    if (box.exec() != QMessageBox::Yes)
+        return false;
+    setPinoutLocked(document, connectorId, false);
+    return true;
+}
+
 bool setPins(QWidget *parent, Document *document, const QString &connectorId, std::vector<Pin> pins,
              const QString &undoText)
 {
@@ -61,6 +92,9 @@ bool setPins(QWidget *parent, Document *document, const QString &connectorId, st
     const Connector *connector = model->find<Connector>(connectorId);
     if (!connector || connector->pins == pins)
         return false;
+    if (!unlockPinoutToEdit(parent, document, connectorId))
+        return false;
+    connector = model->find<Connector>(connectorId); // as unlocked
     const auto lost = wiresLostByPinChange(model->harness(), *connector, pins);
     if (!confirmWireRemoval(parent, model->harness(), lost, Tr::tr("Removing these pins")))
         return false;
@@ -81,6 +115,11 @@ bool setContactLines(QWidget *parent, Document *document, const PinRef &pin, con
     std::vector<Pin> pins = withContactLines(before.pins, size_t(at - before.pins.begin()), lines);
     if (pins == before.pins)
         return false;
+    if (before.pinoutLocked) {
+        if (!unlockPinoutToEdit(parent, document, before.id))
+            return false;
+        return setContactLines(parent, document, pin, lines);
+    }
     if (pins.size() > size_t(kMaxPins)) {
         QMessageBox::warning(parent, Tr::tr("Lines in This Contact"),
                              Tr::tr("A connector can have at most %1 pins, counting every line.").arg(kMaxPins));
