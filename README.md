@@ -315,9 +315,8 @@ against your manufacturer's datasheets before trusting bundle diameters or sleev
 
 Requirements: Qt 6.8 or newer, CMake 3.21+, Ninja, and a C++20 compiler
 (GCC 11+, Clang 14+, or MSVC 2022). Nothing is downloaded: the
-[miniz](https://github.com/richgel999/miniz) zip library is in `third_party/miniz` (MIT license). The built-in connectors started from
-[Loomwerks](https://github.com/th3cavalry/loomwerks) by th3cavalry (GPL-3.0-or-later); see
-`resources/device-library/README.md`.
+[miniz](https://github.com/richgel999/miniz) zip library is in `third_party/miniz` (MIT license). Where the
+built-in connectors come from is in `resources/device-library/README.md`.
 
 ```sh
 cmake --preset release -DCMAKE_PREFIX_PATH=/path/to/Qt/6.8.3/<compiler>
@@ -353,6 +352,11 @@ How the installers are built is described in [packaging/README.md](packaging/REA
 
 Harness files use the `.tbh` extension: a zip of human-readable JSON documents.
 See [docs/file-format.md](docs/file-format.md).
+
+## Contributors
+
+The people who helped make this program are in [CONTRIBUTORS.md](CONTRIBUTORS.md). To help too, see
+[CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## License
 

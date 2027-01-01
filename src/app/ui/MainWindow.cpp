@@ -2166,7 +2166,8 @@ QString MainWindow::aboutText()
            "<p>Free, open-source wiring harness design software.</p>"
            "<p>This application makes no network connections. Your designs never leave "
            "this computer.</p>"
-           "<p>The built-in connectors started from Loomwerks by th3cavalry.</p>"
+           "<p>The Connector Library started from Loomwerks by th3cavalry, with many more pinouts by "
+           "Kęstutis Česnavičius. Everyone who helped is in CONTRIBUTORS.md in the source code.</p>"
            "<p>Licensed under the GNU General Public License v3 or later.</p>")
                 .arg(QApplication::applicationDisplayName(), QApplication::applicationVersion())
             + portable::aboutText();

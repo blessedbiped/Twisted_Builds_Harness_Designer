@@ -20,7 +20,7 @@ MoTeC M150, MaxxECU GEN2 RACE, Holley Terminator X, AEM Infinity 506/508 and AiM
 No differences found. The other devices, and the pin layout drawings, were not checked again.
 
 The other 154 devices, and some part numbers and plugs of the first 50, come from pinout spreadsheets
-contributed to this project (Ecumaster, Haltech, Link and AiM; added 2027-01-01). They were converted by a
+by Kęstutis Česnavičius (Ecumaster, Haltech, Link and AiM; added 2027-01-01). They were converted by a
 script and compared with the spreadsheets, **not** with the makers' documents, which each file links.
 
 - Where the spreadsheets and the first 50 describe the same device they agree, except for the Haltech

@@ -11,7 +11,8 @@
   factory ECUs have only the pins that plug-and-play adapters use. Search or pick one, see its pins, pin layout and a link to the
   maker's document, tick the plugs you need, and they are added side by side with every pin named.
   **The pinouts are not verified**: check them against the maker's latest before wiring. The library
-  started from [Loomwerks](https://github.com/th3cavalry/loomwerks) by th3cavalry, with thanks.
+  started from [Loomwerks](https://github.com/th3cavalry/loomwerks) by th3cavalry, and most of the rest comes
+  from pinouts by Kęstutis Česnavičius, with thanks. Everyone who helped is in [CONTRIBUTORS.md](CONTRIBUTORS.md).
 - **Your own devices** ([#31](https://github.com/twisted-builds-llc/Twisted_Builds_Harness_Designer/issues/31)): select connectors you have drawn and use *Edit > Add Selection to
   Connector Library...* (or right-click). They join the same list, ready for the next harness. *Save to File...* and
   *Import...* in the dialog pass devices on as files, and a shared library folder shares them with a team.
