@@ -1,0 +1,44 @@
+{
+  "id": "link-g4x-usdm-wrx11x",
+  "kind": "ecu",
+  "group": "aftermarket-ecu",
+  "manufacturer": "Link",
+  "name": "G4X USDM WRX11X plug-in, Subaru WRX V11, USDM",
+  "shortName": "USDM WRX11X",
+  "notes": "Subaru WRX V11, USDM. Link part number 243-4000. The factory plug goes straight into the ECU and is not here. Signal ground is for sensors isolated from the chassis only.",
+  "source": { "title": "Link G4X USDM WRX11X plug-in ECU manual", "url": "https://downloads.linkecu.com/docs/plugin-ecus/wrx11.pdf" },
+  "connectors": [
+    {
+      "label": "Expansion",
+      "description": "16-pin, Link XS loom 101-0106",
+      "pins": [
+        { "pin": "1", "circuit": "Signal ground" },
+        { "pin": "2", "circuit": "+5V" },
+        { "pin": "3", "circuit": "Temperature 4" },
+        { "pin": "4", "circuit": "Temperature 3" },
+        { "pin": "5", "circuit": "Analog volt 4 (LH TGV)" },
+        { "pin": "6", "circuit": "Analog volt 5 (RH TGV)" },
+        { "pin": "7", "circuit": "Analog volt 7 (Rear O2)" },
+        { "pin": "8", "circuit": "Analog volt 8 (MAF)" },
+        { "pin": "9", "circuit": "Signal ground" },
+        { "pin": "10", "circuit": "+5V" },
+        { "pin": "11", "circuit": "Knock 2" },
+        { "pin": "12", "circuit": "Digital 11" },
+        { "pin": "13", "circuit": "Injector 5" },
+        { "pin": "14", "circuit": "Injector 6" },
+        { "pin": "15", "circuit": "Injector 7" },
+        { "pin": "16", "circuit": "Injector 8" }
+      ]
+    },
+    {
+      "label": "CAN 1",
+      "description": "JST 4-pin, Link cable CANJST4 101-0198",
+      "pins": [
+        { "pin": "1", "circuit": "Ground", "color": "black" },
+        { "pin": "2", "circuit": "CAN low", "color": "green" },
+        { "pin": "3", "circuit": "CAN high", "color": "white" },
+        { "pin": "4", "circuit": "+14V", "color": "red" }
+      ]
+    }
+  ]
+}

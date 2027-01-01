@@ -1,0 +1,52 @@
+{
+  "id": "aim-mxg-strada-light-7",
+  "kind": "dash",
+  "group": "aftermarket-device",
+  "manufacturer": "AiM",
+  "name": "MXG Strada Light 7\"",
+  "shortName": "MXG Strada Light",
+  "notes": "As sold by Link. AiM names only the connector family and size. The standard black AMPSEAL plugs are 770680-1 (23-pin) and 776273-1 (14-pin): confirm before ordering.",
+  "source": { "title": "AiM MXG Strada Light, technical sheet version 1.04", "url": "https://downloads.linkecu.com/docs/aim-dashes/mxg-strada-light-tech-sheet.pdf" },
+  "connectors": [
+    {
+      "label": "23-pin",
+      "description": "AMPSEAL 23-pin",
+      "pins": [
+        { "pin": "1", "circuit": "9-15V Power in" },
+        { "pin": "2", "circuit": "Ground batt" },
+        { "pin": "3", "circuit": "CH AN 1" },
+        { "pin": "4", "circuit": "CH AN 2" },
+        { "pin": "5", "circuit": "Vb out" },
+        { "pin": "6", "circuit": "CAN+ exp" },
+        { "pin": "7", "circuit": "CAN- exp" },
+        { "pin": "8", "circuit": "Vb ext can" },
+        { "pin": "9", "circuit": "CAN 1 +" },
+        { "pin": "10", "circuit": "CAN 1 -" },
+        { "pin": "11", "circuit": "CH AN 3" },
+        { "pin": "12", "circuit": "CH AN 4" },
+        { "pin": "13", "circuit": "5Vref" },
+        { "pin": "14", "circuit": "Vb out CAN" },
+        { "pin": "15", "circuit": "Ground" },
+        { "pin": "16", "circuit": "K-line ECU" },
+        { "pin": "17", "circuit": "Ground" },
+        { "pin": "18", "circuit": "USB DP" },
+        { "pin": "19", "circuit": "USB DM" },
+        { "pin": "20", "circuit": "Ground" },
+        { "pin": "21", "circuit": "Reserved" },
+        { "pin": "22", "circuit": "CAN 2 +" },
+        { "pin": "23", "circuit": "CAN 2 -" }
+      ]
+    },
+    {
+      "label": "Video",
+      "description": "Binder 5-pin",
+      "pins": [
+        { "pin": "1", "circuit": "Video input 1" },
+        { "pin": "2", "circuit": "Ground" },
+        { "pin": "3", "circuit": "Vb output camera" },
+        { "pin": "4", "circuit": "Ground" },
+        { "pin": "5", "circuit": "Video input 2" }
+      ]
+    }
+  ]
+}

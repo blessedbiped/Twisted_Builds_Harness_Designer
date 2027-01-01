@@ -1,6 +1,7 @@
 {
   "id": "ecumaster-pmu-16",
   "kind": "power",
+  "group": "aftermarket-device",
   "manufacturer": "Ecumaster",
   "name": "PMU-16",
   "notes": "Outputs are 25 A high side. Battery power goes to the stud, not to this plug.",

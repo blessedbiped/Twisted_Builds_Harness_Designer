@@ -1,0 +1,70 @@
+{
+  "id": "haltech-io12",
+  "kind": "can",
+  "group": "aftermarket-device",
+  "manufacturer": "Haltech",
+  "name": "IO12 expander",
+  "shortName": "IO12",
+  "notes": "The guide does not list the CAN plug's pins; they are those of the Platinum series CAN plug. Wire colors are those of Haltech's own loom.",
+  "source": { "title": "I/O Expander 12 Quick Start Guide, appendix figure 11", "url": "https://www.haltech.com/wp-admin/admin-ajax.php?action=ht_get_file&id=679ad556f224885eaa0a2c24&op=1" },
+  "connectors": [
+    {
+      "label": "I/O",
+      "description": "24-pin Tyco, Haltech kit HT-030007",
+      "face": {
+        "rows": [
+          "12 11 10 9 8 7 6 5 4 3 2 1",
+          "24 23 22 21 20 19 18 17 16 15 14 13"
+        ],
+        "side": "wire", "source": "Haltech's wire-side drawing"
+      },
+      "pins": [
+        { "pin": "1", "circuit": "Switched ignition input", "color": "pink" },
+        { "pin": "2", "circuit": "" },
+        { "pin": "3", "circuit": "+5V DC output", "color": "orange" },
+        { "pin": "4", "circuit": "+12V battery supply", "color": "red" },
+        { "pin": "5", "circuit": "" },
+        { "pin": "6", "circuit": "" },
+        { "pin": "7", "circuit": "" },
+        { "pin": "8", "circuit": "" },
+        { "pin": "9", "circuit": "DPO 4", "color": "violet/orange" },
+        { "pin": "10", "circuit": "DPO 3", "color": "violet/red" },
+        { "pin": "11", "circuit": "DPO 2", "color": "violet/brown" },
+        { "pin": "12", "circuit": "DPO 1", "color": "violet/black" },
+        { "pin": "13", "circuit": "Ground", "color": "black" },
+        { "pin": "14", "circuit": "" },
+        { "pin": "15", "circuit": "" },
+        { "pin": "16", "circuit": "Signal ground", "color": "black/white" },
+        { "pin": "17", "circuit": "AVI 4", "color": "orange/yellow" },
+        { "pin": "18", "circuit": "AVI 3", "color": "orange/red" },
+        { "pin": "19", "circuit": "AVI 2", "color": "orange/black" },
+        { "pin": "20", "circuit": "AVI 1", "color": "orange/green" },
+        { "pin": "21", "circuit": "DPI 4", "color": "gray/orange" },
+        { "pin": "22", "circuit": "DPI 3", "color": "gray/brown" },
+        { "pin": "23", "circuit": "DPI 2", "color": "gray/black" },
+        { "pin": "24", "circuit": "DPI 1", "color": "gray" }
+      ]
+    },
+    {
+      "label": "CAN",
+      "description": "8-pin black Tyco, on Haltech cable HT-130032",
+      "face": {
+        "rows": [
+          "4 3 2 1",
+          "8 7 6 5"
+        ],
+        "side": "wire", "source": "Haltech's wire-side drawing"
+      },
+      "pins": [
+        { "pin": "1", "circuit": "Ground", "color": "black" },
+        { "pin": "2", "circuit": "CAN low", "color": "blue" },
+        { "pin": "3", "circuit": "CAN low", "color": "green" },
+        { "pin": "4", "circuit": "+12V", "color": "red" },
+        { "pin": "5", "circuit": "" },
+        { "pin": "6", "circuit": "CAN low", "color": "blue" },
+        { "pin": "7", "circuit": "CAN high", "color": "white" },
+        { "pin": "8", "circuit": "CAN high", "color": "orange" }
+      ]
+    }
+  ]
+}

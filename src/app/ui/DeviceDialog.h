@@ -86,6 +86,7 @@ private:
     QLineEdit *m_name;
     QLineEdit *m_shortName;
     QComboBox *m_kind;
+    QComboBox *m_group;
     QLineEdit *m_sourceTitle;
     QLineEdit *m_sourceUrl;
     QPlainTextEdit *m_notes;

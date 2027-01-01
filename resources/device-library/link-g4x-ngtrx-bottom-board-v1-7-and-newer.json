@@ -1,0 +1,60 @@
+{
+  "id": "link-g4x-ngtrx-bottom-board-v1-7-and-newer",
+  "kind": "ecu",
+  "group": "aftermarket-ecu",
+  "manufacturer": "Link",
+  "name": "G4X NGTRX plug-in, Nissan GT-R (bottom board V1.7 and newer)",
+  "shortName": "NGTRX",
+  "notes": "Nissan GT-R. Link part number 214-4100. The factory plug goes straight into the ECU and is not here. Signal ground is for sensors isolated from the chassis only. On V1.7 and V1.8 bottom boards the print beside the port names analog volt 2 for one of the pins; the manual's table is used here.",
+  "source": { "title": "Link G4X NGTRX plug-in ECU manual", "url": "https://downloads.linkecu.com/docs/plugin-ecus/ngtrx.pdf" },
+  "connectors": [
+    {
+      "label": "Expansion",
+      "description": "8-pin, Link XS loom 101-0106",
+      "pins": [
+        { "pin": "1", "circuit": "Signal ground" },
+        { "pin": "2", "circuit": "+5V out" },
+        { "pin": "3", "circuit": "Aux 3" },
+        { "pin": "4", "circuit": "Digital 5" },
+        { "pin": "5", "circuit": "Digital 6" },
+        { "pin": "6", "circuit": "Analog volt 12" },
+        { "pin": "7", "circuit": "Temperature 3" },
+        { "pin": "8", "circuit": "Temperature 4" }
+      ]
+    },
+    {
+      "label": "E-throttle",
+      "description": "8-pin, part number not stated by Link",
+      "pins": [
+        { "pin": "1", "circuit": "Signal ground" },
+        { "pin": "2", "circuit": "+5V out" },
+        { "pin": "3", "circuit": "Analog volt 7" },
+        { "pin": "4", "circuit": "Analog volt 11" },
+        { "pin": "5", "circuit": "Analog volt 10" },
+        { "pin": "6", "circuit": "Analog volt 8" },
+        { "pin": "7", "circuit": "Aux 10" },
+        { "pin": "8", "circuit": "Aux 9" }
+      ]
+    },
+    {
+      "label": "CAN 1",
+      "description": "JST 4-pin, Link cable CANJST4 101-0198",
+      "pins": [
+        { "pin": "1", "circuit": "Ground", "color": "black" },
+        { "pin": "2", "circuit": "CAN low", "color": "green" },
+        { "pin": "3", "circuit": "CAN high", "color": "white" },
+        { "pin": "4", "circuit": "+14V", "color": "red" }
+      ]
+    },
+    {
+      "label": "CAN 2",
+      "description": "JST 4-pin, Link cable CANJST4 101-0198",
+      "pins": [
+        { "pin": "1", "circuit": "Ground", "color": "black" },
+        { "pin": "2", "circuit": "CAN low", "color": "green" },
+        { "pin": "3", "circuit": "CAN high", "color": "white" },
+        { "pin": "4", "circuit": "+14V", "color": "red" }
+      ]
+    }
+  ]
+}

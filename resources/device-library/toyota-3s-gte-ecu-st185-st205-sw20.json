@@ -1,0 +1,51 @@
+{
+  "id": "toyota-3s-gte-ecu-st185-st205-sw20",
+  "kind": "ecu",
+  "group": "factory-ecu",
+  "manufacturer": "Toyota",
+  "name": "3S-GTE ECU (ST185, ST205, SW20)",
+  "shortName": "3S-GTE ECU",
+  "notes": "Only the pins Ecumaster's plug-and-play adapter uses, as its manual names them; the factory ECU has more. The ECU connector's part number is not stated. Check against the factory wiring diagram. Some pins are for one chassis only, as marked.",
+  "source": { "title": "Ecumaster interconnector manual for the EMU Classic, Toyota 3S-GTE", "url": "https://www.ecumaster.com/wp/wp-content/uploads/2016/11/manuaL_3sgte_II.pdf" },
+  "connectors": [
+    {
+      "label": "ECU",
+      "description": "Factory ECU plugs, pins used by the adapter",
+      "pins": [
+        { "pin": "1", "circuit": "E01 power ground" },
+        { "pin": "2", "circuit": "Injector 1" },
+        { "pin": "3", "circuit": "Injector 2" },
+        { "pin": "4", "circuit": "RSO idle solenoid" },
+        { "pin": "5", "circuit": "RSC idle solenoid" },
+        { "pin": "6", "circuit": "HT oxygen sensor heater" },
+        { "pin": "8", "circuit": "EGR (ST185)" },
+        { "pin": "9", "circuit": "G2" },
+        { "pin": "10", "circuit": "NE" },
+        { "pin": "12", "circuit": "TPC turbo pressure VSV" },
+        { "pin": "13", "circuit": "TVIS solenoid (ST185)" },
+        { "pin": "14", "circuit": "E02 power ground" },
+        { "pin": "15", "circuit": "Injector 3" },
+        { "pin": "16", "circuit": "Injector 4" },
+        { "pin": "17", "circuit": "VISC (ST205)" },
+        { "pin": "18", "circuit": "Intercooler water pump relay (ST205, ST185CS), only models with charge cooler" },
+        { "pin": "20", "circuit": "IGT ignition" },
+        { "pin": "23", "circuit": "G- sensor ground" },
+        { "pin": "26", "circuit": "E1 engine ground" },
+        { "pin": "29", "circuit": "OX oxygen sensor" },
+        { "pin": "31", "circuit": "THW water temp" },
+        { "pin": "34", "circuit": "VC sensor power" },
+        { "pin": "35", "circuit": "FPR fuel pump relay" },
+        { "pin": "38", "circuit": "KNK knock sensor" },
+        { "pin": "40", "circuit": "VTA TPS in" },
+        { "pin": "41", "circuit": "THAM intake air temp" },
+        { "pin": "42", "circuit": "E2 sensor ground" },
+        { "pin": "44", "circuit": "AC switch" },
+        { "pin": "45", "circuit": "SPD speed sensor" },
+        { "pin": "49", "circuit": "W check engine light" },
+        { "pin": "61", "circuit": "LEV intercooler water level, only models with charge cooler" },
+        { "pin": "62", "circuit": "FC circuit opening relay" },
+        { "pin": "64", "circuit": "B EFI main relay" }
+      ]
+    }
+  ]
+}

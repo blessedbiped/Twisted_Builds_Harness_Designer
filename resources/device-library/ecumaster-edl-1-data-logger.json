@@ -1,0 +1,24 @@
+{
+  "id": "ecumaster-edl-1-data-logger",
+  "kind": "other",
+  "group": "aftermarket-device",
+  "manufacturer": "Ecumaster",
+  "name": "EDL-1 data logger",
+  "shortName": "EDL-1",
+  "notes": "For EMU Classic and EMU Black only. See the manual for which ECU line goes to pins 2 and 3.",
+  "source": { "title": "EDL-1 User Manual, 22 July 2026", "url": "https://www.ecumaster.com/files/EDL/EDL1_Manual.pdf" },
+  "connectors": [
+    {
+      "label": "4-pin",
+      "description": "Mini50 4-pin",
+      "partNumber": "34793-0040",
+      "manufacturer": "Molex",
+      "pins": [
+        { "pin": "1", "circuit": "Ground" },
+        { "pin": "2", "circuit": "RXD" },
+        { "pin": "3", "circuit": "TXD" },
+        { "pin": "4", "circuit": "Power supply" }
+      ]
+    }
+  ]
+}

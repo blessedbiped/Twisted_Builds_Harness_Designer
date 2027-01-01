@@ -1,0 +1,61 @@
+{
+  "id": "haltech-uc-10",
+  "kind": "dash",
+  "group": "aftermarket-device",
+  "manufacturer": "Haltech",
+  "name": "uC-10",
+  "source": { "title": "uC-10 Display Dash Quick Start Guide, pinout table on page 12", "url": "https://www.haltech.com/wp-admin/admin-ajax.php?action=ht_get_file&id=6a4214eedb2cd8d44e0ca1e7&op=1" },
+  "connectors": [
+    {
+      "label": "34-pin",
+      "description": "Superseal 1.0, 34-pin, key B",
+      "partNumber": "4-1437290-1",
+      "manufacturer": "TE Connectivity",
+      "face": {
+        "rows": [
+          "1 2 3 4 5 6 7 8 9",
+          "10 11 12 13 14 15 16 17",
+          "18 19 20 21 22 23 24 25",
+          "26 27 28 29 30 31 32 33 34"
+        ],
+        "side": "wire", "latch": "top", "source": "Haltech's drawing"
+      },
+      "pins": [
+        { "pin": "1", "circuit": "CAN high" },
+        { "pin": "2", "circuit": "CAN low" },
+        { "pin": "3", "circuit": "+12V switched input" },
+        { "pin": "4", "circuit": "Battery ground" },
+        { "pin": "5", "circuit": "+5V output" },
+        { "pin": "6", "circuit": "AVI 10 (Button 1)" },
+        { "pin": "7", "circuit": "Camera +12V power" },
+        { "pin": "8", "circuit": "Camera input" },
+        { "pin": "9", "circuit": "Camera ground" },
+        { "pin": "10", "circuit": "" },
+        { "pin": "11", "circuit": "" },
+        { "pin": "12", "circuit": "+12V switched output" },
+        { "pin": "13", "circuit": "Ground for buttons" },
+        { "pin": "14", "circuit": "Ground for buttons" },
+        { "pin": "15", "circuit": "SPI 4 (Button 2)" },
+        { "pin": "16", "circuit": "Alternator Excite" },
+        { "pin": "17", "circuit": "AVI 9 (Park Lights)" },
+        { "pin": "18", "circuit": "AVI 1 (Fuel Level)" },
+        { "pin": "19", "circuit": "AVI 2" },
+        { "pin": "20", "circuit": "AVI 3" },
+        { "pin": "21", "circuit": "AVI 4" },
+        { "pin": "22", "circuit": "AVI 5 (Left Indicator)" },
+        { "pin": "23", "circuit": "AVI 6 (Right Indicator)" },
+        { "pin": "24", "circuit": "AVI 7 (Handbrake)" },
+        { "pin": "25", "circuit": "AVI 8 (High Beam)" },
+        { "pin": "26", "circuit": "DPO 1" },
+        { "pin": "27", "circuit": "DPO 2" },
+        { "pin": "28", "circuit": "DPO 3" },
+        { "pin": "29", "circuit": "DPO 4" },
+        { "pin": "30", "circuit": "Signal ground" },
+        { "pin": "31", "circuit": "SPI 3" },
+        { "pin": "32", "circuit": "SPI 2" },
+        { "pin": "33", "circuit": "SPI 1" },
+        { "pin": "34", "circuit": "Tacho input" }
+      ]
+    }
+  ]
+}

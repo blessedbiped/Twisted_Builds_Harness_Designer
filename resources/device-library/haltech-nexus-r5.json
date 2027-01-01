@@ -1,14 +1,17 @@
 {
   "id": "haltech-nexus-r5",
   "kind": "ecu",
+  "group": "aftermarket-ecu",
   "manufacturer": "Haltech",
   "name": "Nexus R5",
-  "notes": "Functions and wire colors as Haltech's own V8 harness uses them. Battery power and ground go to separate plugs on the case.",
+  "notes": "Functions and wire colors as Haltech's own V8 harness uses them. Battery power and ground go to separate plugs on the case. The Superseal part numbers follow from the key shapes in the drawing. A26, B13, B19, C23 and C24 are from the newer VCU wiring diagram, revision 2.3 of January 2026.",
   "source": { "title": "HT-186200 guide, pages 4 and 5", "url": "https://cdn.shopify.com/s/files/1/0091/3450/6041/files/HT-186200_QSG_v9_WEB.pdf" },
   "connectors": [
     {
       "label": "A",
       "description": "Superseal 34-pin, keyway 1",
+      "partNumber": "4-1437290-0",
+      "manufacturer": "TE Connectivity",
       "face": {
         "rows": [
           "A1 A2 A3 A4 A5 A6 A7 A8 A9",
@@ -44,7 +47,7 @@
         { "pin": "A23", "circuit": "CAN 1 high", "color": "white" },
         { "pin": "A24", "circuit": "CAN 1 low", "color": "blue" },
         { "pin": "A25", "circuit": "DPO 8", "color": "violet" },
-        { "pin": "A26", "circuit": "Ignition switch 2", "color": "red" },
+        { "pin": "A26", "circuit": "+12V low current output", "color": "red/blue" },
         { "pin": "A27", "circuit": "Ignition 1", "color": "yellow/black" },
         { "pin": "A28", "circuit": "Ignition 2", "color": "yellow/red" },
         { "pin": "A29", "circuit": "Ignition 3", "color": "yellow/orange" },
@@ -58,6 +61,8 @@
     {
       "label": "B",
       "description": "Superseal 26-pin, keyway 1",
+      "partNumber": "3-1437290-7",
+      "manufacturer": "TE Connectivity",
       "face": {
         "rows": [
           "B1 B2 B3 B4 B5 B6 B7",
@@ -80,25 +85,27 @@
         { "pin": "B10", "circuit": "SPI 8", "color": "gray/violet" },
         { "pin": "B11", "circuit": "SPI 9", "color": "gray/blue" },
         { "pin": "B12", "circuit": "SPI 10", "color": "gray/white" },
-        { "pin": "B13", "circuit": "" },
+        { "pin": "B13", "circuit": "CAN 3 high", "color": "white" },
         { "pin": "B14", "circuit": "Injector 17", "color": "light blue/gray" },
         { "pin": "B15", "circuit": "IGN 9", "color": "light yellow/black" },
         { "pin": "B16", "circuit": "IGN 10", "color": "light yellow/red" },
         { "pin": "B17", "circuit": "IGN 11", "color": "light yellow/orange" },
         { "pin": "B18", "circuit": "IGN 12", "color": "light yellow/green" },
-        { "pin": "B19", "circuit": "" },
+        { "pin": "B19", "circuit": "CAN 3 low", "color": "blue" },
         { "pin": "B20", "circuit": "Injector 18", "color": "light blue/blue" },
-        { "pin": "B21", "circuit": "Wideband 2, wire 1", "color": "gray" },
-        { "pin": "B22", "circuit": "Wideband 2, wire 2", "color": "yellow" },
-        { "pin": "B23", "circuit": "Wideband 2, wire 3", "color": "red" },
-        { "pin": "B24", "circuit": "Wideband 2, wire 4", "color": "black" },
-        { "pin": "B25", "circuit": "Wideband 2, wire 5", "color": "white" },
-        { "pin": "B26", "circuit": "Wideband 2, wire 6", "color": "green" }
+        { "pin": "B21", "circuit": "Wideband 2 Heater +", "color": "gray" },
+        { "pin": "B22", "circuit": "Wideband 2 Input", "color": "yellow" },
+        { "pin": "B23", "circuit": "Wideband 2 Pump", "color": "red" },
+        { "pin": "B24", "circuit": "Wideband 2 Nernst", "color": "black" },
+        { "pin": "B25", "circuit": "Wideband 2 Heater -", "color": "white" },
+        { "pin": "B26", "circuit": "Wideband 2 Cal", "color": "green" }
       ]
     },
     {
       "label": "C",
       "description": "Superseal 34-pin, keyway 2",
+      "partNumber": "4-1437290-1",
+      "manufacturer": "TE Connectivity",
       "face": {
         "rows": [
           "C1 C2 C3 C4 C5 C6 C7 C8 C9",
@@ -131,23 +138,25 @@
         { "pin": "C20", "circuit": "SPI 6", "color": "gray/light green" },
         { "pin": "C21", "circuit": "CAN 2 high", "color": "white" },
         { "pin": "C22", "circuit": "CAN 2 low", "color": "blue" },
-        { "pin": "C23", "circuit": "" },
-        { "pin": "C24", "circuit": "" },
+        { "pin": "C23", "circuit": "Knock 1", "color": "white, shielded" },
+        { "pin": "C24", "circuit": "Knock 2", "color": "white, shielded" },
         { "pin": "C25", "circuit": "+5V sensor supply", "color": "orange" },
         { "pin": "C26", "circuit": "Signal ground A", "color": "black/white" },
         { "pin": "C27", "circuit": "AVI 10", "color": "light green" },
         { "pin": "C28", "circuit": "MAP", "color": "light green/black" },
-        { "pin": "C29", "circuit": "Wideband 1, wire 1", "color": "gray" },
-        { "pin": "C30", "circuit": "Wideband 1, wire 2", "color": "yellow" },
-        { "pin": "C31", "circuit": "Wideband 1, wire 3", "color": "red" },
-        { "pin": "C32", "circuit": "Wideband 1, wire 4", "color": "black" },
-        { "pin": "C33", "circuit": "Wideband 1, wire 5", "color": "white" },
-        { "pin": "C34", "circuit": "Wideband 1, wire 6", "color": "green" }
+        { "pin": "C29", "circuit": "Wideband 1 Heater +", "color": "gray" },
+        { "pin": "C30", "circuit": "Wideband 1 Input", "color": "yellow" },
+        { "pin": "C31", "circuit": "Wideband 1 Pump", "color": "red" },
+        { "pin": "C32", "circuit": "Wideband 1 Nernst", "color": "black" },
+        { "pin": "C33", "circuit": "Wideband 1 Heater -", "color": "white" },
+        { "pin": "C34", "circuit": "Wideband 1 Cal", "color": "green" }
       ]
     },
     {
       "label": "D",
       "description": "Superseal 26-pin, keyway 3",
+      "partNumber": "1473416-1",
+      "manufacturer": "TE Connectivity",
       "face": {
         "rows": [
           "D1 D2 D3 D4 D5 D6 D7",

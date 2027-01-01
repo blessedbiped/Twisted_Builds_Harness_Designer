@@ -23,7 +23,12 @@ class Tr
 
 constexpr std::pair<const char *, DeviceKind> kKinds[] = {
     {"ecu", DeviceKind::EngineEcu}, {"tcu", DeviceKind::TransmissionController}, {"power", DeviceKind::Power},
-    {"can", DeviceKind::Can},       {"dash", DeviceKind::Dash},                  {"other", DeviceKind::Other}};
+    {"can", DeviceKind::Can},       {"dash", DeviceKind::Dash},                  {"sensor", DeviceKind::Sensor},
+    {"other", DeviceKind::Other}};
+constexpr std::pair<const char *, DeviceGroup> kGroups[] = {{"aftermarket-ecu", DeviceGroup::AftermarketEcu},
+                                                            {"aftermarket-device", DeviceGroup::AftermarketDevice},
+                                                            {"factory-ecu", DeviceGroup::FactoryEcu},
+                                                            {"factory-device", DeviceGroup::FactoryDevice}};
 constexpr std::pair<const char *, PlugFace::Latch> kLatches[] = {
     {"", PlugFace::Latch::None},     {"top", PlugFace::Latch::Top},     {"bottom", PlugFace::Latch::Bottom},
     {"left", PlugFace::Latch::Left}, {"right", PlugFace::Latch::Right}, {"ends", PlugFace::Latch::Ends}};
@@ -98,10 +103,33 @@ QString deviceKindName(DeviceKind kind)
         return Tr::tr("CAN gateways");
     case DeviceKind::Dash:
         return Tr::tr("Dashes and displays");
+    case DeviceKind::Sensor:
+        return Tr::tr("Sensors");
     case DeviceKind::Other:
         break;
     }
     return Tr::tr("Other devices");
+}
+
+QString deviceGroupName(DeviceGroup group)
+{
+    switch (group) {
+    case DeviceGroup::AftermarketEcu:
+        return Tr::tr("Aftermarket ECUs");
+    case DeviceGroup::AftermarketDevice:
+        return Tr::tr("Aftermarket devices");
+    case DeviceGroup::FactoryEcu:
+        return Tr::tr("Factory ECUs");
+    case DeviceGroup::FactoryDevice:
+        return Tr::tr("Factory sensors and devices");
+    }
+    return {};
+}
+
+DeviceGroup defaultDeviceGroup(DeviceKind kind)
+{
+    return kind == DeviceKind::EngineEcu || kind == DeviceKind::TransmissionController ? DeviceGroup::AftermarketEcu
+                                                                                       : DeviceGroup::AftermarketDevice;
 }
 
 std::optional<Device> readDevice(const QByteArray &json, QString *error)
@@ -133,6 +161,11 @@ std::optional<Device> readDevice(const QByteArray &json, QString *error)
     if (!kind)
         return fail(Tr::tr("unknown kind \"%1\"").arg(o[u"kind"].toString()));
     d.kind = *kind;
+    const QString groupText = o[u"group"].toString();
+    const auto group = o.contains(u"group") ? valueOf(kGroups, groupText) : defaultDeviceGroup(d.kind);
+    if (!group)
+        return fail(Tr::tr("unknown group \"%1\"").arg(groupText));
+    d.group = *group;
 
     QSet<QString> everyPin;
     for (const QJsonValue &value : o[u"connectors"].toArray()) {
@@ -200,6 +233,7 @@ QByteArray writeDevice(const Device &device)
 {
     QJsonObject o{{u"id"_s, device.id},
                   {u"kind"_s, nameOf(kKinds, device.kind)},
+                  {u"group"_s, nameOf(kGroups, device.group)},
                   {u"manufacturer"_s, device.manufacturer},
                   {u"name"_s, device.name}};
     setText(o, u"shortName"_s, device.shortName);
@@ -283,7 +317,7 @@ DevicePlug plugFromConnector(const Connector &connector, const QString &deviceLa
 
 bool deviceMatches(const Device &device, const QString &query)
 {
-    QStringList text{device.manufacturer, device.name, deviceKindName(device.kind)};
+    QStringList text{device.manufacturer, device.name, deviceGroupName(device.group), deviceKindName(device.kind)};
     for (const DevicePlug &plug : device.plugs)
         text << plug.partNumber << plug.description;
     const QString all = text.join(u' ');

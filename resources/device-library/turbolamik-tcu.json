@@ -1,6 +1,7 @@
 {
   "id": "turbolamik-tcu",
   "kind": "tcu",
+  "group": "aftermarket-ecu",
   "manufacturer": "TurboLamik",
   "name": "TCU for ZF 6HP and 8HP",
   "shortName": "TurboLamik",

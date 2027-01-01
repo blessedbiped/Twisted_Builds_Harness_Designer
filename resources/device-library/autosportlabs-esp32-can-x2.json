@@ -1,6 +1,7 @@
 {
   "id": "autosportlabs-esp32-can-x2",
   "kind": "can",
+  "group": "aftermarket-device",
   "manufacturer": "Autosport Labs",
   "name": "ESP32-CAN-X2",
   "notes": "For the first board. Rev C has one 6-pin plug: see its own entry. The maker warns that pigtail colors may not match.",

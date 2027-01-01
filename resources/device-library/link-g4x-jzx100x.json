@@ -1,0 +1,45 @@
+{
+  "id": "link-g4x-jzx100x",
+  "kind": "ecu",
+  "group": "aftermarket-ecu",
+  "manufacturer": "Link",
+  "name": "G4X JZX100X plug-in, Toyota JZX100 1JZ-GTE, Gen 6",
+  "shortName": "JZX100X",
+  "notes": "Toyota JZX100 1JZ-GTE, Gen 6. Link part number 232-4000. The factory plug goes straight into the ECU and is not here. Signal ground is for sensors isolated from the chassis only. The ECU also has an e-throttle expansion plug; the manual gives no pins for it.",
+  "source": { "title": "Link G4X JZX100X plug-in ECU manual", "url": "https://downloads.linkecu.com/docs/plugin-ecus/jzx100x.pdf" },
+  "connectors": [
+    {
+      "label": "Expansion",
+      "description": "16-pin, Link XS loom 101-0106",
+      "pins": [
+        { "pin": "1", "circuit": "Signal ground" },
+        { "pin": "2", "circuit": "Analog volt 4" },
+        { "pin": "3", "circuit": "Temperature 2" },
+        { "pin": "4", "circuit": "+5V out" },
+        { "pin": "5", "circuit": "Analog volt 5" },
+        { "pin": "6", "circuit": "Digital 3" },
+        { "pin": "7", "circuit": "Digital 4" },
+        { "pin": "8", "circuit": "Injector 8 (Aux)" },
+        { "pin": "9", "circuit": "Temperature 4" },
+        { "pin": "10", "circuit": "Digital 1" },
+        { "pin": "11", "circuit": "Digital 2" },
+        { "pin": "12", "circuit": "Ignition 4 (Aux)" },
+        { "pin": "13", "circuit": "Ignition 5 (Aux)" },
+        { "pin": "14", "circuit": "Ignition 6 (Aux)" },
+        { "pin": "15", "circuit": "Analog volt 1" },
+        { "pin": "16", "circuit": "Analog volt 2" }
+      ]
+    },
+    {
+      "label": "RS232",
+      "description": "5-pin",
+      "pins": [
+        { "pin": "1", "circuit": "Comms ground", "color": "brown" },
+        { "pin": "2", "circuit": "", "color": "green" },
+        { "pin": "3", "circuit": "", "color": "white" },
+        { "pin": "4", "circuit": "RS232-RX", "color": "gray" },
+        { "pin": "5", "circuit": "RS232-TX", "color": "yellow" }
+      ]
+    }
+  ]
+}

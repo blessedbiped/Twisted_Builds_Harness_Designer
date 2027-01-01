@@ -1,6 +1,7 @@
 {
   "id": "meatpi-wican-usb",
   "kind": "can",
+  "group": "aftermarket-device",
   "manufacturer": "MeatPi",
   "name": "WiCAN USB",
   "notes": "Leave VIN open when USB powers it. Earlier boards have a fifth place, TR: join it to CANH to turn on the 120 ohm resistor.",

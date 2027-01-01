@@ -1,6 +1,7 @@
 {
   "id": "rejsacan-v3",
   "kind": "can",
+  "group": "aftermarket-device",
   "manufacturer": "RejsaCAN",
   "name": "v3.4 (ESP32-S3)",
   "shortName": "RejsaCAN v3",

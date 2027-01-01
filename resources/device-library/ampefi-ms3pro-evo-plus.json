@@ -1,6 +1,7 @@
 {
   "id": "ampefi-ms3pro-evo-plus",
   "kind": "ecu",
+  "group": "aftermarket-ecu",
   "manufacturer": "AMP EFI",
   "name": "MS3Pro EVO+",
   "notes": "Wire colors are those of the maker's own loom. It says to take both power grounds and logic ground to battery negative.",

@@ -1,0 +1,26 @@
+{
+  "id": "ecumaster-gps-to-can-v2-as-sr",
+  "kind": "can",
+  "group": "aftermarket-device",
+  "manufacturer": "Ecumaster",
+  "name": "GPS to CAN V2 AS-SR",
+  "shortName": "GPS",
+  "notes": "Join pins 3 and 4 to add the CAN termination resistor. The discontinued AS version has the same pins but takes a Deutsch ASX602-06SN.",
+  "source": { "title": "GPStoCAN User Manual 3.4, 8 December 2026", "url": "https://www.ecumaster.com/files/devices/gps2/gps2Manual.pdf" },
+  "connectors": [
+    {
+      "label": "CAN",
+      "description": "Souriau Autosport, 6-pin",
+      "partNumber": "8STA6-02-06SN",
+      "manufacturer": "Souriau",
+      "pins": [
+        { "pin": "1", "circuit": "+12V (switched power supply)" },
+        { "pin": "2", "circuit": "CAN high" },
+        { "pin": "3", "circuit": "Termination" },
+        { "pin": "4", "circuit": "Termination" },
+        { "pin": "5", "circuit": "CAN low" },
+        { "pin": "6", "circuit": "Ground" }
+      ]
+    }
+  ]
+}

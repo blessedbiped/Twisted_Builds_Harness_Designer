@@ -1,0 +1,62 @@
+{
+  "id": "haltech-nexus-io16",
+  "kind": "can",
+  "group": "aftermarket-device",
+  "manufacturer": "Haltech",
+  "name": "Nexus IO16 expander",
+  "shortName": "IO16",
+  "source": { "title": "Haltech knowledge base article Nexus IO16, pinout table", "url": "https://support.haltech.com/portal/en/kb/articles/nexus-io16-input-output-expander-16-channel" },
+  "connectors": [
+    {
+      "label": "34-pin",
+      "description": "Superseal 1.0, 34-pin, key B",
+      "partNumber": "4-1437290-1",
+      "manufacturer": "TE Connectivity",
+      "face": {
+        "rows": [
+          "1 2 3 4 5 6 7 8 9",
+          "10 11 12 13 14 15 16 17",
+          "18 19 20 21 22 23 24 25",
+          "26 27 28 29 30 31 32 33 34"
+        ],
+        "side": "wire", "latch": "top", "source": "Haltech's drawing"
+      },
+      "pins": [
+        { "pin": "1", "circuit": "CAN high" },
+        { "pin": "2", "circuit": "CAN low" },
+        { "pin": "3", "circuit": "CAN Power (+12V switched)" },
+        { "pin": "4", "circuit": "Power ground" },
+        { "pin": "5", "circuit": "Power ground" },
+        { "pin": "6", "circuit": "Power ground" },
+        { "pin": "7", "circuit": "HBO 1" },
+        { "pin": "8", "circuit": "HBO 2" },
+        { "pin": "9", "circuit": "HBO 3" },
+        { "pin": "10", "circuit": "Constant +12V" },
+        { "pin": "11", "circuit": "Constant +12V" },
+        { "pin": "12", "circuit": "Constant +12V" },
+        { "pin": "13", "circuit": "+5V sensor power" },
+        { "pin": "14", "circuit": "+5V sensor power" },
+        { "pin": "15", "circuit": "+5V sensor power" },
+        { "pin": "16", "circuit": "AVI 5" },
+        { "pin": "17", "circuit": "AVI 6" },
+        { "pin": "18", "circuit": "SPI 1" },
+        { "pin": "19", "circuit": "SPI 2" },
+        { "pin": "20", "circuit": "SPI 3" },
+        { "pin": "21", "circuit": "SPI 4" },
+        { "pin": "22", "circuit": "AVI 1" },
+        { "pin": "23", "circuit": "AVI 2" },
+        { "pin": "24", "circuit": "AVI 3" },
+        { "pin": "25", "circuit": "AVI 4" },
+        { "pin": "26", "circuit": "Sensor ground" },
+        { "pin": "27", "circuit": "Sensor ground" },
+        { "pin": "28", "circuit": "Sensor ground" },
+        { "pin": "29", "circuit": "Sensor ground" },
+        { "pin": "30", "circuit": "" },
+        { "pin": "31", "circuit": "" },
+        { "pin": "32", "circuit": "HBO 4" },
+        { "pin": "33", "circuit": "HBO 5" },
+        { "pin": "34", "circuit": "HBO 6" }
+      ]
+    }
+  ]
+}

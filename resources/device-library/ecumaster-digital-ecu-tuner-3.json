@@ -1,0 +1,37 @@
+{
+  "id": "ecumaster-digital-ecu-tuner-3",
+  "kind": "ecu",
+  "group": "aftermarket-ecu",
+  "manufacturer": "Ecumaster",
+  "name": "Digital ECU Tuner 3",
+  "shortName": "DET3",
+  "notes": "A piggyback for the factory ECU. Ground every unused input, and keep the wires under 30 cm (12 in).",
+  "source": { "title": "Digital ECU Tuner 3 User Manual, 28 August 2024, section 5", "url": "https://www.ecumaster.com/files/DET3/Digital_ECU_Tuner_3_Manual.pdf" },
+  "connectors": [
+    {
+      "label": "19-pin",
+      "description": "19-pin, plug comes with the unit",
+      "pins": [
+        { "pin": "1", "circuit": "+12V" },
+        { "pin": "2", "circuit": "Maps Switch" },
+        { "pin": "3", "circuit": "Pullup" },
+        { "pin": "4", "circuit": "Bipolar ign. out inverted" },
+        { "pin": "5", "circuit": "Bipolar ign. out" },
+        { "pin": "6", "circuit": "Ignition out" },
+        { "pin": "7", "circuit": "Frequency out" },
+        { "pin": "8", "circuit": "Pullup" },
+        { "pin": "9", "circuit": "Ignition in" },
+        { "pin": "10", "circuit": "Frequency in" },
+        { "pin": "11", "circuit": "Ground" },
+        { "pin": "12", "circuit": "+5V out" },
+        { "pin": "13", "circuit": "Analog 1 in" },
+        { "pin": "14", "circuit": "Analog 2 in" },
+        { "pin": "15", "circuit": "Analog 3 in" },
+        { "pin": "16", "circuit": "Analog 4 in" },
+        { "pin": "17", "circuit": "Analog out" },
+        { "pin": "18", "circuit": "Power out 2" },
+        { "pin": "19", "circuit": "Power ground" }
+      ]
+    }
+  ]
+}

@@ -17,7 +17,10 @@
 
 namespace tbh {
 
-enum class DeviceKind { EngineEcu, TransmissionController, Power, Can, Dash, Other };
+enum class DeviceKind { EngineEcu, TransmissionController, Power, Can, Dash, Sensor, Other };
+
+// How the list of devices is sorted: made for the vehicle or added to it, and ECU or not.
+enum class DeviceGroup { AftermarketEcu, AftermarketDevice, FactoryEcu, FactoryDevice };
 
 // Where each pin sits in a plug. `rows` as they look from `wireSide` (true: where the wires go
 // in; false: the mating face), pin names split by spaces, "." for an empty place. A row with
@@ -72,6 +75,7 @@ struct Device
 {
     QString id;
     DeviceKind kind = DeviceKind::Other;
+    DeviceGroup group = DeviceGroup::AftermarketDevice;
     QString manufacturer;
     QString name;
     QString shortName; // for connector labels; empty = name
@@ -86,6 +90,9 @@ struct Device
 };
 
 QString deviceKindName(DeviceKind kind);
+QString deviceGroupName(DeviceGroup group);
+// The group of a device whose file names none (those saved before there were groups).
+DeviceGroup defaultDeviceGroup(DeviceKind kind);
 
 // Reads one device file. nullopt with `*error` set if anything in it is wrong: a missing name, a
 // pin named twice, a face that leaves a pin out, a source that is not a web address.
@@ -100,7 +107,7 @@ QString deviceIdFor(const QString &text);
 // part and picture. `deviceLabel` is left off the front of its label, where deviceConnector() puts it.
 DevicePlug plugFromConnector(const Connector &connector, const QString &deviceLabel);
 
-// True if every word of `query` is in the device's maker, name, kind or plugs.
+// True if every word of `query` is in the device's maker, name, group, kind or plugs.
 bool deviceMatches(const Device &device, const QString &query);
 
 // The circuits of `plug` with the named firmware's additions ("" = none).

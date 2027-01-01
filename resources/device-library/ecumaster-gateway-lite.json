@@ -1,0 +1,25 @@
+{
+  "id": "ecumaster-gateway-lite",
+  "kind": "can",
+  "group": "aftermarket-device",
+  "manufacturer": "Ecumaster",
+  "name": "Gateway Lite",
+  "notes": "Manual version 1.0 had a wrong pinout picture; this is from 1.1. The manual does not give the key letter of the DTM: check it.",
+  "source": { "title": "Gateway Lite User Manual 1.1, 1 June 2026", "url": "https://www.ecumaster.com/files/devices/gatewayLite/gatewayLiteManual.pdf" },
+  "connectors": [
+    {
+      "label": "8-pin",
+      "description": "DTM 8-pin, mates DTM04-8P",
+      "pins": [
+        { "pin": "1", "circuit": "MPX" },
+        { "pin": "2", "circuit": "CAN 2 high" },
+        { "pin": "3", "circuit": "CAN 1 high" },
+        { "pin": "4", "circuit": "Ground" },
+        { "pin": "5", "circuit": "+12V" },
+        { "pin": "6", "circuit": "CAN 1 low" },
+        { "pin": "7", "circuit": "CAN 2 low" },
+        { "pin": "8", "circuit": "" }
+      ]
+    }
+  ]
+}

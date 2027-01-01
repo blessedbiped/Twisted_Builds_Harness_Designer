@@ -1,0 +1,31 @@
+{
+  "id": "link-can-gauge-oled",
+  "kind": "dash",
+  "group": "aftermarket-device",
+  "manufacturer": "Link",
+  "name": "CAN Gauge OLED",
+  "shortName": "CAN Gauge",
+  "notes": "Wire colors are those of Link's own loom.",
+  "source": { "title": "CAN Gauge OLED installation page. Part number 101-0292", "url": "https://support.linkecu.com/acc-kb/latest/driver-displays/can-gauge-oled/can-gauge-installation" },
+  "connectors": [
+    {
+      "label": "CAN",
+      "description": "DTM 4-pin",
+      "partNumber": "DTM06-4S",
+      "manufacturer": "TE Connectivity",
+      "pins": [
+        { "pin": "1", "circuit": "+14V Ignition Switched Power (5A Fused)", "color": "red" },
+        { "pin": "2", "circuit": "Chassis ground", "color": "black" },
+        { "pin": "3", "circuit": "CAN low", "color": "green" },
+        { "pin": "4", "circuit": "CAN high", "color": "white" }
+      ]
+    },
+    {
+      "label": "Lead",
+      "description": "Flying lead",
+      "pins": [
+        { "pin": "1", "circuit": "Illumination", "color": "orange" }
+      ]
+    }
+  ]
+}

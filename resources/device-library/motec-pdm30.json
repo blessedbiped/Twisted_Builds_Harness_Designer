@@ -1,6 +1,7 @@
 {
   "id": "motec-pdm30",
   "kind": "power",
+  "group": "aftermarket-device",
   "manufacturer": "MoTeC",
   "name": "PDM30",
   "notes": "Outputs 1 to 8 come out on two pins each: wire both for the full 20 A.",

@@ -1,0 +1,98 @@
+{
+  "id": "ecumaster-emu-classic",
+  "kind": "ecu",
+  "group": "aftermarket-ecu",
+  "manufacturer": "Ecumaster",
+  "name": "EMU Classic",
+  "notes": "Ecumaster does not state the plug part numbers. Retailers give 211PC249S0020 (black) and 211PC249S8033 or 211PC249S8018 (gray): confirm before ordering.",
+  "source": { "title": "EMU Classic pinout", "url": "https://www.ecumaster.com/wp/wp-content/uploads/2020/05/EMU_Classic_pinout.pdf" },
+  "connectors": [
+    {
+      "label": "Black",
+      "description": "24-pin black, Sicma / FCI",
+      "face": {
+        "rows": [
+          "1 2 3 4 5 6 7 8",
+          "9 10 11 12 13 14 15 16",
+          "17 18 19 20 21 22 23 24"
+        ],
+        "side": "wire", "source": "Ecumaster's drawing"
+      },
+      "pins": [
+        { "pin": "1", "circuit": "EGT in 1" },
+        { "pin": "2", "circuit": "Knock Sensor in 1" },
+        { "pin": "3", "circuit": "Analog In 2" },
+        { "pin": "4", "circuit": "CLT In" },
+        { "pin": "5", "circuit": "WBO Vs" },
+        { "pin": "6", "circuit": "Camsync In 2" },
+        { "pin": "7", "circuit": "Primary trigger" },
+        { "pin": "8", "circuit": "Ignition coil 5" },
+        { "pin": "9", "circuit": "EGT in 2" },
+        { "pin": "10", "circuit": "Knock Sensor in 2" },
+        { "pin": "11", "circuit": "Analog In 3" },
+        { "pin": "12", "circuit": "TPS In" },
+        { "pin": "13", "circuit": "WBO Ip" },
+        { "pin": "14", "circuit": "VSS In" },
+        { "pin": "15", "circuit": "Camsync In 1" },
+        { "pin": "16", "circuit": "Ignition coil 4" },
+        { "pin": "17", "circuit": "ECU Ground" },
+        { "pin": "18", "circuit": "Sensor ground" },
+        { "pin": "19", "circuit": "Analog In 4" },
+        { "pin": "20", "circuit": "Analog In 1" },
+        { "pin": "21", "circuit": "IAT In" },
+        { "pin": "22", "circuit": "WBO Vs/Ip" },
+        { "pin": "23", "circuit": "+5V supply" },
+        { "pin": "24", "circuit": "Power ground" }
+      ]
+    },
+    {
+      "label": "Gray",
+      "description": "24-pin gray, Sicma / FCI",
+      "face": {
+        "rows": [
+          "1 2 3 4 5 6 7 8",
+          "9 10 11 12 13 14 15 16",
+          "17 18 19 20 21 22 23 24"
+        ],
+        "side": "wire", "source": "Ecumaster's drawing"
+      },
+      "pins": [
+        { "pin": "1", "circuit": "Ignition coil 6" },
+        { "pin": "2", "circuit": "Stepper motor 1 (A)" },
+        { "pin": "3", "circuit": "Stepper motor 2 (A)" },
+        { "pin": "4", "circuit": "AUX 6" },
+        { "pin": "5", "circuit": "AUX 3" },
+        { "pin": "6", "circuit": "Injector 4" },
+        { "pin": "7", "circuit": "Injector 1" },
+        { "pin": "8", "circuit": "Ignition coil 1" },
+        { "pin": "9", "circuit": "Ignition coil 3" },
+        { "pin": "10", "circuit": "Stepper motor 1 (B)" },
+        { "pin": "11", "circuit": "Stepper motor 2 (B)" },
+        { "pin": "12", "circuit": "AUX 5" },
+        { "pin": "13", "circuit": "AUX 2" },
+        { "pin": "14", "circuit": "Injector 5" },
+        { "pin": "15", "circuit": "Injector 2" },
+        { "pin": "16", "circuit": "Ignition coil 2" },
+        { "pin": "17", "circuit": "Power ground" },
+        { "pin": "18", "circuit": "Power +12V" },
+        { "pin": "19", "circuit": "WBO Heater" },
+        { "pin": "20", "circuit": "AUX 4 / Tacho" },
+        { "pin": "21", "circuit": "AUX 1" },
+        { "pin": "22", "circuit": "Injector 6" },
+        { "pin": "23", "circuit": "Injector 3" },
+        { "pin": "24", "circuit": "Power ground" }
+      ]
+    },
+    {
+      "label": "Extension",
+      "description": "5-pin, for a plug-in module",
+      "pins": [
+        { "pin": "1", "circuit": "RXD" },
+        { "pin": "2", "circuit": "TXD" },
+        { "pin": "3", "circuit": "+3.3V supply" },
+        { "pin": "4", "circuit": "Ground" },
+        { "pin": "5", "circuit": "+5V supply" }
+      ]
+    }
+  ]
+}

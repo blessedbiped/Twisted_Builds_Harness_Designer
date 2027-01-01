@@ -1,0 +1,34 @@
+{
+  "id": "ecumaster-battery-isolator-club",
+  "kind": "power",
+  "group": "aftermarket-device",
+  "manufacturer": "Ecumaster",
+  "name": "Battery Isolator Club",
+  "shortName": "Isolator",
+  "notes": "The AS-SR versions have another pin order than the Club and AS. The manual does not number the power terminals.",
+  "source": { "title": "Battery Isolator User Manual 3.3, 10 June 2026", "url": "https://www.ecumaster.com/files/devices/battIsol2/battIsol2Manual.pdf" },
+  "connectors": [
+    {
+      "label": "signal",
+      "description": "DTM 6-pin",
+      "partNumber": "DTM06-6S",
+      "manufacturer": "TE Connectivity",
+      "pins": [
+        { "pin": "1", "circuit": "Power save switch input" },
+        { "pin": "2", "circuit": "Emergency kill switch input" },
+        { "pin": "3", "circuit": "PMU/ECU output" },
+        { "pin": "4", "circuit": "CAN low" },
+        { "pin": "5", "circuit": "CAN high" },
+        { "pin": "6", "circuit": "Ground" }
+      ]
+    },
+    {
+      "label": "power",
+      "description": "M8 studs or Radlok, by version",
+      "pins": [
+        { "pin": "IN", "circuit": "Battery +12V" },
+        { "pin": "OUT", "circuit": "+12V to the vehicle" }
+      ]
+    }
+  ]
+}

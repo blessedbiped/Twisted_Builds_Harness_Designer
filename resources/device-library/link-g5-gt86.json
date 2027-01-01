@@ -1,0 +1,44 @@
+{
+  "id": "link-g5-gt86",
+  "kind": "ecu",
+  "group": "aftermarket-ecu",
+  "manufacturer": "Link",
+  "name": "G5 GT86 plug-in, Toyota GT86 / Subaru BRZ / Scion FR-S (RHD, LHD)",
+  "shortName": "GT86",
+  "notes": "Link part numbers 241-4000, 241-4200. The factory plug goes straight into the ECU and is not here. Pins 2 and 3 depend on the board version.",
+  "source": { "title": "Link G5 GT86 plug-in ECU manual", "url": "https://downloads.linkecu.com/docs/plugin-ecus/gt86.pdf" },
+  "connectors": [
+    {
+      "label": "Expansion",
+      "description": "16-pin, Link XS loom 101-0106",
+      "pins": [
+        { "pin": "1", "circuit": "+14V out" },
+        { "pin": "2", "circuit": "Aux 15 (PCB 04 or older) / Aux 6 (PCB 05 or newer)" },
+        { "pin": "3", "circuit": "Aux 16 (PCB 04 or older) / Aux 7 (PCB 05 or newer)" },
+        { "pin": "4", "circuit": "Digital 11" },
+        { "pin": "5", "circuit": "Digital 10" },
+        { "pin": "6", "circuit": "Digital 9" },
+        { "pin": "7", "circuit": "+5V out" },
+        { "pin": "8", "circuit": "Ground" },
+        { "pin": "9", "circuit": "+14V out" },
+        { "pin": "10", "circuit": "" },
+        { "pin": "11", "circuit": "Analog volt 12" },
+        { "pin": "12", "circuit": "Analog volt 11" },
+        { "pin": "13", "circuit": "Analog volt 6" },
+        { "pin": "14", "circuit": "Temperature 4" },
+        { "pin": "15", "circuit": "+5V out" },
+        { "pin": "16", "circuit": "Ground" }
+      ]
+    },
+    {
+      "label": "CAN 1",
+      "description": "JST 4-pin, Link cable CANJST4 101-0198",
+      "pins": [
+        { "pin": "1", "circuit": "Ground", "color": "black" },
+        { "pin": "2", "circuit": "CAN low", "color": "green" },
+        { "pin": "3", "circuit": "CAN high", "color": "white" },
+        { "pin": "4", "circuit": "+14V", "color": "red" }
+      ]
+    }
+  ]
+}

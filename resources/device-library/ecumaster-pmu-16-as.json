@@ -1,0 +1,90 @@
+{
+  "id": "ecumaster-pmu-16-as",
+  "kind": "power",
+  "group": "aftermarket-device",
+  "manufacturer": "Ecumaster",
+  "name": "PMU-16 AS",
+  "notes": "O4 and O12 reach 40 A only with both pins wired. Sensor grounds are for sensors only, not for the chassis.",
+  "source": { "title": "PMU-16AS Pinout v1.4 (2026-09-21)", "url": "https://www.ecumaster.com/files/PMU/PMU-16AS_Pinout_v1.4.pdf" },
+  "connectors": [
+    {
+      "label": "37-pin",
+      "description": "Deutsch Autosport, 37-pin",
+      "partNumber": "AS614-35SN",
+      "manufacturer": "TE Connectivity",
+      "pins": [
+        { "pin": "1", "circuit": "+5V output" },
+        { "pin": "2", "circuit": "Low-side output L1" },
+        { "pin": "3", "circuit": "Low-side output L2" },
+        { "pin": "4", "circuit": "Low-side output L3" },
+        { "pin": "5", "circuit": "Low-side output L4" },
+        { "pin": "6", "circuit": "Low-side output L5" },
+        { "pin": "7", "circuit": "Low-side output L6" },
+        { "pin": "8", "circuit": "CAN 2 high" },
+        { "pin": "9", "circuit": "CAN 2 low" },
+        { "pin": "10", "circuit": "CAN 1 high (PC comm)" },
+        { "pin": "11", "circuit": "CAN 1 low (PC comm)" },
+        { "pin": "12", "circuit": "Input A15" },
+        { "pin": "13", "circuit": "Input A12" },
+        { "pin": "14", "circuit": "Input A9" },
+        { "pin": "15", "circuit": "Input A6" },
+        { "pin": "16", "circuit": "Input A4" },
+        { "pin": "17", "circuit": "Input A2" },
+        { "pin": "18", "circuit": "Input A1" },
+        { "pin": "19", "circuit": "+5V output" },
+        { "pin": "20", "circuit": "+5V output" },
+        { "pin": "21", "circuit": "Sensor ground" },
+        { "pin": "22", "circuit": "Sensor ground" },
+        { "pin": "23", "circuit": "Sensor ground" },
+        { "pin": "24", "circuit": "Sensor ground" },
+        { "pin": "25", "circuit": "Input A16" },
+        { "pin": "26", "circuit": "Input A14" },
+        { "pin": "27", "circuit": "Input A11" },
+        { "pin": "28", "circuit": "Input A8" },
+        { "pin": "29", "circuit": "Input A5" },
+        { "pin": "30", "circuit": "Input A3" },
+        { "pin": "31", "circuit": "Sensor ground" },
+        { "pin": "32", "circuit": "Sensor ground" },
+        { "pin": "33", "circuit": "Sensor ground" },
+        { "pin": "34", "circuit": "Input A13" },
+        { "pin": "35", "circuit": "Input A10" },
+        { "pin": "36", "circuit": "Input A7" },
+        { "pin": "37", "circuit": "+12V sw" }
+      ]
+    },
+    {
+      "label": "19-pin",
+      "description": "Deutsch Autosport, 19-pin",
+      "partNumber": "AS624-19",
+      "manufacturer": "TE Connectivity",
+      "pins": [
+        { "pin": "A", "circuit": "Output O16" },
+        { "pin": "B", "circuit": "Output O15" },
+        { "pin": "C", "circuit": "Output O13" },
+        { "pin": "D", "circuit": "Output O12 (1 of 2)" },
+        { "pin": "E", "circuit": "Output O11" },
+        { "pin": "F", "circuit": "Output O9" },
+        { "pin": "G", "circuit": "Output O8 (wipers)" },
+        { "pin": "H", "circuit": "Output O6" },
+        { "pin": "J", "circuit": "Output O5" },
+        { "pin": "K", "circuit": "Output O4 (1 of 2)" },
+        { "pin": "L", "circuit": "Output O3" },
+        { "pin": "M", "circuit": "Output O2" },
+        { "pin": "N", "circuit": "Output O1" },
+        { "pin": "P", "circuit": "Output O14" },
+        { "pin": "R", "circuit": "Output O12 (2 of 2)" },
+        { "pin": "S", "circuit": "Output O10" },
+        { "pin": "T", "circuit": "Output O7" },
+        { "pin": "U", "circuit": "Output O4 (2 of 2)" },
+        { "pin": "V", "circuit": "Ground" }
+      ]
+    },
+    {
+      "label": "Battery",
+      "description": "Amphenol Radlok: RL00801-50RE (200 A) or RL00801-35RE (150 A)",
+      "pins": [
+        { "pin": "1", "circuit": "Battery +12V" }
+      ]
+    }
+  ]
+}

@@ -1,6 +1,7 @@
 {
   "id": "motec-c1212",
   "kind": "dash",
+  "group": "aftermarket-device",
   "manufacturer": "MoTeC",
   "name": "C1212",
   "notes": "The analog inputs, aux outputs and video input need MoTeC's I/O upgrade.",

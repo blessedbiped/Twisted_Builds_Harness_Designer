@@ -1,0 +1,24 @@
+{
+  "id": "haltech-can-keypad-15-button",
+  "kind": "other",
+  "group": "aftermarket-device",
+  "manufacturer": "Haltech",
+  "name": "CAN Keypad 15-button",
+  "shortName": "Keypad 15",
+  "notes": "The plug for the supplied cable, not for the keypad itself: the keypad has a DT-4 whose pin order Haltech does not state and may differ.",
+  "source": { "title": "CAN Keypad Quick Start Guide", "url": "https://www.haltech.com/wp-admin/admin-ajax.php?action=ht_get_file&id=5efd5a78a42f987d425be302&op=1" },
+  "connectors": [
+    {
+      "label": "CAN",
+      "description": "DTM 4-pin, fits the end of cable HT-130045",
+      "partNumber": "DTM06-4S",
+      "manufacturer": "TE Connectivity",
+      "pins": [
+        { "pin": "1", "circuit": "+12V" },
+        { "pin": "2", "circuit": "Ground" },
+        { "pin": "3", "circuit": "CAN high" },
+        { "pin": "4", "circuit": "CAN low" }
+      ]
+    }
+  ]
+}

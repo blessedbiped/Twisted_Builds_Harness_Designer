@@ -1,6 +1,7 @@
 {
   "id": "aem-infinity-506-508",
   "kind": "ecu",
+  "group": "aftermarket-ecu",
   "manufacturer": "AEM",
   "name": "Infinity 506 and 508",
   "notes": "Coil pins only drive an igniter or CDI: never wire them straight to a coil. Pin 10 needs battery power before pin 48 sees the ignition switch. Analog inputs take 5 V at most. Four pins differ on the 508.",

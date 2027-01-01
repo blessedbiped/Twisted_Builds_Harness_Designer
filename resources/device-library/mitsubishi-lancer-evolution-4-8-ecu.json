@@ -1,0 +1,75 @@
+{
+  "id": "mitsubishi-lancer-evolution-4-8-ecu",
+  "kind": "ecu",
+  "group": "factory-ecu",
+  "manufacturer": "Mitsubishi",
+  "name": "Lancer Evolution 4-8 ECU",
+  "shortName": "Evo ECU",
+  "notes": "Only the pins Ecumaster's plug-and-play adapter uses, as its manual names them; the factory ECU has more. The ECU connector's part number is not stated. Check against the factory wiring diagram. Some pins changed between the Evo 4-6 and the 7-8, as marked.",
+  "source": { "title": "Ecumaster interconnector manual for the EMU Classic, Mitsubishi Evo 4-8", "url": "https://www.ecumaster.com/wp/wp-content/uploads/2016/11/manual_evo4-8.pdf" },
+  "connectors": [
+    {
+      "label": "A",
+      "description": "Factory ECU plug, pins used by the adapter",
+      "pins": [
+        { "pin": "A1", "circuit": "Injector 1" },
+        { "pin": "A2", "circuit": "Injector 3" },
+        { "pin": "A4", "circuit": "ISC coil A1" },
+        { "pin": "A5", "circuit": "ISC coil B1" },
+        { "pin": "A8", "circuit": "A/C clutch (Evo 7, 8)" },
+        { "pin": "A10", "circuit": "Ignition 1" },
+        { "pin": "A11", "circuit": "Boost solenoid" },
+        { "pin": "A13", "circuit": "Engine ground" },
+        { "pin": "A14", "circuit": "Injector 2" },
+        { "pin": "A15", "circuit": "Injector 4" },
+        { "pin": "A17", "circuit": "ISC coil A2" },
+        { "pin": "A18", "circuit": "ISC coil B2" },
+        { "pin": "A20", "circuit": "Fan (Evo 4, 5, 6)" },
+        { "pin": "A21", "circuit": "Fan (Evo 7, 8)" },
+        { "pin": "A22", "circuit": "Fuel pump relay 2, 3 / A/C clutch (Evo 4, 5, 6)" },
+        { "pin": "A23", "circuit": "Ignition 2" },
+        { "pin": "A26", "circuit": "Power ground" }
+      ]
+    },
+    {
+      "label": "B",
+      "description": "Factory ECU plug, pins used by the adapter",
+      "pins": [
+        { "pin": "B32", "circuit": "Fan, by year: see the manual" },
+        { "pin": "B34", "circuit": "Fan, by year: see the manual" },
+        { "pin": "B35", "circuit": "Intercooler spray lamp (Evo 7, 8)" },
+        { "pin": "B36", "circuit": "Check engine" },
+        { "pin": "B40", "circuit": "Sensor ground" },
+        { "pin": "B43", "circuit": "Clutch position switch (pullup +5V)" },
+        { "pin": "B45", "circuit": "A/C switch (pulldown 10k to ground)" }
+      ]
+    },
+    {
+      "label": "C",
+      "description": "Factory ECU plug, pins used by the adapter",
+      "pins": [
+        { "pin": "C55", "circuit": "Intercooler spray (EU)" },
+        { "pin": "C57", "circuit": "Intercooler spray (US)" },
+        { "pin": "C58", "circuit": "Tacho" },
+        { "pin": "C60", "circuit": "Front O2 heater" }
+      ]
+    },
+    {
+      "label": "D",
+      "description": "Factory ECU plug, pins used by the adapter",
+      "pins": [
+        { "pin": "D72", "circuit": "Intake air temp" },
+        { "pin": "D76", "circuit": "Oxygen sensor" },
+        { "pin": "D78", "circuit": "Knock sensor" },
+        { "pin": "D81", "circuit": "Sensor power (TPS, PRESS)" },
+        { "pin": "D82", "circuit": "Power supply" },
+        { "pin": "D83", "circuit": "Water temp" },
+        { "pin": "D84", "circuit": "TPS in" },
+        { "pin": "D86", "circuit": "Speed sensor" },
+        { "pin": "D88", "circuit": "Camshaft position sensor" },
+        { "pin": "D89", "circuit": "Crankshaft position sensor" },
+        { "pin": "D92", "circuit": "Sensor ground" }
+      ]
+    }
+  ]
+}

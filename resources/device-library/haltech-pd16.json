@@ -1,14 +1,17 @@
 {
   "id": "haltech-pd16",
   "kind": "power",
+  "group": "aftermarket-device",
   "manufacturer": "Haltech",
   "name": "PD16",
-  "notes": "Wire colors are those of Haltech's own loom. Battery power goes to a separate plug on the case.",
+  "notes": "Wire colors are those of Haltech's own loom. Battery power goes to a separate plug on the case. The Superseal part numbers follow from the key shapes in the drawing.",
   "source": { "title": "Wiring diagram 1.4, February 2023", "url": "https://cdn.shopify.com/s/files/1/0091/3450/6041/files/PD16_WiringDiagram.pdf" },
   "connectors": [
     {
       "label": "A",
       "description": "Superseal 34-pin, keyway 1",
+      "partNumber": "4-1437290-0",
+      "manufacturer": "TE Connectivity",
       "face": {
         "rows": [
           "A1 A2 A3 A4 A5 A6 A7 A8 A9",

@@ -1,0 +1,33 @@
+{
+  "id": "link-racepad",
+  "kind": "other",
+  "group": "aftermarket-device",
+  "manufacturer": "Link",
+  "name": "RACEPAD",
+  "notes": "Made by Blink Marine. Link does not say whether the keypad's DTM is the pin or the socket half, and the pin order of these keypads varies: check before connecting. By color: black ground, red power, white CAN high, blue CAN low.",
+  "source": { "title": "Link dimension drawing 101-0332, product page and CAN Keypads User Manual", "url": "https://downloads.linkecu.com/docs/accessories/can-keypad-manual.pdf" },
+  "connectors": [
+    {
+      "label": "CAN",
+      "description": "DTM 4-pin",
+      "pins": [
+        { "pin": "1", "circuit": "CAN low", "color": "blue" },
+        { "pin": "2", "circuit": "CAN high", "color": "white" },
+        { "pin": "3", "circuit": "Negative battery", "color": "black" },
+        { "pin": "4", "circuit": "Vbatt. (12-24V)", "color": "red" }
+      ]
+    },
+    {
+      "label": "Analog",
+      "description": "Molex 6-pin, part number not stated by Link",
+      "pins": [
+        { "pin": "1", "circuit": "Power +5V", "color": "red" },
+        { "pin": "2", "circuit": "IN0", "color": "yellow" },
+        { "pin": "3", "circuit": "IN1", "color": "blue" },
+        { "pin": "4", "circuit": "IN2", "color": "gray" },
+        { "pin": "5", "circuit": "IN3", "color": "green" },
+        { "pin": "6", "circuit": "Ground", "color": "black" }
+      ]
+    }
+  ]
+}

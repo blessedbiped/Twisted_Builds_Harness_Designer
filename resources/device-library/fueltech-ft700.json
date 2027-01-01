@@ -1,6 +1,7 @@
 {
   "id": "fueltech-ft700",
   "kind": "ecu",
+  "group": "aftermarket-ecu",
   "manufacturer": "FuelTech",
   "name": "FT700 and FT700PLUS",
   "shortName": "FT700",

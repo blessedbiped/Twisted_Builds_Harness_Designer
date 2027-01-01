@@ -1,0 +1,48 @@
+{
+  "id": "ecumaster-emu-black-plug-in-mini-r53",
+  "kind": "ecu",
+  "group": "aftermarket-ecu",
+  "manufacturer": "Ecumaster",
+  "name": "EMU Black plug-in, Mini R53",
+  "shortName": "EMU Mini",
+  "notes": "The extension pigtails; the factory plug goes straight into the ECU. Gray 8 and 9 are named MUX switch 2 and 1 in one table and 3 and 2 in another: check the input in the software.",
+  "source": { "title": "Mini R53 PnP manual, sections 7, 11 and 12", "url": "https://www.ecumaster.com/files/Manuals/miniR53_pnp_manual.pdf" },
+  "connectors": [
+    {
+      "label": "Black",
+      "description": "12-pin Deutsch pigtail, code not stated",
+      "pins": [
+        { "pin": "1", "circuit": "H-Bridge 2 B" },
+        { "pin": "2", "circuit": "H-Bridge 2 A" },
+        { "pin": "3", "circuit": "WBO Heater" },
+        { "pin": "4", "circuit": "WBO Ip" },
+        { "pin": "5", "circuit": "WBO Vs" },
+        { "pin": "6", "circuit": "WBO Rcal" },
+        { "pin": "7", "circuit": "WBO VGnd" },
+        { "pin": "8", "circuit": "AUX 6" },
+        { "pin": "9", "circuit": "Injector 5" },
+        { "pin": "10", "circuit": "Injector 6" },
+        { "pin": "11", "circuit": "Battery +12V" },
+        { "pin": "12", "circuit": "Power ground" }
+      ]
+    },
+    {
+      "label": "Gray",
+      "description": "12-pin Deutsch pigtail, code not stated",
+      "pins": [
+        { "pin": "1", "circuit": "CAN high" },
+        { "pin": "2", "circuit": "CAN low" },
+        { "pin": "3", "circuit": "RS232 Tx" },
+        { "pin": "4", "circuit": "RS232 Rx" },
+        { "pin": "5", "circuit": "Flex Fuel input" },
+        { "pin": "6", "circuit": "EGT 2" },
+        { "pin": "7", "circuit": "EGT 1" },
+        { "pin": "8", "circuit": "MUX SW2" },
+        { "pin": "9", "circuit": "MUX SW1" },
+        { "pin": "10", "circuit": "Ignition +12V" },
+        { "pin": "11", "circuit": "+5V" },
+        { "pin": "12", "circuit": "Analog ground" }
+      ]
+    }
+  ]
+}

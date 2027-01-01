@@ -1,0 +1,54 @@
+{
+  "id": "link-di-driver-4",
+  "kind": "other",
+  "group": "aftermarket-device",
+  "manufacturer": "Link",
+  "name": "DI Driver-4",
+  "notes": "Driver for direct injection injectors and pump.",
+  "source": { "title": "DI Driver-4 User Manual (Installation) and Specifications", "url": "https://support.linkecu.com/di-kb/latest/di-driver-4-user-manual/installation" },
+  "connectors": [
+    {
+      "label": "26-pin",
+      "description": "Superseal 1.0, 26-pin, key D",
+      "partNumber": "3-1437290-8",
+      "manufacturer": "TE Connectivity",
+      "face": {
+        "rows": [
+          "1 2 3 4 5 6 7",
+          "8 9 10 11 12 13",
+          "14 15 16 17 18 19",
+          "20 21 22 23 24 25 26"
+        ],
+        "side": "wire", "latch": "top", "source": "Link's wire-side drawing"
+      },
+      "pins": [
+        { "pin": "1", "circuit": "VBAT" },
+        { "pin": "2", "circuit": "INJ 1A +" },
+        { "pin": "3", "circuit": "INJ 1B +" },
+        { "pin": "4", "circuit": "INJ 2A +" },
+        { "pin": "5", "circuit": "INJ 2B +" },
+        { "pin": "6", "circuit": "Ignition" },
+        { "pin": "7", "circuit": "Ground" },
+        { "pin": "8", "circuit": "VBAT" },
+        { "pin": "9", "circuit": "INJ 1A -" },
+        { "pin": "10", "circuit": "INJ 1B -" },
+        { "pin": "11", "circuit": "INJ 2A -" },
+        { "pin": "12", "circuit": "INJ 2B -" },
+        { "pin": "13", "circuit": "Ground" },
+        { "pin": "14", "circuit": "VBAT" },
+        { "pin": "15", "circuit": "CAN high" },
+        { "pin": "16", "circuit": "CAN low" },
+        { "pin": "17", "circuit": "FP +" },
+        { "pin": "18", "circuit": "FP -" },
+        { "pin": "19", "circuit": "Ground" },
+        { "pin": "20", "circuit": "VBAT" },
+        { "pin": "21", "circuit": "INJ 1A SIG" },
+        { "pin": "22", "circuit": "INJ 1B SIG" },
+        { "pin": "23", "circuit": "INJ 2A SIG" },
+        { "pin": "24", "circuit": "INJ 2B SIG" },
+        { "pin": "25", "circuit": "FP SIG" },
+        { "pin": "26", "circuit": "Ground" }
+      ]
+    }
+  ]
+}

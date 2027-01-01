@@ -1,6 +1,7 @@
 {
   "id": "motec-c125",
   "kind": "dash",
+  "group": "aftermarket-device",
   "manufacturer": "MoTeC",
   "name": "C125",
   "notes": "The analog inputs and aux outputs need MoTeC's I/O upgrade.",

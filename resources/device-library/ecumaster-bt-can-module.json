@@ -1,0 +1,22 @@
+{
+  "id": "ecumaster-bt-can-module",
+  "kind": "can",
+  "group": "aftermarket-device",
+  "manufacturer": "Ecumaster",
+  "name": "BT CAN module",
+  "shortName": "BT CAN",
+  "notes": "With an EMU PRO use CAN 2, not CAN 1.",
+  "source": { "title": "BT CAN Manual and BT Module Manual, 22 July 2026", "url": "https://www.ecumaster.com/files/Manuals/BT_CAN_Manual.pdf" },
+  "connectors": [
+    {
+      "label": "BT CAN",
+      "description": "4-pin Superseal 1.5; the manual gives wire colors, not pin numbers",
+      "pins": [
+        { "pin": "Red", "circuit": "Power supply (5-12 V)", "color": "red" },
+        { "pin": "Black", "circuit": "Ground", "color": "black" },
+        { "pin": "Green", "circuit": "CAN high", "color": "green" },
+        { "pin": "Yellow", "circuit": "CAN low", "color": "yellow" }
+      ]
+    }
+  ]
+}

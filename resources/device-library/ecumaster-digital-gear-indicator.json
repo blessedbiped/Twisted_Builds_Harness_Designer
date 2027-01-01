@@ -1,0 +1,24 @@
+{
+  "id": "ecumaster-digital-gear-indicator",
+  "kind": "dash",
+  "group": "aftermarket-device",
+  "manufacturer": "Ecumaster",
+  "name": "Digital gear indicator",
+  "shortName": "Gear indicator",
+  "notes": "The manual says only Deutsch DTM06: check whether the device has pins or sockets before ordering a plug.",
+  "source": { "title": "Digital Gear Indicator User Manual, 11 May 2026", "url": "https://www.ecumaster.com/files/devices/gearDisplay/gearDisplayManual.pdf" },
+  "connectors": [
+    {
+      "label": "6-pin",
+      "description": "DTM 6-pin",
+      "pins": [
+        { "pin": "1", "circuit": "+12V" },
+        { "pin": "2", "circuit": "Ground" },
+        { "pin": "3", "circuit": "Analog input" },
+        { "pin": "4", "circuit": "Frequency input" },
+        { "pin": "5", "circuit": "CAN low" },
+        { "pin": "6", "circuit": "CAN high" }
+      ]
+    }
+  ]
+}

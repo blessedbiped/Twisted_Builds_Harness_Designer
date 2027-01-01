@@ -1,0 +1,60 @@
+{
+  "id": "link-g4x-mx5nb2x",
+  "kind": "ecu",
+  "group": "aftermarket-ecu",
+  "manufacturer": "Link",
+  "name": "G4X MX5NB2X plug-in, Mazda MX-5 NB2",
+  "shortName": "MX5NB2X",
+  "notes": "Mazda MX-5 NB2. Link part number 239-4000. The factory plug goes straight into the ECU and is not here. Signal ground is for sensors isolated from the chassis only.",
+  "source": { "title": "Link G4X MX5NB2X plug-in ECU manual", "url": "https://downloads.linkecu.com/docs/plugin-ecus/mx5xnb2.pdf" },
+  "connectors": [
+    {
+      "label": "Expansion",
+      "description": "8-pin, Link XS loom 101-0106",
+      "pins": [
+        { "pin": "1", "circuit": "Signal ground" },
+        { "pin": "2", "circuit": "+14V out" },
+        { "pin": "3", "circuit": "Temperature 4" },
+        { "pin": "4", "circuit": "Temperature 3" },
+        { "pin": "5", "circuit": "Digital 10" },
+        { "pin": "6", "circuit": "Digital 9" },
+        { "pin": "7", "circuit": "Ignition 3" },
+        { "pin": "8", "circuit": "Ignition 4" }
+      ]
+    },
+    {
+      "label": "E-throttle",
+      "description": "8-pin, part number not stated by Link",
+      "pins": [
+        { "pin": "1", "circuit": "Signal ground" },
+        { "pin": "2", "circuit": "+5V out" },
+        { "pin": "3", "circuit": "Analog volt 12" },
+        { "pin": "4", "circuit": "Analog volt 11" },
+        { "pin": "5", "circuit": "Analog volt 10" },
+        { "pin": "6", "circuit": "Analog volt 9" },
+        { "pin": "7", "circuit": "Aux 10" },
+        { "pin": "8", "circuit": "Aux 9" }
+      ]
+    },
+    {
+      "label": "CAN 1",
+      "description": "JST 4-pin, Link cable CANJST4 101-0198",
+      "pins": [
+        { "pin": "1", "circuit": "Ground", "color": "black" },
+        { "pin": "2", "circuit": "CAN low", "color": "green" },
+        { "pin": "3", "circuit": "CAN high", "color": "white" },
+        { "pin": "4", "circuit": "+14V", "color": "red" }
+      ]
+    },
+    {
+      "label": "CAN 2",
+      "description": "JST 4-pin, Link cable CANJST4 101-0198",
+      "pins": [
+        { "pin": "1", "circuit": "Ground", "color": "black" },
+        { "pin": "2", "circuit": "CAN low", "color": "green" },
+        { "pin": "3", "circuit": "CAN high", "color": "white" },
+        { "pin": "4", "circuit": "+14V", "color": "red" }
+      ]
+    }
+  ]
+}

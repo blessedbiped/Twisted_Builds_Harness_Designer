@@ -1,6 +1,7 @@
 {
   "id": "bussmann-15303-1",
   "kind": "power",
+  "group": "aftermarket-device",
   "manufacturer": "Eaton Bussmann",
   "name": "15303-1 fuse block, 20 mini fuses",
   "shortName": "Fuse block",

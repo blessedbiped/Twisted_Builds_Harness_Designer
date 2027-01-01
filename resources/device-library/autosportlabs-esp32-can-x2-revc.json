@@ -1,6 +1,7 @@
 {
   "id": "autosportlabs-esp32-can-x2-revc",
   "kind": "can",
+  "group": "aftermarket-device",
   "manufacturer": "Autosport Labs",
   "name": "ESP32-CAN-X2 Rev C",
   "notes": "The pin order is not the same as on the first board. The maker warns that pigtail colors may not match.",

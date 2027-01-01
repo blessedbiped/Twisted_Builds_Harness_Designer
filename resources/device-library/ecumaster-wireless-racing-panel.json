@@ -1,0 +1,43 @@
+{
+  "id": "ecumaster-wireless-racing-panel",
+  "kind": "can",
+  "group": "aftermarket-device",
+  "manufacturer": "Ecumaster",
+  "name": "Wireless racing panel, receiver",
+  "shortName": "Racing panel",
+  "source": { "title": "Wireless Racing Panel Manual and Wireless Racing Kit Manual, 5 February 2025", "url": "https://www.ecumaster.com/files/WIRELESS_RACING_PANEL/Wireless_Racing_Panel_Manual.pdf" },
+  "connectors": [
+    {
+      "label": "CAN",
+      "description": "DTM 4-pin",
+      "partNumber": "DTM06-4S",
+      "manufacturer": "TE Connectivity",
+      "pins": [
+        { "pin": "1", "circuit": "Ground" },
+        { "pin": "2", "circuit": "CAN high" },
+        { "pin": "3", "circuit": "CAN low" },
+        { "pin": "4", "circuit": "+12V" }
+      ]
+    },
+    {
+      "label": "Paddle 1",
+      "description": "On the panel, ZH 2-pin",
+      "partNumber": "ZHR-2",
+      "manufacturer": "JST",
+      "pins": [
+        { "pin": "1", "circuit": "Paddle shift input" },
+        { "pin": "2", "circuit": "Paddle shift input" }
+      ]
+    },
+    {
+      "label": "Paddle 2",
+      "description": "On the panel, ZH 2-pin",
+      "partNumber": "ZHR-2",
+      "manufacturer": "JST",
+      "pins": [
+        { "pin": "1", "circuit": "Paddle shift input" },
+        { "pin": "2", "circuit": "Paddle shift input" }
+      ]
+    }
+  ]
+}

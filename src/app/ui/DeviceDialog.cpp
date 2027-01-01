@@ -33,8 +33,12 @@ namespace tbh::app {
 namespace {
 constexpr int kDeviceRole = Qt::UserRole; // index in m_devices; makers have none
 constexpr int kAllKinds = -1, kOwn = -2;  // in the kind list, beside the DeviceKinds
+constexpr int kFirstGroup = 100;          // and the DeviceGroups, from here up
+constexpr DeviceGroup kGroups[] = {DeviceGroup::AftermarketEcu, DeviceGroup::AftermarketDevice, DeviceGroup::FactoryEcu,
+                                   DeviceGroup::FactoryDevice};
 constexpr DeviceKind kKinds[] = {DeviceKind::EngineEcu, DeviceKind::TransmissionController, DeviceKind::Power,
-                                 DeviceKind::Can,       DeviceKind::Dash,                   DeviceKind::Other};
+                                 DeviceKind::Can,       DeviceKind::Dash,                   DeviceKind::Sensor,
+                                 DeviceKind::Other};
 } // namespace
 
 DeviceDialog::DeviceDialog(const QString &writableFolder, QWidget *parent)
@@ -175,10 +179,15 @@ void DeviceDialog::reload(const QString &deviceId)
         m_kind->addItem(tr("All devices"), kAllKinds);
         if (std::any_of(m_devices.begin(), m_devices.end(), [](const auto &d) { return !d.path.isEmpty(); }))
             m_kind->addItem(tr("Added by you or your team"), kOwn);
+        for (const DeviceGroup g : kGroups)
+            if (std::any_of(m_devices.begin(), m_devices.end(), [&](const auto &d) { return d.device.group == g; }))
+                m_kind->addItem(deviceGroupName(g), kFirstGroup + int(g));
+        m_kind->insertSeparator(m_kind->count());
         for (const DeviceKind k : kKinds)
             if (std::any_of(m_devices.begin(), m_devices.end(), [&](const auto &d) { return d.device.kind == k; }))
                 m_kind->addItem(deviceKindName(k), int(k));
-        m_kind->setCurrentIndex(std::max(0, m_kind->findData(kind)));
+        // Nothing was chosen yet when the dialog opens; the separator has no data either.
+        m_kind->setCurrentIndex(kind.isValid() ? std::max(0, m_kind->findData(kind)) : 0);
     }
     fillTree();
     if (deviceId.isEmpty())
@@ -292,26 +301,44 @@ void DeviceDialog::fillTree()
     {
         const QSignalBlocker blocker(m_tree);
         m_tree->clear();
-        QTreeWidgetItem *maker = nullptr;
-        for (size_t i = 0; i < m_devices.size(); ++i) {
-            const Device &d = m_devices[i].device;
-            const bool own = !m_devices[i].path.isEmpty();
-            if ((kind >= 0 && int(d.kind) != kind) || (kind == kOwn && !own) || !deviceMatches(d, m_search->text()))
-                continue;
-            if (!maker || maker->text(0) != d.manufacturer) {
-                maker = new QTreeWidgetItem(m_tree, {d.manufacturer});
-                maker->setFlags(Qt::ItemIsEnabled);
+        QFont bold = m_tree->font();
+        bold.setBold(true);
+        for (const DeviceGroup g : kGroups) {
+            QTreeWidgetItem *group = nullptr;
+            QTreeWidgetItem *maker = nullptr;
+            for (size_t i = 0; i < m_devices.size(); ++i) {
+                const Device &d = m_devices[i].device;
+                const bool own = !m_devices[i].path.isEmpty();
+                const bool wanted = kind == kAllKinds      ? true
+                                    : kind == kOwn         ? own
+                                    : kind >= kFirstGroup ? int(g) == kind - kFirstGroup
+                                                           : int(d.kind) == kind;
+                if (d.group != g || !wanted || !deviceMatches(d, m_search->text()))
+                    continue;
+                if (!group) {
+                    group = new QTreeWidgetItem(m_tree, {deviceGroupName(g)});
+                    group->setFlags(Qt::ItemIsEnabled);
+                    group->setFont(0, bold);
+                }
+                if (!maker || maker->text(0) != d.manufacturer) {
+                    maker = new QTreeWidgetItem(group, {d.manufacturer});
+                    maker->setFlags(Qt::ItemIsEnabled);
+                }
+                auto *item = new QTreeWidgetItem(maker, {d.name});
+                item->setData(0, kDeviceRole, int(i));
+                item->setToolTip(0, own ? tr("%1, added by you or your team").arg(deviceKindName(d.kind))
+                                        : deviceKindName(d.kind));
+                if (!first)
+                    first = item;
+                if (&d == before)
+                    current = item;
             }
-            auto *item = new QTreeWidgetItem(maker, {d.name});
-            item->setData(0, kDeviceRole, int(i));
-            item->setToolTip(0, own ? tr("%1, added by you or your team").arg(deviceKindName(d.kind))
-                                    : deviceKindName(d.kind));
-            if (!first)
-                first = item;
-            if (&d == before)
-                current = item;
         }
-        m_tree->expandAll();
+        // All of them is a long list: only the makers, until there is something to look for.
+        if (m_search->text().trimmed().isEmpty() && kind == kAllKinds)
+            m_tree->expandToDepth(0);
+        else
+            m_tree->expandAll();
         m_tree->setCurrentItem(current ? current : first);
     }
     if (device() != before || !before)
@@ -419,6 +446,7 @@ SaveDeviceDialog::SaveDeviceDialog(const QString &libraryName, std::vector<Conne
     , m_name(new QLineEdit(this))
     , m_shortName(new QLineEdit(this))
     , m_kind(new QComboBox(this))
+    , m_group(new QComboBox(this))
     , m_sourceTitle(new QLineEdit(this))
     , m_sourceUrl(new QLineEdit(this))
     , m_notes(new QPlainTextEdit(this))
@@ -439,6 +467,15 @@ SaveDeviceDialog::SaveDeviceDialog(const QString &libraryName, std::vector<Conne
     m_shortName->setPlaceholderText(tr("Optional, for the connectors' labels"));
     for (const DeviceKind kind : kKinds)
         m_kind->addItem(deviceKindName(kind), int(kind));
+    for (const DeviceGroup group : kGroups)
+        m_group->addItem(deviceGroupName(group), int(group));
+    // The usual group of the kind, until the user picks one.
+    const auto followKind = [this] {
+        m_group->setCurrentIndex(m_group->findData(int(defaultDeviceGroup(DeviceKind(m_kind->currentData().toInt())))));
+    };
+    followKind();
+    const auto following = connect(m_kind, &QComboBox::currentIndexChanged, this, followKind);
+    connect(m_group, &QComboBox::activated, this, [following] { disconnect(following); });
     m_sourceTitle->setPlaceholderText(tr("Optional, e.g. Installation manual, page 12"));
     m_sourceUrl->setPlaceholderText(tr("Optional, https://..."));
     m_notes->setPlaceholderText(tr("Optional, anything to know before wiring"));
@@ -449,6 +486,7 @@ SaveDeviceDialog::SaveDeviceDialog(const QString &libraryName, std::vector<Conne
     form->addRow(tr("&Device:"), m_name);
     form->addRow(tr("S&hort name:"), m_shortName);
     form->addRow(tr("&Kind:"), m_kind);
+    form->addRow(tr("&Group:"), m_group);
     form->addRow(tr("&Pinout from:"), m_sourceTitle);
     form->addRow(tr("&Link:"), m_sourceUrl);
     form->addRow(tr("&Notes:"), m_notes);
@@ -476,6 +514,7 @@ Device SaveDeviceDialog::device() const
     d.shortName = m_shortName->text().trimmed();
     d.id = deviceIdFor(d.fullName());
     d.kind = DeviceKind(m_kind->currentData().toInt());
+    d.group = DeviceGroup(m_group->currentData().toInt());
     d.sourceTitle = m_sourceTitle->text().trimmed();
     d.sourceUrl = m_sourceUrl->text().trimmed();
     d.notes = m_notes->toPlainText().trimmed();

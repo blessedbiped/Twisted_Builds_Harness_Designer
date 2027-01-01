@@ -1,6 +1,7 @@
 {
   "id": "hptuners-core-ecu",
   "kind": "ecu",
+  "group": "aftermarket-ecu",
   "manufacturer": "HP Tuners",
   "name": "CORE ECU",
   "source": { "title": "CORE ECU install guide", "url": "https://docs.hptuners.com/CORE_ECU_Install_Guide/03_Pinouts/Pinouts/" },

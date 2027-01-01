@@ -1,6 +1,7 @@
 {
   "id": "maxxecu-gen2-race",
   "kind": "ecu",
+  "group": "aftermarket-ecu",
   "manufacturer": "MaxxECU",
   "name": "GEN2 RACE",
   "notes": "MX3 and MX4 use a keying that only MaxxECU sells (kits 2418 and 2419).",

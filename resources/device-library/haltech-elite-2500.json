@@ -1,14 +1,17 @@
 {
   "id": "haltech-elite-2500",
   "kind": "ecu",
+  "group": "aftermarket-ecu",
   "manufacturer": "Haltech",
   "name": "Elite 2500",
-  "notes": "Wire colors are those of Haltech's own loom.",
+  "notes": "Wire colors are those of Haltech's own loom. The Superseal part numbers follow from the key shapes in the drawing.",
   "source": { "title": "Haltech support pages", "url": "https://support.haltech.com/portal/en/kb/articles/main-connector-34-pin-elite2500" },
   "connectors": [
     {
       "label": "34-pin",
       "description": "Main plug, 34-pin",
+      "partNumber": "4-1437290-0",
+      "manufacturer": "TE Connectivity",
       "face": {
         "rows": [
           "1 2 3 4 5 6 7 8 9",
@@ -58,6 +61,8 @@
     {
       "label": "26-pin",
       "description": "Main plug, 26-pin",
+      "partNumber": "3-1437290-7",
+      "manufacturer": "TE Connectivity",
       "face": {
         "rows": [
           "1 2 3 4 5 6 7",
@@ -94,6 +99,18 @@
         { "pin": "24", "circuit": "CAN low", "color": "blue" },
         { "pin": "25", "circuit": "DBW 1 / DPO", "color": "brown/black" },
         { "pin": "26", "circuit": "DBW 2 / DPO", "color": "brown/red" }
+      ]
+    },
+    {
+      "label": "CAN",
+      "description": "DTM 4-pin, CAN port on the ECU",
+      "partNumber": "DTM06-4S",
+      "manufacturer": "TE Connectivity",
+      "pins": [
+        { "pin": "1", "circuit": "+12V", "color": "red" },
+        { "pin": "2", "circuit": "Ground", "color": "black" },
+        { "pin": "3", "circuit": "CAN high", "color": "white" },
+        { "pin": "4", "circuit": "CAN low", "color": "blue" }
       ]
     }
   ]

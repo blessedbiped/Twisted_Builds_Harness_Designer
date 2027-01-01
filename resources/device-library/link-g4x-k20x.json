@@ -1,0 +1,44 @@
+{
+  "id": "link-g4x-k20x",
+  "kind": "ecu",
+  "group": "aftermarket-ecu",
+  "manufacturer": "Link",
+  "name": "G4X K20X plug-in, Honda DC5/RSX K20",
+  "shortName": "K20X",
+  "notes": "Honda DC5/RSX K20. Link part number 237-4000. The factory plug goes straight into the ECU and is not here. Signal ground is for sensors isolated from the chassis only.",
+  "source": { "title": "Link G4X K20X plug-in ECU manual", "url": "https://downloads.linkecu.com/docs/plugin-ecus/dc5/hc20x.pdf" },
+  "connectors": [
+    {
+      "label": "Expansion",
+      "description": "16-pin, Link XS loom 101-0106",
+      "pins": [
+        { "pin": "1", "circuit": "Signal ground" },
+        { "pin": "2", "circuit": "+5V out" },
+        { "pin": "3", "circuit": "Aux 9" },
+        { "pin": "4", "circuit": "Aux 10" },
+        { "pin": "5", "circuit": "Analog volt 4" },
+        { "pin": "6", "circuit": "Analog volt 5" },
+        { "pin": "7", "circuit": "Analog volt 6" },
+        { "pin": "8", "circuit": "Analog volt 3" },
+        { "pin": "9", "circuit": "Temperature 4" },
+        { "pin": "10", "circuit": "Temperature 3" },
+        { "pin": "11", "circuit": "Digital 9" },
+        { "pin": "12", "circuit": "Digital 8" },
+        { "pin": "13", "circuit": "Digital 7" },
+        { "pin": "14", "circuit": "Digital 6" },
+        { "pin": "15", "circuit": "Aux 7" },
+        { "pin": "16", "circuit": "Aux 6" }
+      ]
+    },
+    {
+      "label": "CAN",
+      "description": "JST 4-pin, Link cable CANJST4 101-0198",
+      "pins": [
+        { "pin": "1", "circuit": "Ground", "color": "brown" },
+        { "pin": "2", "circuit": "CAN low", "color": "green" },
+        { "pin": "3", "circuit": "CAN high", "color": "white" },
+        { "pin": "4", "circuit": "+14V", "color": "yellow" }
+      ]
+    }
+  ]
+}

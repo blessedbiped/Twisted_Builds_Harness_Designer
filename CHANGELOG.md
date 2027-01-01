@@ -4,8 +4,10 @@
 
 ### Built-in connectors
 - **ECUs, power boxes, dashes and more, with their pinouts** ([#31](https://github.com/twisted-builds-llc/Twisted_Builds_Harness_Designer/issues/31)): *Place > Add Built-in
-  Connector...* (**D**) has 50 devices with 113 plugs, from AEM, AiM, Ecumaster, Emtron, FuelTech, Haltech,
-  Holley, Link, MaxxECU, MoTeC and others. Search or pick one, see its pins, pin layout and a link to the
+  Connector...* (**D**) has 204 devices with 470 plugs, from AEM, AiM, Ecumaster, Emtron, FuelTech, Haltech,
+  Holley, Link, MaxxECU, MoTeC and others. They are sorted into aftermarket ECUs, aftermarket devices, factory
+  ECUs, and factory sensors and devices, then by maker; the list can also show one group or kind only. Most
+  factory ECUs have only the pins that plug-and-play adapters use. Search or pick one, see its pins, pin layout and a link to the
   maker's document, tick the plugs you need, and they are added side by side with every pin named.
   **The pinouts are not verified**: check them against the maker's latest before wiring. The library
   started from [Loomwerks](https://github.com/th3cavalry/loomwerks) by th3cavalry, with thanks.

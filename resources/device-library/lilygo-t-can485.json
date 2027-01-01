@@ -1,6 +1,7 @@
 {
   "id": "lilygo-t-can485",
   "kind": "can",
+  "group": "aftermarket-device",
   "manufacturer": "LILYGO",
   "name": "T-CAN485",
   "notes": "ESP32 with one CAN bus. The maker allows 5 to 12 V on its power terminal, and a running car makes over 14 V: use a regulator, such as a 5 V one. A 120 ohm resistor is fixed on the CAN bus. The board says CAN_A for high and CAN_B for low.",

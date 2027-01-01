@@ -1,6 +1,7 @@
 {
   "id": "lilygo-t-2can",
   "kind": "can",
+  "group": "aftermarket-device",
   "manufacturer": "LILYGO",
   "name": "T-2CAN and T-2CAN FD",
   "shortName": "T-2CAN",

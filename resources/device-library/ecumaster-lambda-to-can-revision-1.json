@@ -1,0 +1,24 @@
+{
+  "id": "ecumaster-lambda-to-can-revision-1",
+  "kind": "can",
+  "group": "aftermarket-device",
+  "manufacturer": "Ecumaster",
+  "name": "Lambda to CAN, revision 1",
+  "shortName": "Lambda to CAN",
+  "notes": "Pin 4 differs between revisions 1 and 2; the revision is on the label. The LSU 4.9 sensor plugs straight in. The manual says only Deutsch DTM06: check whether the device has pins or sockets before ordering a plug.",
+  "source": { "title": "Lambda to CAN User Manual, 15 May 2026", "url": "https://www.ecumaster.com/files/devices/lambda/lambdaManual.pdf" },
+  "connectors": [
+    {
+      "label": "6-pin",
+      "description": "DTM 6-pin",
+      "pins": [
+        { "pin": "1", "circuit": "Ground" },
+        { "pin": "2", "circuit": "CAN low" },
+        { "pin": "3", "circuit": "Analog output 1" },
+        { "pin": "4", "circuit": "Analog output 2" },
+        { "pin": "5", "circuit": "CAN high" },
+        { "pin": "6", "circuit": "+12V (switched power supply)" }
+      ]
+    }
+  ]
+}

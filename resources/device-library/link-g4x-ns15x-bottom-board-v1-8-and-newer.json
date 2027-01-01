@@ -1,0 +1,54 @@
+{
+  "id": "link-g4x-ns15x-bottom-board-v1-8-and-newer",
+  "kind": "ecu",
+  "group": "aftermarket-ecu",
+  "manufacturer": "Link",
+  "name": "G4X NS15X plug-in, Nissan S13-15 (bottom board V1.8 and newer)",
+  "shortName": "NS15X",
+  "notes": "Nissan S13-15. Link part number 217-4100. The factory plug goes straight into the ECU and is not here. Signal ground is for sensors isolated from the chassis only.",
+  "source": { "title": "Link G4X NS15X plug-in ECU manual", "url": "https://downloads.linkecu.com/docs/plugin-ecus/ns15x.pdf" },
+  "connectors": [
+    {
+      "label": "Expansion",
+      "description": "16-pin, Link XS loom 101-0106",
+      "pins": [
+        { "pin": "1", "circuit": "Signal ground" },
+        { "pin": "2", "circuit": "+5V out" },
+        { "pin": "3", "circuit": "Analog volt 5" },
+        { "pin": "4", "circuit": "Analog volt 6" },
+        { "pin": "5", "circuit": "Analog volt 7" },
+        { "pin": "6", "circuit": "Analog volt 8" },
+        { "pin": "7", "circuit": "Aux 9" },
+        { "pin": "8", "circuit": "Aux 10" },
+        { "pin": "9", "circuit": "Signal ground" },
+        { "pin": "10", "circuit": "+5V out" },
+        { "pin": "11", "circuit": "Aux 11" },
+        { "pin": "12", "circuit": "Digital 6" },
+        { "pin": "13", "circuit": "Digital 7" },
+        { "pin": "14", "circuit": "Analog volt 9" },
+        { "pin": "15", "circuit": "Temperature 3" },
+        { "pin": "16", "circuit": "Temperature 4" }
+      ]
+    },
+    {
+      "label": "CAN 1",
+      "description": "JST 4-pin, Link cable CANJST4 101-0198",
+      "pins": [
+        { "pin": "1", "circuit": "Ground", "color": "black" },
+        { "pin": "2", "circuit": "CAN low", "color": "green" },
+        { "pin": "3", "circuit": "CAN high", "color": "white" },
+        { "pin": "4", "circuit": "+14V", "color": "red" }
+      ]
+    },
+    {
+      "label": "CAN 2",
+      "description": "JST 4-pin, Link cable CANJST4 101-0198",
+      "pins": [
+        { "pin": "1", "circuit": "Ground", "color": "black" },
+        { "pin": "2", "circuit": "CAN low", "color": "green" },
+        { "pin": "3", "circuit": "CAN high", "color": "white" },
+        { "pin": "4", "circuit": "+14V", "color": "red" }
+      ]
+    }
+  ]
+}

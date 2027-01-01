@@ -1,0 +1,35 @@
+{
+  "id": "link-can-lambda",
+  "kind": "can",
+  "group": "aftermarket-device",
+  "manufacturer": "Link",
+  "name": "CAN Lambda",
+  "shortName": "CAN Lambda",
+  "source": { "title": "CAN-Lambda Quick Start Guide and installation page. Part number 125-1000", "url": "https://downloads.linkecu.com/docs/accessories/can-lambda-quickstart-guide.pdf" },
+  "connectors": [
+    {
+      "label": "CAN",
+      "description": "DTM 4-pin",
+      "partNumber": "DTM06-4S",
+      "manufacturer": "TE Connectivity",
+      "pins": [
+        { "pin": "1", "circuit": "Power" },
+        { "pin": "2", "circuit": "Ground" },
+        { "pin": "3", "circuit": "CAN low" },
+        { "pin": "4", "circuit": "CAN high" }
+      ]
+    },
+    {
+      "label": "Sensor",
+      "description": "Bosch LSU 4.9; the sensor plugs straight in",
+      "pins": [
+        { "pin": "1", "circuit": "APE" },
+        { "pin": "2", "circuit": "IPE" },
+        { "pin": "3", "circuit": "Heater" },
+        { "pin": "4", "circuit": "Heater Power" },
+        { "pin": "5", "circuit": "MES" },
+        { "pin": "6", "circuit": "RE" }
+      ]
+    }
+  ]
+}

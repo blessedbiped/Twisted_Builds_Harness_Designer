@@ -1,0 +1,72 @@
+{
+  "id": "aim-mxg-strada-7",
+  "kind": "dash",
+  "group": "aftermarket-device",
+  "manufacturer": "AiM",
+  "name": "MXG Strada 7\"",
+  "shortName": "MXG Strada",
+  "notes": "As sold by Link. AiM names only the connector family and size. The standard black AMPSEAL plugs are 770680-1 (23-pin) and 776273-1 (14-pin): confirm before ordering.",
+  "source": { "title": "AiM MXG 1.3 Strada, version 1.02, technical sheet supplied by Link", "url": "https://downloads.linkecu.com/docs/aim-dashes/mxg-1.3-strada-tech-sheet.pdf" },
+  "connectors": [
+    {
+      "label": "23-pin",
+      "description": "AMPSEAL 23-pin",
+      "pins": [
+        { "pin": "1", "circuit": "Analog input 1" },
+        { "pin": "2", "circuit": "Analog ground" },
+        { "pin": "3", "circuit": "Vb output" },
+        { "pin": "4", "circuit": "Vreference" },
+        { "pin": "5", "circuit": "Analog input 2" },
+        { "pin": "6", "circuit": "Analog input 3" },
+        { "pin": "7", "circuit": "Analog ground" },
+        { "pin": "8", "circuit": "Vb output" },
+        { "pin": "9", "circuit": "Vreference" },
+        { "pin": "10", "circuit": "Analog input 4" },
+        { "pin": "11", "circuit": "Analog input 5" },
+        { "pin": "12", "circuit": "Analog ground" },
+        { "pin": "13", "circuit": "Vreference" },
+        { "pin": "14", "circuit": "Analog input 6" },
+        { "pin": "15", "circuit": "Analog input 7" },
+        { "pin": "16", "circuit": "Vreference" },
+        { "pin": "17", "circuit": "Analog input 8" },
+        { "pin": "18", "circuit": "Speed input" },
+        { "pin": "19", "circuit": "Ground" },
+        { "pin": "20", "circuit": "Low Side output" },
+        { "pin": "21", "circuit": "RPM input" },
+        { "pin": "22", "circuit": "CAN 2 +" },
+        { "pin": "23", "circuit": "CAN 2 -" }
+      ]
+    },
+    {
+      "label": "14-pin",
+      "description": "AMPSEAL 14-pin",
+      "pins": [
+        { "pin": "1", "circuit": "9-15v Power input" },
+        { "pin": "2", "circuit": "Battery ground" },
+        { "pin": "3", "circuit": "CAN+ Exp" },
+        { "pin": "4", "circuit": "Ground" },
+        { "pin": "5", "circuit": "Vb out CAN" },
+        { "pin": "6", "circuit": "CAN- Exp" },
+        { "pin": "7", "circuit": "Vb Ext CAN" },
+        { "pin": "8", "circuit": "CAN 1 + / ECU RS232TX" },
+        { "pin": "9", "circuit": "CAN 1 - / ECU RS232RX" },
+        { "pin": "10", "circuit": "K Line ECU" },
+        { "pin": "11", "circuit": "USB DP" },
+        { "pin": "12", "circuit": "USB DM" },
+        { "pin": "13", "circuit": "USB ground" },
+        { "pin": "14", "circuit": "Reserved" }
+      ]
+    },
+    {
+      "label": "Video",
+      "description": "Binder 5-pin",
+      "pins": [
+        { "pin": "1", "circuit": "Video input 1" },
+        { "pin": "2", "circuit": "Ground" },
+        { "pin": "3", "circuit": "Vb output camera" },
+        { "pin": "4", "circuit": "Ground" },
+        { "pin": "5", "circuit": "Video input 2" }
+      ]
+    }
+  ]
+}

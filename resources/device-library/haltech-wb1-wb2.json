@@ -1,0 +1,50 @@
+{
+  "id": "haltech-wb1-wb2",
+  "kind": "can",
+  "group": "aftermarket-device",
+  "manufacturer": "Haltech",
+  "name": "WB1 / WB2 wideband",
+  "shortName": "WB",
+  "notes": "Tick the plug for the sensor you have; WB2 takes two. Haltech does not give the pins of the sensor plug on the controller. Wire colors are those of Haltech's own loom.",
+  "source": { "title": "CAN Wideband Controller WB1 / WB2 Quick Start Guide", "url": "https://www.haltech.com/wp-admin/admin-ajax.php?action=ht_get_file&id=67f7594676b6bd23e5043bba&op=1" },
+  "connectors": [
+    {
+      "label": "CAN",
+      "description": "DTM 4-pin, either of the two on the controller",
+      "partNumber": "DTM06-4S",
+      "manufacturer": "TE Connectivity",
+      "pins": [
+        { "pin": "1", "circuit": "+12V", "color": "red" },
+        { "pin": "2", "circuit": "Ground", "color": "black" },
+        { "pin": "3", "circuit": "CAN high", "color": "white" },
+        { "pin": "4", "circuit": "CAN low", "color": "blue" }
+      ]
+    },
+    {
+      "label": "LSU 4.9",
+      "description": "Sensor end of the adaptor loom, Bosch LSU 4.9 6-pin",
+      "pins": [
+        { "pin": "1", "circuit": "Pump", "color": "red" },
+        { "pin": "2", "circuit": "Input", "color": "yellow" },
+        { "pin": "3", "circuit": "Heater -", "color": "white" },
+        { "pin": "4", "circuit": "Heater +", "color": "gray" },
+        { "pin": "5", "circuit": "Cal", "color": "green" },
+        { "pin": "6", "circuit": "Nernst", "color": "black" }
+      ]
+    },
+    {
+      "label": "NTK",
+      "description": "Sensor end of the adaptor loom, NTK 8-pin",
+      "pins": [
+        { "pin": "1", "circuit": "Heater -", "color": "white" },
+        { "pin": "2", "circuit": "Heater +", "color": "gray" },
+        { "pin": "3", "circuit": "Pump", "color": "red" },
+        { "pin": "4", "circuit": "Cal", "color": "green" },
+        { "pin": "5", "circuit": "" },
+        { "pin": "6", "circuit": "Nernst", "color": "black" },
+        { "pin": "7", "circuit": "Pump", "color": "red" },
+        { "pin": "8", "circuit": "Input", "color": "yellow" }
+      ]
+    }
+  ]
+}

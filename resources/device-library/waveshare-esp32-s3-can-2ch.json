@@ -1,6 +1,7 @@
 {
   "id": "waveshare-esp32-s3-can-2ch",
   "kind": "can",
+  "group": "aftermarket-device",
   "manufacturer": "Waveshare",
   "name": "ESP32-S3-CAN-2CH",
   "notes": "Two isolated CAN buses. The 120 ohm resistor of each is off until you fit its jumper.",

@@ -1,0 +1,107 @@
+{
+  "id": "link-g4-plus-kurofune",
+  "kind": "ecu",
+  "group": "aftermarket-ecu",
+  "manufacturer": "Link",
+  "name": "G4+ Kurofune",
+  "notes": "Link does not give part numbers for its plugs.",
+  "source": { "title": "G4 Plus Kurofune Quick Start Guide, installer I/O table and loom drawings", "url": "https://downloads.linkecu.com/docs/wire-in-ecus/kurofune-quickstart-guide.pdf" },
+  "connectors": [
+    {
+      "label": "A",
+      "description": "Factory style header, 22-pin part",
+      "pins": [
+        { "pin": "A1", "circuit": "Injector 1" },
+        { "pin": "A2", "circuit": "Injector 2" },
+        { "pin": "A3", "circuit": "Sensor ground" },
+        { "pin": "A4", "circuit": "Sensor ground" },
+        { "pin": "A5", "circuit": "Sensor ground" },
+        { "pin": "A6", "circuit": "Trigger 2 -" },
+        { "pin": "A7", "circuit": "Digital 2" },
+        { "pin": "A8", "circuit": "Trigger 1 -" },
+        { "pin": "A9", "circuit": "Analog volt 5" },
+        { "pin": "A10", "circuit": "Sensor ground" },
+        { "pin": "A11", "circuit": "ECU ground" },
+        { "pin": "A12", "circuit": "Injector 5" },
+        { "pin": "A13", "circuit": "Injector 6" },
+        { "pin": "A14", "circuit": "Analog volt 6" },
+        { "pin": "A15", "circuit": "Analog volt 7" },
+        { "pin": "A16", "circuit": "Analog volt 8" },
+        { "pin": "A17", "circuit": "Trigger 2 +" },
+        { "pin": "A18", "circuit": "Digital 1" },
+        { "pin": "A19", "circuit": "Trigger 1 +" },
+        { "pin": "A20", "circuit": "Analog volt 4" },
+        { "pin": "A21", "circuit": "Analog volt 3" },
+        { "pin": "A22", "circuit": "Ignition ground" }
+      ]
+    },
+    {
+      "label": "B",
+      "description": "Factory style header, 16-pin part",
+      "pins": [
+        { "pin": "B23", "circuit": "Analog volt 2" },
+        { "pin": "B24", "circuit": "Analog volt 1" },
+        { "pin": "B25", "circuit": "Digital 3" },
+        { "pin": "B26", "circuit": "Digital 4" },
+        { "pin": "B27", "circuit": "Digital 5" },
+        { "pin": "B28", "circuit": "Digital 6" },
+        { "pin": "B29", "circuit": "Aux 7" },
+        { "pin": "B30", "circuit": "Aux 5" },
+        { "pin": "B31", "circuit": "Ignition 1" },
+        { "pin": "B32", "circuit": "Ignition 2" },
+        { "pin": "B33", "circuit": "Ignition 3" },
+        { "pin": "B34", "circuit": "Ignition 4" },
+        { "pin": "B35", "circuit": "Ignition 5" },
+        { "pin": "B36", "circuit": "Ignition 6" },
+        { "pin": "B37", "circuit": "Aux 8" },
+        { "pin": "B38", "circuit": "Aux 6" }
+      ]
+    },
+    {
+      "label": "C",
+      "description": "Factory style header, 26-pin part",
+      "pins": [
+        { "pin": "C39", "circuit": "Temperature 2" },
+        { "pin": "C40", "circuit": "+5V out" },
+        { "pin": "C41", "circuit": "Aux 1" },
+        { "pin": "C42", "circuit": "Aux 2" },
+        { "pin": "C43", "circuit": "Analog Out 3" },
+        { "pin": "C44", "circuit": "Analog Out 4" },
+        { "pin": "C45", "circuit": "Ignition 8" },
+        { "pin": "C46", "circuit": "Ignition 7" },
+        { "pin": "C47", "circuit": "Aux 9" },
+        { "pin": "C48", "circuit": "Aux 10" },
+        { "pin": "C49", "circuit": "+14V (main relay)" },
+        { "pin": "C50", "circuit": "Injector 3" },
+        { "pin": "C51", "circuit": "Injector 4" },
+        { "pin": "C52", "circuit": "Temperature 1" },
+        { "pin": "C53", "circuit": "Battery +14V (constant, 10 A fuse)" },
+        { "pin": "C54", "circuit": "Aux 3" },
+        { "pin": "C55", "circuit": "Aux 4" },
+        { "pin": "C56", "circuit": "Analog Out 1" },
+        { "pin": "C57", "circuit": "Analog Out 2" },
+        { "pin": "C58", "circuit": "Digital 9" },
+        { "pin": "C59", "circuit": "Digital Karman" },
+        { "pin": "C60", "circuit": "Digital 8" },
+        { "pin": "C61", "circuit": "Digital 7" },
+        { "pin": "C62", "circuit": "+14V (main relay)" },
+        { "pin": "C63", "circuit": "Injector 7" },
+        { "pin": "C64", "circuit": "Injector 8" }
+      ]
+    },
+    {
+      "label": "XS",
+      "description": "Expansion, 8-pin",
+      "pins": [
+        { "pin": "J1", "circuit": "Ground" },
+        { "pin": "J2", "circuit": "CAN 1 low" },
+        { "pin": "J3", "circuit": "CAN 1 high" },
+        { "pin": "J4", "circuit": "Digital 10" },
+        { "pin": "J5", "circuit": "Temperature 3" },
+        { "pin": "J6", "circuit": "Analog volt 9" },
+        { "pin": "J7", "circuit": "Knock 1" },
+        { "pin": "J8", "circuit": "Knock 2" }
+      ]
+    }
+  ]
+}

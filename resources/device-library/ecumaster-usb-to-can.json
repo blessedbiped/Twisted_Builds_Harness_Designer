@@ -1,0 +1,26 @@
+{
+  "id": "ecumaster-usb-to-can",
+  "kind": "can",
+  "group": "aftermarket-device",
+  "manufacturer": "Ecumaster",
+  "name": "USB to CAN",
+  "notes": "The DB9 also has a +5V pin, whose number the manual's text does not give.",
+  "source": { "title": "USBtoCAN User Manual 2.1, 5 February 2025", "url": "https://www.ecumaster.com/files/USBtoCAN/USBtoCAN_Manual.pdf" },
+  "connectors": [
+    {
+      "label": "DB9",
+      "description": "9-pin D-sub",
+      "pins": [
+        { "pin": "1", "circuit": "" },
+        { "pin": "2", "circuit": "CAN low" },
+        { "pin": "3", "circuit": "" },
+        { "pin": "4", "circuit": "" },
+        { "pin": "5", "circuit": "" },
+        { "pin": "6", "circuit": "" },
+        { "pin": "7", "circuit": "CAN high" },
+        { "pin": "8", "circuit": "" },
+        { "pin": "9", "circuit": "" }
+      ]
+    }
+  ]
+}

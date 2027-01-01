@@ -1,0 +1,55 @@
+{
+  "id": "link-can-egt-tcc04",
+  "kind": "can",
+  "group": "aftermarket-device",
+  "manufacturer": "Link",
+  "name": "CAN EGT TCC04",
+  "shortName": "TCC04",
+  "source": { "title": "Link TCCXX specifications and installation pages", "url": "https://support.linkecu.com/acc-kb/latest/sensors/egt-sensors/link-tccxx/link-tcxx-specifications" },
+  "connectors": [
+    {
+      "label": "CAN",
+      "description": "DTM 4-pin",
+      "partNumber": "DTM06-4S",
+      "manufacturer": "TE Connectivity",
+      "pins": [
+        { "pin": "1", "circuit": "+12V" },
+        { "pin": "2", "circuit": "Ground" },
+        { "pin": "3", "circuit": "CAN low" },
+        { "pin": "4", "circuit": "CAN high" }
+      ]
+    },
+    {
+      "label": "TC 1",
+      "description": "Miniature type K thermocouple plug",
+      "pins": [
+        { "pin": "+", "circuit": "Thermocouple 1 +" },
+        { "pin": "-", "circuit": "Thermocouple 1 -" }
+      ]
+    },
+    {
+      "label": "TC 2",
+      "description": "Miniature type K thermocouple plug",
+      "pins": [
+        { "pin": "+", "circuit": "Thermocouple 2 +" },
+        { "pin": "-", "circuit": "Thermocouple 2 -" }
+      ]
+    },
+    {
+      "label": "TC 3",
+      "description": "Miniature type K thermocouple plug",
+      "pins": [
+        { "pin": "+", "circuit": "Thermocouple 3 +" },
+        { "pin": "-", "circuit": "Thermocouple 3 -" }
+      ]
+    },
+    {
+      "label": "TC 4",
+      "description": "Miniature type K thermocouple plug",
+      "pins": [
+        { "pin": "+", "circuit": "Thermocouple 4 +" },
+        { "pin": "-", "circuit": "Thermocouple 4 -" }
+      ]
+    }
+  ]
+}

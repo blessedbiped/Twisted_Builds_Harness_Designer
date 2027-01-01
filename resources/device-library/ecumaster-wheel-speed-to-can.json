@@ -1,0 +1,31 @@
+{
+  "id": "ecumaster-wheel-speed-to-can",
+  "kind": "can",
+  "group": "aftermarket-device",
+  "manufacturer": "Ecumaster",
+  "name": "Wheel Speed to CAN",
+  "shortName": "Wheel speed",
+  "source": { "title": "Wheel Speed To CAN User Manual, 22 June 2026", "url": "https://www.ecumaster.com/files/devices/wheelSpeed/wheelSpeedManual.pdf" },
+  "connectors": [
+    {
+      "label": "12-pin",
+      "description": "MX120G 12-pin",
+      "partNumber": "367921201",
+      "manufacturer": "Molex",
+      "pins": [
+        { "pin": "1", "circuit": "Sensor 1 +" },
+        { "pin": "2", "circuit": "Sensor 1 -" },
+        { "pin": "3", "circuit": "Sensor 2 +" },
+        { "pin": "4", "circuit": "Sensor 2 -" },
+        { "pin": "5", "circuit": "Sensor 3 +" },
+        { "pin": "6", "circuit": "Sensor 3 -" },
+        { "pin": "7", "circuit": "+12V (after ignition)" },
+        { "pin": "8", "circuit": "Ground" },
+        { "pin": "9", "circuit": "CAN low" },
+        { "pin": "10", "circuit": "CAN high" },
+        { "pin": "11", "circuit": "Sensor 4 +" },
+        { "pin": "12", "circuit": "Sensor 4 -" }
+      ]
+    }
+  ]
+}

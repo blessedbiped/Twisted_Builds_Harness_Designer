@@ -1,6 +1,7 @@
 {
   "id": "motec-m130",
   "kind": "ecu",
+  "group": "aftermarket-ecu",
   "manufacturer": "MoTeC",
   "name": "M130",
   "source": { "title": "MoTeC M130 product page", "url": "https://www.motec.com.au/products/M130" },

@@ -1,0 +1,23 @@
+{
+  "id": "ecumaster-can-keyboard",
+  "kind": "other",
+  "group": "aftermarket-device",
+  "manufacturer": "Ecumaster",
+  "name": "CAN keyboard (4, 6, 8 and 12 keys)",
+  "shortName": "Keyboard",
+  "source": { "title": "CAN Keyboard manual, 21.09.2021", "url": "https://www.ecumaster.com/wp/wp-content/uploads/2021/09/canKeyboard-21.09.2021.pdf" },
+  "connectors": [
+    {
+      "label": "CAN",
+      "description": "AT 4-pin",
+      "partNumber": "AT06-4S",
+      "manufacturer": "Amphenol",
+      "pins": [
+        { "pin": "1", "circuit": "CAN low", "color": "blue" },
+        { "pin": "2", "circuit": "CAN high", "color": "white" },
+        { "pin": "3", "circuit": "Ground", "color": "black" },
+        { "pin": "4", "circuit": "Power (12-24V)", "color": "red" }
+      ]
+    }
+  ]
+}

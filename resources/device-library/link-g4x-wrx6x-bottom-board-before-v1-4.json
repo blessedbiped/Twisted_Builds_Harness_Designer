@@ -1,0 +1,56 @@
+{
+  "id": "link-g4x-wrx6x-bottom-board-before-v1-4",
+  "kind": "ecu",
+  "group": "aftermarket-ecu",
+  "manufacturer": "Link",
+  "name": "G4X WRX6X plug-in, Subaru WRX & STI V5-6 (bottom board before V1.4)",
+  "shortName": "WRX6X",
+  "notes": "Subaru WRX & STI V5-6. Link part number 228-4000. The factory plug goes straight into the ECU and is not here. Signal ground is for sensors isolated from the chassis only.",
+  "source": { "title": "Link G4X WRX6X plug-in ECU manual", "url": "https://downloads.linkecu.com/docs/plugin-ecus/wrx6x.pdf" },
+  "connectors": [
+    {
+      "label": "Expansion",
+      "description": "16-pin, Link XS loom 101-0106",
+      "pins": [
+        { "pin": "1", "circuit": "Signal ground" },
+        { "pin": "2", "circuit": "+5V out" },
+        { "pin": "3", "circuit": "Digital 5" },
+        { "pin": "4", "circuit": "Digital 7" },
+        { "pin": "5", "circuit": "Analog volt 5" },
+        { "pin": "6", "circuit": "Analog volt 6" },
+        { "pin": "7", "circuit": "Temperature 2" },
+        { "pin": "8", "circuit": "Temperature 3" },
+        { "pin": "9", "circuit": "Signal ground" },
+        { "pin": "10", "circuit": "+5V out" },
+        { "pin": "11", "circuit": "Digital 8" },
+        { "pin": "12", "circuit": "Digital 9" },
+        { "pin": "13", "circuit": "Analog volt 8" },
+        { "pin": "14", "circuit": "Analog volt 9" },
+        { "pin": "15", "circuit": "Ignition 7 (Aux)" },
+        { "pin": "16", "circuit": "Ignition 8 (Aux)" }
+      ]
+    },
+    {
+      "label": "CAN 1/RS232",
+      "description": "JST 5-pin, Link cable CANJST 101-0197",
+      "pins": [
+        { "pin": "1", "circuit": "Comms ground", "color": "brown" },
+        { "pin": "2", "circuit": "CAN 1 low", "color": "green" },
+        { "pin": "3", "circuit": "CAN 1 high", "color": "white" },
+        { "pin": "4", "circuit": "RS232-RX", "color": "gray" },
+        { "pin": "5", "circuit": "RS232-TX", "color": "yellow" }
+      ]
+    },
+    {
+      "label": "CAN 2/OBD",
+      "description": "JST 5-pin, Link cable CANJST 101-0197",
+      "pins": [
+        { "pin": "1", "circuit": "Ground", "color": "brown" },
+        { "pin": "2", "circuit": "CAN 2 low", "color": "green" },
+        { "pin": "3", "circuit": "CAN 2 high", "color": "white" },
+        { "pin": "4", "circuit": "", "color": "gray" },
+        { "pin": "5", "circuit": "+14V", "color": "yellow" }
+      ]
+    }
+  ]
+}

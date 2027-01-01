@@ -1,0 +1,24 @@
+{
+  "id": "haltech-tms-4",
+  "kind": "other",
+  "group": "aftermarket-device",
+  "manufacturer": "Haltech",
+  "name": "TMS-4 tire monitor",
+  "shortName": "TMS-4",
+  "notes": "Haltech does not give the pins of the plug on the receiver itself.",
+  "source": { "title": "Haltech knowledge base article TMS-4 Quick Start Guide", "url": "https://support.haltech.com/portal/en/kb/articles/haltech-tms-4-quick-start-guide" },
+  "connectors": [
+    {
+      "label": "CAN",
+      "description": "DTM 4-pin, fits the end of the supplied cable",
+      "partNumber": "DTM06-4S",
+      "manufacturer": "TE Connectivity",
+      "pins": [
+        { "pin": "1", "circuit": "+12V" },
+        { "pin": "2", "circuit": "Ground" },
+        { "pin": "3", "circuit": "CAN high" },
+        { "pin": "4", "circuit": "CAN low" }
+      ]
+    }
+  ]
+}

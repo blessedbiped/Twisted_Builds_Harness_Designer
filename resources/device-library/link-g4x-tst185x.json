@@ -1,0 +1,37 @@
+{
+  "id": "link-g4x-tst185x",
+  "kind": "ecu",
+  "group": "aftermarket-ecu",
+  "manufacturer": "Link",
+  "name": "G4X TST185X plug-in, Toyota MR2 V1 & Celica ST185",
+  "shortName": "TST185X",
+  "notes": "Toyota MR2 V1 & Celica ST185. Link part number 221-4000. The factory plug goes straight into the ECU and is not here. Signal ground is for sensors isolated from the chassis only.",
+  "source": { "title": "Link G4X TST185X plug-in ECU manual", "url": "https://downloads.linkecu.com/docs/plugin-ecus/tst185x.pdf" },
+  "connectors": [
+    {
+      "label": "Expansion",
+      "description": "8-pin, Link XS loom 101-0106",
+      "pins": [
+        { "pin": "1", "circuit": "Signal ground" },
+        { "pin": "2", "circuit": "+5V out" },
+        { "pin": "3", "circuit": "Digital 5" },
+        { "pin": "4", "circuit": "Digital 6" },
+        { "pin": "5", "circuit": "Digital 4" },
+        { "pin": "6", "circuit": "Analog volt 4" },
+        { "pin": "7", "circuit": "Analog volt 5" },
+        { "pin": "8", "circuit": "Analog volt 6" }
+      ]
+    },
+    {
+      "label": "CAN 1/RS232",
+      "description": "JST 5-pin, Link cable CANJST 101-0197",
+      "pins": [
+        { "pin": "1", "circuit": "Comms ground", "color": "brown" },
+        { "pin": "2", "circuit": "CAN 1 low", "color": "green" },
+        { "pin": "3", "circuit": "CAN 1 high", "color": "white" },
+        { "pin": "4", "circuit": "RS232-RX", "color": "gray" },
+        { "pin": "5", "circuit": "RS232-TX", "color": "yellow" }
+      ]
+    }
+  ]
+}

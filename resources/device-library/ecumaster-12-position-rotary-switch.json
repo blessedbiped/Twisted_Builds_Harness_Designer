@@ -1,0 +1,20 @@
+{
+  "id": "ecumaster-12-position-rotary-switch",
+  "kind": "other",
+  "group": "aftermarket-device",
+  "manufacturer": "Ecumaster",
+  "name": "12-position rotary switch",
+  "shortName": "Rotary switch",
+  "source": { "title": "12-Position Rotary Switch Datasheet 1.1, 27 June 2024", "url": "https://www.ecumaster.com/files/ROTARY_SWITCH/12-Position_Rotary_Switch_Datasheet.pdf" },
+  "connectors": [
+    {
+      "label": "board",
+      "description": "3 solder pads",
+      "pins": [
+        { "pin": "1", "circuit": "+5V" },
+        { "pin": "2", "circuit": "Analog output signal" },
+        { "pin": "3", "circuit": "Ground" }
+      ]
+    }
+  ]
+}

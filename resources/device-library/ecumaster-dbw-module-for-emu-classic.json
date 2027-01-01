@@ -1,0 +1,24 @@
+{
+  "id": "ecumaster-dbw-module-for-emu-classic",
+  "kind": "other",
+  "group": "aftermarket-device",
+  "manufacturer": "Ecumaster",
+  "name": "DBW module for EMU Classic",
+  "shortName": "DBW module",
+  "notes": "Ecumaster allows it in stationary applications only.",
+  "source": { "title": "DBW manual EN and EMU CAN BUS manual", "url": "https://www.ecumaster.com/wp/wp-content/uploads/2019/08/dbw_en.pdf" },
+  "connectors": [
+    {
+      "label": "6-pin",
+      "description": "6-pin Superseal; the Delphi Tower version has A-F for 1-6",
+      "pins": [
+        { "pin": "1", "circuit": "Ignition +12V", "color": "red" },
+        { "pin": "2", "circuit": "Power ground", "color": "black" },
+        { "pin": "3", "circuit": "EMU ground", "color": "brown" },
+        { "pin": "4", "circuit": "Input (for AUX or INJECTOR)", "color": "yellow" },
+        { "pin": "5", "circuit": "MOTOR (negative)", "color": "orange" },
+        { "pin": "6", "circuit": "MOTOR (positive)", "color": "blue" }
+      ]
+    }
+  ]
+}

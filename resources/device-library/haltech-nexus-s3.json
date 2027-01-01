@@ -1,0 +1,113 @@
+{
+  "id": "haltech-nexus-s3",
+  "kind": "ecu",
+  "group": "aftermarket-ecu",
+  "manufacturer": "Haltech",
+  "name": "Nexus S3",
+  "notes": "8 injector and 8 ignition outputs. Wire colors are those of Haltech's own loom.",
+  "source": { "title": "Nexus S3 / Nexus S2 Universal Wire-in Harness HT-182200, document revision 1.1, January 2026", "url": "https://www.haltech.com/wp-admin/admin-ajax.php?action=ht_get_file&id=69702583c1123740cd0702ac&op=1" },
+  "connectors": [
+    {
+      "label": "A",
+      "description": "Superseal 1.0, 34-pin, key A",
+      "partNumber": "4-1437290-0",
+      "manufacturer": "TE Connectivity",
+      "face": {
+        "rows": [
+          "A1 A2 A3 A4 A5 A6 A7 A8 A9",
+          "A10 A11 A12 A13 A14 A15 A16 A17",
+          "A18 A19 A20 A21 A22 A23 A24 A25",
+          "A26 A27 A28 A29 A30 A31 A32 A33 A34"
+        ],
+        "side": "wire", "latch": "top", "source": "Haltech's drawing"
+      },
+      "pins": [
+        { "pin": "A1", "circuit": "Injector 1", "color": "blue" },
+        { "pin": "A2", "circuit": "Injector 2", "color": "blue/black" },
+        { "pin": "A3", "circuit": "Injector 3", "color": "blue/brown" },
+        { "pin": "A4", "circuit": "Injector 4", "color": "blue/red" },
+        { "pin": "A5", "circuit": "Injector 5", "color": "blue/orange" },
+        { "pin": "A6", "circuit": "Injector 6", "color": "blue/yellow" },
+        { "pin": "A7", "circuit": "Injector 7", "color": "blue/green" },
+        { "pin": "A8", "circuit": "Injector 8", "color": "blue/violet" },
+        { "pin": "A9", "circuit": "DPO 1", "color": "violet/black" },
+        { "pin": "A10", "circuit": "Battery ground input", "color": "black" },
+        { "pin": "A11", "circuit": "Battery ground input", "color": "black" },
+        { "pin": "A12", "circuit": "DPO 2", "color": "violet/brown" },
+        { "pin": "A13", "circuit": "Ignition switch input", "color": "pink" },
+        { "pin": "A14", "circuit": "DPO 3", "color": "violet/red" },
+        { "pin": "A15", "circuit": "DPO 4", "color": "violet/orange" },
+        { "pin": "A16", "circuit": "DPO 5", "color": "violet/yellow" },
+        { "pin": "A17", "circuit": "DPO 6", "color": "violet/green" },
+        { "pin": "A18", "circuit": "Switched +12V", "color": "red" },
+        { "pin": "A19", "circuit": "HBO 1", "color": "brown/black" },
+        { "pin": "A20", "circuit": "HBO 2", "color": "brown/red" },
+        { "pin": "A21", "circuit": "HBO 3", "color": "brown/green" },
+        { "pin": "A22", "circuit": "HBO 4", "color": "brown/pink" },
+        { "pin": "A23", "circuit": "CAN 1 high", "color": "white" },
+        { "pin": "A24", "circuit": "CAN 1 low", "color": "blue" },
+        { "pin": "A25", "circuit": "Switched +12V", "color": "red" },
+        { "pin": "A26", "circuit": "ECR output", "color": "black/red" },
+        { "pin": "A27", "circuit": "Ignition 1", "color": "yellow/black" },
+        { "pin": "A28", "circuit": "Ignition 2", "color": "yellow/red" },
+        { "pin": "A29", "circuit": "Ignition 3", "color": "yellow/orange" },
+        { "pin": "A30", "circuit": "Ignition 4", "color": "yellow/green" },
+        { "pin": "A31", "circuit": "Ignition 5", "color": "yellow/brown" },
+        { "pin": "A32", "circuit": "Ignition 6", "color": "yellow/blue" },
+        { "pin": "A33", "circuit": "Ignition 7", "color": "yellow/violet" },
+        { "pin": "A34", "circuit": "Ignition 8", "color": "yellow/gray" }
+      ]
+    },
+    {
+      "label": "C",
+      "description": "Superseal 1.0, 34-pin, key B",
+      "partNumber": "4-1437290-1",
+      "manufacturer": "TE Connectivity",
+      "face": {
+        "rows": [
+          "C1 C2 C3 C4 C5 C6 C7 C8 C9",
+          "C10 C11 C12 C13 C14 C15 C16 C17",
+          "C18 C19 C20 C21 C22 C23 C24 C25",
+          "C26 C27 C28 C29 C30 C31 C32 C33 C34"
+        ],
+        "side": "wire", "latch": "top", "source": "Haltech's drawing"
+      },
+      "pins": [
+        { "pin": "C1", "circuit": "Trigger +", "color": "yellow" },
+        { "pin": "C2", "circuit": "Trigger -", "color": "green" },
+        { "pin": "C3", "circuit": "Home +", "color": "yellow" },
+        { "pin": "C4", "circuit": "Home -", "color": "green" },
+        { "pin": "C5", "circuit": "SPI 1", "color": "gray/brown" },
+        { "pin": "C6", "circuit": "SPI 2", "color": "gray/red" },
+        { "pin": "C7", "circuit": "SPI 3", "color": "gray/orange" },
+        { "pin": "C8", "circuit": "SPI 4", "color": "gray/yellow" },
+        { "pin": "C9", "circuit": "Sensor +8V", "color": "orange/white" },
+        { "pin": "C10", "circuit": "AVI 1", "color": "white" },
+        { "pin": "C11", "circuit": "AVI 2", "color": "white/yellow" },
+        { "pin": "C12", "circuit": "AVI 3", "color": "white/gray" },
+        { "pin": "C13", "circuit": "AVI 4", "color": "white/violet" },
+        { "pin": "C14", "circuit": "AVI 5", "color": "white/green" },
+        { "pin": "C15", "circuit": "AVI 6", "color": "white/orange" },
+        { "pin": "C16", "circuit": "AVI 7", "color": "white/black" },
+        { "pin": "C17", "circuit": "AVI 8", "color": "white/brown" },
+        { "pin": "C18", "circuit": "AVI 9", "color": "white/red" },
+        { "pin": "C19", "circuit": "SPI 5", "color": "gray/pink" },
+        { "pin": "C20", "circuit": "SPI 6", "color": "gray/light green" },
+        { "pin": "C21", "circuit": "CAN 2 high", "color": "white" },
+        { "pin": "C22", "circuit": "CAN 2 low", "color": "blue" },
+        { "pin": "C23", "circuit": "Knock 1", "color": "white, shielded" },
+        { "pin": "C24", "circuit": "Knock 2", "color": "white, shielded" },
+        { "pin": "C25", "circuit": "Sensor +5V (A)", "color": "orange" },
+        { "pin": "C26", "circuit": "Signal ground", "color": "black/white" },
+        { "pin": "C27", "circuit": "AVI 10", "color": "light green" },
+        { "pin": "C28", "circuit": "AVI 11", "color": "light green/black" },
+        { "pin": "C29", "circuit": "Wideband 1 Heater +", "color": "gray" },
+        { "pin": "C30", "circuit": "Wideband 1 Input", "color": "yellow" },
+        { "pin": "C31", "circuit": "Wideband 1 Pump", "color": "red" },
+        { "pin": "C32", "circuit": "Wideband 1 Nernst", "color": "black" },
+        { "pin": "C33", "circuit": "Wideband 1 Heater -", "color": "white" },
+        { "pin": "C34", "circuit": "Wideband 1 Cal", "color": "green" }
+      ]
+    }
+  ]
+}

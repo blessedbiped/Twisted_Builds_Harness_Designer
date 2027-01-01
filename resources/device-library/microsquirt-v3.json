@@ -1,6 +1,7 @@
 {
   "id": "microsquirt-v3",
   "kind": "ecu",
+  "group": "aftermarket-ecu",
   "manufacturer": "MegaSquirt",
   "name": "MicroSquirt V3",
   "notes": "The spark outputs are logic level: they need an igniter or coils with one built in. Wire colors are those of the harness in the manual.",

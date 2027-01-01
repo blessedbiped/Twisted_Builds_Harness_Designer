@@ -1,6 +1,7 @@
 {
   "id": "emtron-sl8",
   "kind": "ecu",
+  "group": "aftermarket-ecu",
   "manufacturer": "Emtron",
   "name": "SL8",
   "notes": "Ignition outputs are logic level. Emtron's drawing puts digital in 7 and 8 on A32 and A33, as here; its table says A33 and A34, but gives A34 to the aux supply as well. Ask Emtron before you use them.",

@@ -1,8 +1,10 @@
 {
   "id": "ecumaster-emu-black",
   "kind": "ecu",
+  "group": "aftermarket-ecu",
   "manufacturer": "Ecumaster",
   "name": "EMU Black",
+  "notes": "Ecumaster gives no code for the black plug (a retailer gives 211PC399S0020): order it from an Ecumaster dealer.",
   "source": { "title": "EMU Black pinout, 2020", "url": "https://www.ecumaster.com/wp/wp-content/uploads/2020/05/EMU_Black_pinout.pdf" },
   "connectors": [
     {
@@ -51,8 +53,10 @@
       ]
     },
     {
-      "label": "Grey",
-      "description": "24-pin grey plug",
+      "label": "Gray",
+      "description": "24-pin gray plug",
+      "partNumber": "211PC249S8033",
+      "manufacturer": "Aptiv",
       "pins": [
         { "pin": "1", "circuit": "Ignition coil 6" },
         { "pin": "2", "circuit": "H-bridge 1 winding A" },

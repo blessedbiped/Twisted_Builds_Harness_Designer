@@ -1,6 +1,7 @@
 {
   "id": "ecumaster-emu-pro-8",
   "kind": "ecu",
+  "group": "aftermarket-ecu",
   "manufacturer": "Ecumaster",
   "name": "EMU PRO 8",
   "source": { "title": "Pinout v1.0", "url": "https://www.ecumaster.com/files/EMU_PRO/EMU_PRO_8_Pinout_v1.0.pdf" },

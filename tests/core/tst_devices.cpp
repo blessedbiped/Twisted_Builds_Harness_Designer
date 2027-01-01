@@ -76,6 +76,20 @@ private slots:
         QVERIFY(*again == d);
     }
 
+    // Files from before there were groups get the usual one of their kind.
+    void groups()
+    {
+        QCOMPARE(device().group, DeviceGroup::AftermarketDevice);
+        QCOMPARE(readDevice(QByteArray(kDevice).replace("\"power\"", "\"ecu\""), nullptr)->group, DeviceGroup::AftermarketEcu);
+        QCOMPARE(readDevice(QByteArray(kDevice).replace("\"power\"", "\"tcu\""), nullptr)->group, DeviceGroup::AftermarketEcu);
+        Device d = device();
+        d.kind = DeviceKind::Sensor;
+        d.group = DeviceGroup::FactoryDevice;
+        QVERIFY(readDevice(writeDevice(d), nullptr) == d);
+        QVERIFY(deviceMatches(d, u"factory box"_s));
+        QVERIFY(!deviceMatches(device(), u"factory box"_s));
+    }
+
     void idsAreFileNames()
     {
         QCOMPARE(deviceIdFor(u"Acme Box 5 (2024)"_s), u"acme-box-5-2024"_s);
@@ -128,6 +142,7 @@ private slots:
         QTest::newRow("no name") << QByteArray("\"Box 5 mk2\"") << QByteArray("\"\"");
         QTest::newRow("source is not a web page") << QByteArray("https://example.com/box") << QByteArray("file:///etc/passwd");
         QTest::newRow("kind") << QByteArray("\"power\"") << QByteArray("\"toaster\"");
+        QTest::newRow("group") << QByteArray("\"kind\"") << QByteArray("\"group\": \"spaceship\", \"kind\"");
         QTest::newRow("gender") << QByteArray("\"female\"") << QByteArray("\"plug\"");
         QTest::newRow("latch") << QByteArray("\"left\"") << QByteArray("\"under\"");
         QTest::newRow("side") << QByteArray("\"mating\"") << QByteArray("\"front\"");

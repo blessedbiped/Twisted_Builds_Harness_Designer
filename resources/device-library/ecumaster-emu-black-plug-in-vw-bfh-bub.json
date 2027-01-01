@@ -1,0 +1,44 @@
+{
+  "id": "ecumaster-emu-black-plug-in-vw-bfh-bub",
+  "kind": "ecu",
+  "group": "aftermarket-ecu",
+  "manufacturer": "Ecumaster",
+  "name": "EMU Black plug-in, VW BFH / BUB",
+  "shortName": "EMU BFH",
+  "notes": "The extension plug; the factory plug goes straight into the ECU.",
+  "source": { "title": "EMU Black PnP manual, VW BFH / BUB", "url": "https://www.ecumaster.com/wp/wp-content/uploads/2022/01/BFH-pinout-spreadsheet-v2.pdf" },
+  "connectors": [
+    {
+      "label": "Extension",
+      "description": "26-pin, code not stated",
+      "pins": [
+        { "pin": "1", "circuit": "+12V from main relay" },
+        { "pin": "2", "circuit": "Power ground" },
+        { "pin": "3", "circuit": "CAN high" },
+        { "pin": "4", "circuit": "CAN low" },
+        { "pin": "5", "circuit": "RS232 TXD" },
+        { "pin": "6", "circuit": "RS232 RXD" },
+        { "pin": "7", "circuit": "Flex Fuel input" },
+        { "pin": "8", "circuit": "+5V ref." },
+        { "pin": "9", "circuit": "MAP sensor input" },
+        { "pin": "10", "circuit": "Analog ground" },
+        { "pin": "11", "circuit": "EGT 2 input" },
+        { "pin": "12", "circuit": "Analog ground" },
+        { "pin": "13", "circuit": "EGT 1 input" },
+        { "pin": "14", "circuit": "Analog ground" },
+        { "pin": "15", "circuit": "MUX switch 3 input" },
+        { "pin": "16", "circuit": "Analog ground" },
+        { "pin": "17", "circuit": "MUX switch 2 input" },
+        { "pin": "18", "circuit": "Analog ground" },
+        { "pin": "19", "circuit": "MUX switch 1 input" },
+        { "pin": "20", "circuit": "+5V ref." },
+        { "pin": "21", "circuit": "+5V ref." },
+        { "pin": "22", "circuit": "+5V ref." },
+        { "pin": "23", "circuit": "Analog ground" },
+        { "pin": "24", "circuit": "Analog ground" },
+        { "pin": "25", "circuit": "Analog ground" },
+        { "pin": "26", "circuit": "Analog ground" }
+      ]
+    }
+  ]
+}

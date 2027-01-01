@@ -1,6 +1,7 @@
 {
   "id": "aim-pdm32",
   "kind": "power",
+  "group": "aftermarket-device",
   "manufacturer": "AiM",
   "name": "PDM32",
   "notes": "High power out 1 has a series diode inside. The display, USB and video sockets are not here.",

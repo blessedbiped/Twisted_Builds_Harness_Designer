@@ -1,0 +1,24 @@
+{
+  "id": "bosch-lsu-4-9",
+  "kind": "sensor",
+  "group": "factory-device",
+  "manufacturer": "Bosch",
+  "name": "LSU 4.9 wideband sensor",
+  "shortName": "LSU 4.9",
+  "notes": "Haltech's, Link's and Ecumaster's documents agree on these pins, under different names.",
+  "source": { "title": "CAN Wideband Controller WB1 / WB2 Quick Start Guide", "url": "https://www.haltech.com/wp-admin/admin-ajax.php?action=ht_get_file&id=67f7594676b6bd23e5043bba&op=1" },
+  "connectors": [
+    {
+      "label": "6-pin",
+      "description": "The plug for the sensor, 6-pin",
+      "pins": [
+        { "pin": "1", "circuit": "Pump current (IP / APE)" },
+        { "pin": "2", "circuit": "Virtual ground (VGND / IPE)" },
+        { "pin": "3", "circuit": "Heater -" },
+        { "pin": "4", "circuit": "Heater +12V" },
+        { "pin": "5", "circuit": "Calibration resistor (RCAL / MES)" },
+        { "pin": "6", "circuit": "Nernst cell (VS / RE)" }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,44 @@
+{
+  "id": "ecumaster-emu-black-plug-in-vw-1-8t-bam",
+  "kind": "ecu",
+  "group": "aftermarket-ecu",
+  "manufacturer": "Ecumaster",
+  "name": "EMU Black plug-in, VW 1.8T BAM",
+  "shortName": "EMU 1.8T",
+  "notes": "The extension plug; the factory plug goes straight into the ECU. The number of pin 9 is missing in the manual; its row stands between 8 and 10.",
+  "source": { "title": "EMU Black PnP manual, VW 1.8T BAM", "url": "https://www.ecumaster.com/wp/wp-content/uploads/2022/01/BAM-pp-extension-plug-pinout.pdf" },
+  "connectors": [
+    {
+      "label": "Extension",
+      "description": "26-pin, code not stated",
+      "pins": [
+        { "pin": "1", "circuit": "+12V from main relay" },
+        { "pin": "2", "circuit": "Power ground" },
+        { "pin": "3", "circuit": "CAN high" },
+        { "pin": "4", "circuit": "CAN low" },
+        { "pin": "5", "circuit": "RS232 TXD" },
+        { "pin": "6", "circuit": "RS232 RXD" },
+        { "pin": "7", "circuit": "Flex Fuel input" },
+        { "pin": "8", "circuit": "+5V ref." },
+        { "pin": "9", "circuit": "+5V ref." },
+        { "pin": "10", "circuit": "Analog ground" },
+        { "pin": "11", "circuit": "EGT 2 input" },
+        { "pin": "12", "circuit": "Analog ground" },
+        { "pin": "13", "circuit": "EGT 1 input" },
+        { "pin": "14", "circuit": "Battery +12V" },
+        { "pin": "15", "circuit": "Analog 5 input" },
+        { "pin": "16", "circuit": "Analog ground" },
+        { "pin": "17", "circuit": "Analog 6 input" },
+        { "pin": "18", "circuit": "Analog ground" },
+        { "pin": "19", "circuit": "Cam 2 in" },
+        { "pin": "20", "circuit": "+5V ref." },
+        { "pin": "21", "circuit": "+5V ref." },
+        { "pin": "22", "circuit": "+5V ref." },
+        { "pin": "23", "circuit": "Analog ground" },
+        { "pin": "24", "circuit": "Analog ground" },
+        { "pin": "25", "circuit": "Analog ground" },
+        { "pin": "26", "circuit": "MAP sensor input" }
+      ]
+    }
+  ]
+}

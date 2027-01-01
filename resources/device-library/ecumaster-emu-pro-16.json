@@ -1,6 +1,7 @@
 {
   "id": "ecumaster-emu-pro-16",
   "kind": "ecu",
+  "group": "aftermarket-ecu",
   "manufacturer": "Ecumaster",
   "name": "EMU PRO 16",
   "source": { "title": "Pinout v1.1, 2023-02-24", "url": "https://www.ecumaster.com/files/EMU_PRO/EMU_PRO_16_Pinout_v1.1.pdf" },

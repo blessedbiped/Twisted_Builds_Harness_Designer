@@ -1,14 +1,17 @@
 {
   "id": "link-g5-voodoo-pro",
   "kind": "ecu",
+  "group": "aftermarket-ecu",
   "manufacturer": "Link",
   "name": "G5 Voodoo Pro",
-  "notes": "The first Voodoo Pro, not V2. Wire colors are those of Link's own loom.",
+  "notes": "The first Voodoo Pro, not V2. Wire colors are those of Link's own loom. Link states its own kit numbers; the Superseal part numbers follow from the key shapes.",
   "source": { "title": "Quick start guide, version 1.0", "url": "https://cdn.shopify.com/s/files/1/0811/8022/9941/files/G5-Voodoo-Pro-WiringPinout.pdf" },
   "connectors": [
     {
       "label": "A",
       "description": "Superseal 1.0, 34-pin, key A",
+      "partNumber": "4-1437290-0",
+      "manufacturer": "TE Connectivity",
       "face": {
         "rows": [
           "A1 A2 A3 A4 A5 A6 A7 A8 A9",
@@ -58,6 +61,8 @@
     {
       "label": "B",
       "description": "Superseal 1.0, 34-pin, key B",
+      "partNumber": "4-1437290-1",
+      "manufacturer": "TE Connectivity",
       "face": {
         "rows": [
           "B1 B2 B3 B4 B5 B6 B7 B8 B9",
@@ -107,6 +112,8 @@
     {
       "label": "E",
       "description": "Superseal 1.0, 26-pin",
+      "partNumber": "1473416-1",
+      "manufacturer": "TE Connectivity",
       "face": {
         "rows": [
           "E1 E2 E3 E4 E5 E6 E7",
@@ -143,6 +150,18 @@
         { "pin": "E24", "circuit": "Lambda 2 IPE" },
         { "pin": "E25", "circuit": "Lambda 2 APE" },
         { "pin": "E26", "circuit": "Lambda 2 MES" }
+      ]
+    },
+    {
+      "label": "CAN 1",
+      "description": "Round 6-pin, Link plug CANF 101-0020",
+      "pins": [
+        { "pin": "1", "circuit": "Ground", "color": "brown" },
+        { "pin": "2", "circuit": "", "color": "blue" },
+        { "pin": "3", "circuit": "CAN 1 high", "color": "white" },
+        { "pin": "4", "circuit": "CAN 1 low", "color": "green" },
+        { "pin": "5", "circuit": "K-Line", "color": "yellow" },
+        { "pin": "6", "circuit": "", "color": "gray" }
       ]
     }
   ]

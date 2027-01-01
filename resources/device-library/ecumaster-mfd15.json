@@ -1,0 +1,58 @@
+{
+  "id": "ecumaster-mfd15",
+  "kind": "dash",
+  "group": "aftermarket-device",
+  "manufacturer": "Ecumaster",
+  "name": "MFD15 display",
+  "shortName": "MFD15",
+  "notes": "What MPP 1, MPP 2 and the single pins of plug A do is not stated.",
+  "source": { "title": "Dimension and pin assignment drawing of CANchecked, linked from the Ecumaster MFD15 page. CANchecked makes the display together with Ecumaster", "url": "https://www.ecumaster.com/products/mfd15/" },
+  "connectors": [
+    {
+      "label": "A",
+      "description": "Micro-Fit 3.0, 4-pin, rotary knob",
+      "partNumber": "43025-0400",
+      "manufacturer": "Molex",
+      "pins": [
+        { "pin": "A1", "circuit": "Rotary knob" },
+        { "pin": "A2", "circuit": "Rotary knob" },
+        { "pin": "A3", "circuit": "Rotary knob" },
+        { "pin": "A4", "circuit": "Rotary knob" }
+      ]
+    },
+    {
+      "label": "B",
+      "description": "Micro-Fit 3.0, 6-pin, USB and supply",
+      "partNumber": "43025-0600",
+      "manufacturer": "Molex",
+      "pins": [
+        { "pin": "B1", "circuit": "USB D_N" },
+        { "pin": "B2", "circuit": "USB D_P" },
+        { "pin": "B3", "circuit": "USB +5V" },
+        { "pin": "B4", "circuit": "USB ground" },
+        { "pin": "B5", "circuit": "+12V" },
+        { "pin": "B6", "circuit": "Ground" }
+      ]
+    },
+    {
+      "label": "C",
+      "description": "Micro-Fit 3.0, 12-pin, sensors and CAN",
+      "partNumber": "43025-1200",
+      "manufacturer": "Molex",
+      "pins": [
+        { "pin": "C1", "circuit": "MPP 1" },
+        { "pin": "C2", "circuit": "AIN1" },
+        { "pin": "C3", "circuit": "AIN2" },
+        { "pin": "C4", "circuit": "AIN3" },
+        { "pin": "C5", "circuit": "AIN4" },
+        { "pin": "C6", "circuit": "+5V" },
+        { "pin": "C7", "circuit": "CAN high" },
+        { "pin": "C8", "circuit": "CAN low" },
+        { "pin": "C9", "circuit": "AIN5" },
+        { "pin": "C10", "circuit": "AIN6" },
+        { "pin": "C11", "circuit": "MPP 2" },
+        { "pin": "C12", "circuit": "SGND" }
+      ]
+    }
+  ]
+}

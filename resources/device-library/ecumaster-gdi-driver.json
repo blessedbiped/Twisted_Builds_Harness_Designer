@@ -1,6 +1,7 @@
 {
   "id": "ecumaster-gdi-driver",
-  "kind": "ecu",
+  "kind": "other",
+  "group": "aftermarket-device",
   "manufacturer": "Ecumaster",
   "name": "GDI Driver",
   "notes": "Ecumaster asks for 18 AWG on supply and power ground, and 20 AWG to the injectors and pumps.",

@@ -1,0 +1,68 @@
+{
+  "id": "link-g4x-jzx90x",
+  "kind": "ecu",
+  "group": "aftermarket-ecu",
+  "manufacturer": "Link",
+  "name": "G4X JZX90X plug-in, Toyota JZX90 1JZ-GTE",
+  "shortName": "JZX90X",
+  "notes": "Toyota JZX90 1JZ-GTE. Link part number 235-4000. The factory plug goes straight into the ECU and is not here. Signal ground is for sensors isolated from the chassis only.",
+  "source": { "title": "Link G4X JZX90X plug-in ECU manual", "url": "https://downloads.linkecu.com/docs/plugin-ecus/jzx90.pdf" },
+  "connectors": [
+    {
+      "label": "Expansion",
+      "description": "16-pin, Link XS loom 101-0106",
+      "pins": [
+        { "pin": "1", "circuit": "Signal ground" },
+        { "pin": "2", "circuit": "+5V out" },
+        { "pin": "3", "circuit": "Injector 4" },
+        { "pin": "4", "circuit": "Injector 5" },
+        { "pin": "5", "circuit": "Injector 6" },
+        { "pin": "6", "circuit": "Aux 4" },
+        { "pin": "7", "circuit": "Temperature 4" },
+        { "pin": "8", "circuit": "Temperature 3" },
+        { "pin": "9", "circuit": "Signal ground" },
+        { "pin": "10", "circuit": "+5V out" },
+        { "pin": "11", "circuit": "Digital 7" },
+        { "pin": "12", "circuit": "Digital 8" },
+        { "pin": "13", "circuit": "Digital 9" },
+        { "pin": "14", "circuit": "Analog volt 8" },
+        { "pin": "15", "circuit": "Analog volt 9" },
+        { "pin": "16", "circuit": "Analog volt 10" }
+      ]
+    },
+    {
+      "label": "E-throttle",
+      "description": "8-pin, part number not stated by Link",
+      "pins": [
+        { "pin": "1", "circuit": "Ground" },
+        { "pin": "2", "circuit": "+5V out" },
+        { "pin": "3", "circuit": "Analog volt 4" },
+        { "pin": "4", "circuit": "Analog volt 5" },
+        { "pin": "5", "circuit": "Analog volt 6" },
+        { "pin": "6", "circuit": "Analog volt 7" },
+        { "pin": "7", "circuit": "Aux 10" },
+        { "pin": "8", "circuit": "Aux 9" }
+      ]
+    },
+    {
+      "label": "CAN 1",
+      "description": "JST 4-pin, Link cable CANJST4 101-0198",
+      "pins": [
+        { "pin": "1", "circuit": "Ground", "color": "black" },
+        { "pin": "2", "circuit": "CAN low", "color": "green" },
+        { "pin": "3", "circuit": "CAN high", "color": "white" },
+        { "pin": "4", "circuit": "+14V", "color": "red" }
+      ]
+    },
+    {
+      "label": "CAN 2",
+      "description": "JST 4-pin, Link cable CANJST4 101-0198",
+      "pins": [
+        { "pin": "1", "circuit": "Ground", "color": "black" },
+        { "pin": "2", "circuit": "CAN low", "color": "green" },
+        { "pin": "3", "circuit": "CAN high", "color": "white" },
+        { "pin": "4", "circuit": "+14V", "color": "red" }
+      ]
+    }
+  ]
+}

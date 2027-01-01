@@ -1,14 +1,17 @@
 {
   "id": "link-razor-pdm",
   "kind": "power",
+  "group": "aftermarket-device",
   "manufacturer": "Link",
   "name": "Razor PDM",
-  "notes": "Each high power output uses two pins. The two battery terminals are M6 studs and are not here.",
+  "notes": "Each high power output uses two pins. The two battery terminals are M6 studs and are not here. The Superseal part numbers follow from the key shapes in the drawing.",
   "source": { "title": "Link knowledge base, Razor PDM pinout", "url": "https://kb.linkecu.com/pdm-kb/latest/circuit-breaker-preset" },
   "connectors": [
     {
       "label": "26-pin",
       "description": "Superseal 1.0, 26-pin, Link C plug",
+      "partNumber": "3-1437290-7",
+      "manufacturer": "TE Connectivity",
       "face": {
         "rows": [
           "1 2 3 4 5 6 7",

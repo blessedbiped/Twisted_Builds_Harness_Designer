@@ -1,6 +1,7 @@
 {
   "id": "holley-terminator-x",
   "kind": "ecu",
+  "group": "aftermarket-ecu",
   "manufacturer": "Holley",
   "name": "Terminator X and X Max",
   "notes": "Main harness plugs only. The X Max also has plugs for the throttle and transmission, which this manual does not list.",

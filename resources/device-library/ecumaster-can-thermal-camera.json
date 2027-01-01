@@ -1,0 +1,24 @@
+{
+  "id": "ecumaster-can-thermal-camera",
+  "kind": "other",
+  "group": "aftermarket-device",
+  "manufacturer": "Ecumaster",
+  "name": "CAN thermal camera",
+  "shortName": "Thermal camera",
+  "notes": "Tire and brake disc versions.",
+  "source": { "title": "CAN Thermal Camera User Manual, 1 April 2025", "url": "https://www.ecumaster.com/files/devices/tireTempCam/tireTempCamManual.pdf" },
+  "connectors": [
+    {
+      "label": "CAN",
+      "description": "DTM 4-pin",
+      "partNumber": "DTM06-4S",
+      "manufacturer": "TE Connectivity",
+      "pins": [
+        { "pin": "1", "circuit": "Ground" },
+        { "pin": "2", "circuit": "CAN high" },
+        { "pin": "3", "circuit": "CAN low" },
+        { "pin": "4", "circuit": "+12V" }
+      ]
+    }
+  ]
+}

@@ -69,8 +69,8 @@ run the `screenshots`/`screenshot` test functions in `tests/app`.
   Parts Library is a dock with Save/Revert (`ui/LibraryPanel`, `MainWindow::refreshLibraryPanel/settleLibraryEdits`;
   anything else that changes `m_libraries` goes through `useLibraries`), #45 printed pinouts list used pins only
   (`Connector::printedPins`, `printedPinoutTables`; the Pinouts tab uses `pinoutTables`, every pin).
-  #31 built-in connectors (plan section 12): `resources/device-library/*.json` (one file per device, globbed into the
-  binary; format and credits to Loomwerks in its README; unverified), `model/DeviceLibrary`, `ui/DeviceDialog`
+  #31 built-in connectors (plan section 12): `resources/device-library/*.json` (204 devices, one file each, globbed into the
+  binary; format and where they come from in its README; unverified; sorted by `Device::group`, four groups, then maker), `model/DeviceLibrary`, `ui/DeviceDialog`
   (Place > Add Built-in Connector, D), `SchematicView::addDevice`. The user's own devices are files in `devices` beside each library
   (`libraryStore::listDevices`, `SaveDeviceDialog`; they go before built-in ones of the same id). Locked pinouts: `Connector::pinoutLocked`; anything that
   changes pin names, circuits or the pin count asks `unlockPinoutToEdit` first. `Pin::makerColor` is for reference.

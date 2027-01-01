@@ -1,0 +1,117 @@
+{
+  "id": "haltech-elite-1000",
+  "kind": "ecu",
+  "group": "aftermarket-ecu",
+  "manufacturer": "Haltech",
+  "name": "Elite 1000",
+  "notes": "Wire colors are those of Haltech's own loom. The Superseal part numbers follow from the key shapes in the drawing.",
+  "source": { "title": "Elite 1000 wiring diagram for harness HT-140904, document revision 1, 21 December 2016", "url": "https://www.haltech.com/wp-admin/admin-ajax.php?action=ht_get_file&id=5d227ca2506c252d57726ee0&op=1" },
+  "connectors": [
+    {
+      "label": "A",
+      "description": "Superseal 1.0, 34-pin, key A",
+      "partNumber": "4-1437290-0",
+      "manufacturer": "TE Connectivity",
+      "face": {
+        "rows": [
+          "A1 A2 A3 A4 A5 A6 A7 A8 A9",
+          "A10 A11 A12 A13 A14 A15 A16 A17",
+          "A18 A19 A20 A21 A22 A23 A24 A25",
+          "A26 A27 A28 A29 A30 A31 A32 A33 A34"
+        ],
+        "side": "wire", "latch": "top", "source": "Haltech's drawing"
+      },
+      "pins": [
+        { "pin": "A1", "circuit": "DPO 2", "color": "violet/brown" },
+        { "pin": "A2", "circuit": "AVI 4", "color": "orange/yellow" },
+        { "pin": "A3", "circuit": "Ignition 1", "color": "yellow/black" },
+        { "pin": "A4", "circuit": "Ignition 2", "color": "yellow/red" },
+        { "pin": "A5", "circuit": "Ignition 3", "color": "yellow/orange" },
+        { "pin": "A6", "circuit": "Ignition 4", "color": "yellow/green" },
+        { "pin": "A7", "circuit": "" },
+        { "pin": "A8", "circuit": "" },
+        { "pin": "A9", "circuit": "+5V sensor supply", "color": "orange" },
+        { "pin": "A10", "circuit": "Battery ground", "color": "black" },
+        { "pin": "A11", "circuit": "Battery ground", "color": "black" },
+        { "pin": "A12", "circuit": "+8V sensor supply", "color": "orange/white" },
+        { "pin": "A13", "circuit": "+12V ignition input", "color": "pink" },
+        { "pin": "A14", "circuit": "AVI 10 (TPS)", "color": "white" },
+        { "pin": "A15", "circuit": "AVI 9 (MAP)", "color": "yellow" },
+        { "pin": "A16", "circuit": "AVI 2", "color": "orange/black" },
+        { "pin": "A17", "circuit": "AVI 3", "color": "orange/red" },
+        { "pin": "A18", "circuit": "DPO 1", "color": "violet/black" },
+        { "pin": "A19", "circuit": "Injector 1", "color": "blue" },
+        { "pin": "A20", "circuit": "Injector 2", "color": "blue/black" },
+        { "pin": "A21", "circuit": "Injector 3", "color": "blue/brown" },
+        { "pin": "A22", "circuit": "Injector 4", "color": "blue/red" },
+        { "pin": "A23", "circuit": "DPO 3", "color": "violet/red" },
+        { "pin": "A24", "circuit": "DPO 5 (fuel pump trigger)", "color": "black/yellow" },
+        { "pin": "A25", "circuit": "DPO 6 (ECR out)", "color": "black/red" },
+        { "pin": "A26", "circuit": "ECU injector power input", "color": "red/blue" },
+        { "pin": "A27", "circuit": "" },
+        { "pin": "A28", "circuit": "" },
+        { "pin": "A29", "circuit": "" },
+        { "pin": "A30", "circuit": "" },
+        { "pin": "A31", "circuit": "Stepper 1 P1 / DPO", "color": "green" },
+        { "pin": "A32", "circuit": "Stepper 1 P2 / DPO", "color": "green/black" },
+        { "pin": "A33", "circuit": "Stepper 1 P3 / DPO", "color": "green/brown" },
+        { "pin": "A34", "circuit": "Stepper 1 P4 / DPO", "color": "green/red" }
+      ]
+    },
+    {
+      "label": "B",
+      "description": "Superseal 1.0, 26-pin, key C",
+      "partNumber": "3-1437290-7",
+      "manufacturer": "TE Connectivity",
+      "face": {
+        "rows": [
+          "B1 B2 B3 B4 B5 B6 B7",
+          "B8 B9 B10 B11 B12 B13",
+          "B14 B15 B16 B17 B18 B19",
+          "B20 B21 B22 B23 B24 B25 B26"
+        ],
+        "side": "wire", "latch": "top", "source": "Haltech's drawing"
+      },
+      "pins": [
+        { "pin": "B1", "circuit": "Crank + (trigger)", "color": "yellow, shielded" },
+        { "pin": "B2", "circuit": "Cam + (home)", "color": "yellow, shielded" },
+        { "pin": "B3", "circuit": "AVI 7 (air temperature)", "color": "gray" },
+        { "pin": "B4", "circuit": "AVI 8 (coolant temperature)", "color": "violet" },
+        { "pin": "B5", "circuit": "Crank - (trigger)", "color": "green, shielded" },
+        { "pin": "B6", "circuit": "Cam - (home)", "color": "green, shielded" },
+        { "pin": "B7", "circuit": "SPI 4", "color": "gray/red, shielded" },
+        { "pin": "B8", "circuit": "SPI 1", "color": "gray, shielded" },
+        { "pin": "B9", "circuit": "SPI 2", "color": "gray/black, shielded" },
+        { "pin": "B10", "circuit": "SPI 3", "color": "gray/brown, shielded" },
+        { "pin": "B11", "circuit": "+12V switched ECU supply", "color": "red/white" },
+        { "pin": "B12", "circuit": "AVI 6 (O2 input 1)", "color": "gray/orange, shielded" },
+        { "pin": "B13", "circuit": "AVI 1 (O2 input 2)", "color": "gray/yellow, shielded" },
+        { "pin": "B14", "circuit": "Signal ground", "color": "black/white" },
+        { "pin": "B15", "circuit": "Signal ground", "color": "black/white" },
+        { "pin": "B16", "circuit": "Signal ground", "color": "black/white" },
+        { "pin": "B17", "circuit": "" },
+        { "pin": "B18", "circuit": "" },
+        { "pin": "B19", "circuit": "DPO 4", "color": "violet/orange" },
+        { "pin": "B20", "circuit": "AVI 5", "color": "orange/green" },
+        { "pin": "B21", "circuit": "Knock 1", "color": "gray/green, shielded" },
+        { "pin": "B22", "circuit": "" },
+        { "pin": "B23", "circuit": "CAN high", "color": "white" },
+        { "pin": "B24", "circuit": "CAN low", "color": "blue" },
+        { "pin": "B25", "circuit": "" },
+        { "pin": "B26", "circuit": "" }
+      ]
+    },
+    {
+      "label": "CAN",
+      "description": "DTM 4-pin, CAN port on the ECU",
+      "partNumber": "DTM06-4S",
+      "manufacturer": "TE Connectivity",
+      "pins": [
+        { "pin": "1", "circuit": "+12V", "color": "red" },
+        { "pin": "2", "circuit": "Ground", "color": "black" },
+        { "pin": "3", "circuit": "CAN high", "color": "white" },
+        { "pin": "4", "circuit": "CAN low", "color": "blue" }
+      ]
+    }
+  ]
+}

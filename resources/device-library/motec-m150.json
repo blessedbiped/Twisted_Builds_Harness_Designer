@@ -1,6 +1,7 @@
 {
   "id": "motec-m150",
   "kind": "ecu",
+  "group": "aftermarket-ecu",
   "manufacturer": "MoTeC",
   "name": "M150",
   "notes": "Plugs C and D match A and B of the M130.",

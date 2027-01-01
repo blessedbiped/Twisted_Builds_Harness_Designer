@@ -1,0 +1,23 @@
+{
+  "id": "ecumaster-gps-to-can-v2",
+  "kind": "can",
+  "group": "aftermarket-device",
+  "manufacturer": "Ecumaster",
+  "name": "GPS to CAN V2",
+  "shortName": "GPS",
+  "source": { "title": "GPStoCAN User Manual 3.4, 8 December 2026", "url": "https://www.ecumaster.com/files/devices/gps2/gps2Manual.pdf" },
+  "connectors": [
+    {
+      "label": "CAN",
+      "description": "DT 4-pin",
+      "partNumber": "DT06-4S",
+      "manufacturer": "TE Connectivity",
+      "pins": [
+        { "pin": "1", "circuit": "Ground" },
+        { "pin": "2", "circuit": "CAN high" },
+        { "pin": "3", "circuit": "CAN low" },
+        { "pin": "4", "circuit": "+12V (switched power supply)" }
+      ]
+    }
+  ]
+}

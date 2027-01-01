@@ -1,0 +1,58 @@
+{
+  "id": "link-g4x-s2000x-bottom-board-v1-6-and-newer",
+  "kind": "ecu",
+  "group": "aftermarket-ecu",
+  "manufacturer": "Link",
+  "name": "G4X S2000X plug-in, Honda S2000 AP1 (bottom board V1.6 and newer)",
+  "shortName": "S2000X",
+  "notes": "Honda S2000 AP1. Link part number 233-4000. The factory plug goes straight into the ECU and is not here. Signal ground is for sensors isolated from the chassis only. On bottom boards before V1.6, expansion pin 8 is also pin C29 of the header, and pin 3 (aux 6) is also the e-throttle relay.",
+  "source": { "title": "Link G4X S2000X plug-in ECU manual", "url": "https://downloads.linkecu.com/docs/plugin-ecus/s2000x.pdf" },
+  "connectors": [
+    {
+      "label": "Expansion",
+      "description": "16-pin, Link XS loom 101-0106",
+      "pins": [
+        { "pin": "1", "circuit": "Ground" },
+        { "pin": "2", "circuit": "+5V out" },
+        { "pin": "3", "circuit": "Injector 8" },
+        { "pin": "4", "circuit": "Injector 7" },
+        { "pin": "5", "circuit": "Injector 6" },
+        { "pin": "6", "circuit": "Digital 10" },
+        { "pin": "7", "circuit": "Digital 9" },
+        { "pin": "8", "circuit": "Digital 8" },
+        { "pin": "9", "circuit": "Ground" },
+        { "pin": "10", "circuit": "+5V out" },
+        { "pin": "11", "circuit": "Ignition 8" },
+        { "pin": "12", "circuit": "Ignition 7" },
+        { "pin": "13", "circuit": "Analog volt 11" },
+        { "pin": "14", "circuit": "Analog volt 10" },
+        { "pin": "15", "circuit": "Temperature 4" },
+        { "pin": "16", "circuit": "Temperature 3" }
+      ]
+    },
+    {
+      "label": "E-throttle",
+      "description": "8-pin, part number not stated by Link",
+      "pins": [
+        { "pin": "1", "circuit": "Signal ground" },
+        { "pin": "2", "circuit": "+5V out" },
+        { "pin": "3", "circuit": "Analog volt 9" },
+        { "pin": "4", "circuit": "Analog volt 8" },
+        { "pin": "5", "circuit": "Analog volt 7" },
+        { "pin": "6", "circuit": "Analog volt 6" },
+        { "pin": "7", "circuit": "Aux 10" },
+        { "pin": "8", "circuit": "Aux 9" }
+      ]
+    },
+    {
+      "label": "CAN",
+      "description": "JST 4-pin, Link cable CANJST4 101-0198",
+      "pins": [
+        { "pin": "1", "circuit": "Ground", "color": "brown" },
+        { "pin": "2", "circuit": "CAN low", "color": "green" },
+        { "pin": "3", "circuit": "CAN high", "color": "white" },
+        { "pin": "4", "circuit": "+14V", "color": "yellow" }
+      ]
+    }
+  ]
+}

@@ -1,6 +1,7 @@
 {
   "id": "aim-pdm08",
   "kind": "power",
+  "group": "aftermarket-device",
   "manufacturer": "AiM",
   "name": "PDM08",
   "notes": "Power outs 1 and 8 have two pins each. Out 1 is rated up to 25 A, out 8 up to 20 A with a series diode inside. The display and USB sockets are not here.",

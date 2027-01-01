@@ -1,0 +1,24 @@
+{
+  "id": "bosch-lsu-4-2",
+  "kind": "sensor",
+  "group": "factory-device",
+  "manufacturer": "Bosch",
+  "name": "LSU 4.2 wideband sensor",
+  "shortName": "LSU 4.2",
+  "notes": "Not the same pin order as the LSU 4.9.",
+  "source": { "title": "EMU Black user manual", "url": "https://www.ecumaster.com/files/EMU_BLACK/EMU_BLACK_manual.pdf" },
+  "connectors": [
+    {
+      "label": "6-pin",
+      "description": "The plug for the sensor, 6-pin",
+      "pins": [
+        { "pin": "1", "circuit": "Nernst cell (VS)" },
+        { "pin": "2", "circuit": "Calibration resistor (RCAL)" },
+        { "pin": "3", "circuit": "Heater +12V" },
+        { "pin": "4", "circuit": "Heater -" },
+        { "pin": "5", "circuit": "Virtual ground (VGND)" },
+        { "pin": "6", "circuit": "Pump current (IP)" }
+      ]
+    }
+  ]
+}

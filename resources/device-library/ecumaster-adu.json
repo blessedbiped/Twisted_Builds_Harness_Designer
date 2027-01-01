@@ -1,9 +1,10 @@
 {
   "id": "ecumaster-adu",
   "kind": "dash",
+  "group": "aftermarket-device",
   "manufacturer": "Ecumaster",
   "name": "ADU dash",
-  "notes": "The sheet does not say which screen sizes or revisions it covers. Compare it with the sheet for yours.",
+  "notes": "The sheet does not say which screen sizes or revisions it covers. Compare it with the sheet for yours. Ecumaster names only a 35-pin AMPSEAL; the standard black plug is 776164-1: confirm before ordering.",
   "source": { "title": "Pinout ADU, 2016", "url": "https://www.ecumaster.com/wp/wp-content/uploads/2016/11/Pinout-ADU.pdf" },
   "connectors": [
     {

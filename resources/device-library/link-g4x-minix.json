@@ -1,0 +1,37 @@
+{
+  "id": "link-g4x-minix",
+  "kind": "ecu",
+  "group": "aftermarket-ecu",
+  "manufacturer": "Link",
+  "name": "G4X MINIX plug-in, BMW Mini Cooper S, 2002-2006",
+  "shortName": "MINIX",
+  "notes": "BMW Mini Cooper S, 2002-2006. Link part number 209-4000. The factory plug goes straight into the ECU and is not here. Signal ground is for sensors isolated from the chassis only.",
+  "source": { "title": "Link G4X MINIX plug-in ECU manual", "url": "https://downloads.linkecu.com/docs/plugin-ecus/minix.pdf" },
+  "connectors": [
+    {
+      "label": "Expansion",
+      "description": "8-pin, Link XS loom 101-0106",
+      "pins": [
+        { "pin": "1", "circuit": "Signal ground" },
+        { "pin": "2", "circuit": "+5V out" },
+        { "pin": "3", "circuit": "Analog volt 11" },
+        { "pin": "4", "circuit": "Analog volt 10" },
+        { "pin": "5", "circuit": "Temperature 4" },
+        { "pin": "6", "circuit": "Digital 9" },
+        { "pin": "7", "circuit": "Digital 8" },
+        { "pin": "8", "circuit": "Aux 1" }
+      ]
+    },
+    {
+      "label": "CAN 1/RS232",
+      "description": "JST 5-pin, Link cable CANJST 101-0197",
+      "pins": [
+        { "pin": "1", "circuit": "Comms ground", "color": "brown" },
+        { "pin": "2", "circuit": "CAN 1 low", "color": "green" },
+        { "pin": "3", "circuit": "CAN 1 high", "color": "white" },
+        { "pin": "4", "circuit": "RS232-RX", "color": "gray" },
+        { "pin": "5", "circuit": "RS232-TX", "color": "yellow" }
+      ]
+    }
+  ]
+}

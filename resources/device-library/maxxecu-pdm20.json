@@ -1,6 +1,7 @@
 {
   "id": "maxxecu-pdm20",
   "kind": "power",
+  "group": "aftermarket-device",
   "manufacturer": "MaxxECU",
   "name": "PDM20",
   "notes": "MaxxECU allows 10 A a pin: wire all the pins of an output for its full current. Keep its sensor ground apart from the ECU's.",

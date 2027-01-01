@@ -1,0 +1,45 @@
+{
+  "id": "link-g4x-n350x",
+  "kind": "ecu",
+  "group": "aftermarket-ecu",
+  "manufacturer": "Link",
+  "name": "G4X N350X plug-in, Nissan 350Z VQ35DE, 2002-2006",
+  "shortName": "N350X",
+  "notes": "Nissan 350Z VQ35DE, 2002-2006. Link part number 210-4000. The factory plug goes straight into the ECU and is not here. Signal ground is for sensors isolated from the chassis only.",
+  "source": { "title": "Link G4X N350X plug-in ECU manual", "url": "https://downloads.linkecu.com/docs/plugin-ecus/n350x.pdf" },
+  "connectors": [
+    {
+      "label": "Expansion",
+      "description": "16-pin, Link XS loom 101-0106",
+      "pins": [
+        { "pin": "1", "circuit": "Signal ground" },
+        { "pin": "2", "circuit": "+5V out" },
+        { "pin": "3", "circuit": "Aux 15" },
+        { "pin": "4", "circuit": "Aux 14" },
+        { "pin": "5", "circuit": "Digital 8" },
+        { "pin": "6", "circuit": "Digital 9" },
+        { "pin": "7", "circuit": "" },
+        { "pin": "8", "circuit": "Analog volt 8" },
+        { "pin": "9", "circuit": "Signal ground" },
+        { "pin": "10", "circuit": "+5V out" },
+        { "pin": "11", "circuit": "Aux 8" },
+        { "pin": "12", "circuit": "Aux 16" },
+        { "pin": "13", "circuit": "" },
+        { "pin": "14", "circuit": "Digital 11" },
+        { "pin": "15", "circuit": "" },
+        { "pin": "16", "circuit": "Temperature 4" }
+      ]
+    },
+    {
+      "label": "CAN 1/RS232",
+      "description": "JST 5-pin, Link cable CANJST 101-0197",
+      "pins": [
+        { "pin": "1", "circuit": "Comms ground", "color": "brown" },
+        { "pin": "2", "circuit": "CAN 1 low", "color": "green" },
+        { "pin": "3", "circuit": "CAN 1 high", "color": "white" },
+        { "pin": "4", "circuit": "RS232-RX", "color": "gray" },
+        { "pin": "5", "circuit": "RS232-TX", "color": "yellow" }
+      ]
+    }
+  ]
+}

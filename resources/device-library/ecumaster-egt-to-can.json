@@ -1,0 +1,41 @@
+{
+  "id": "ecumaster-egt-to-can",
+  "kind": "can",
+  "group": "aftermarket-device",
+  "manufacturer": "Ecumaster",
+  "name": "EGT to CAN",
+  "notes": "Sensor pins take the thermocouple's positive wire (green on Ecumaster's probes) and the grounds its negative (white).",
+  "source": { "title": "EGT to CAN User Manual 2.1, 29 July 2024", "url": "https://www.ecumaster.com/files/EGT2CAN/EgtToCanManual.pdf" },
+  "connectors": [
+    {
+      "label": "CAN",
+      "description": "Round NC 4-pin, comes with the unit",
+      "pins": [
+        { "pin": "1", "circuit": "Ground" },
+        { "pin": "2", "circuit": "CAN high" },
+        { "pin": "3", "circuit": "CAN low" },
+        { "pin": "4", "circuit": "Switched +12V" }
+      ]
+    },
+    {
+      "label": "Thermocouples",
+      "description": "Screw terminals, 12-pin",
+      "partNumber": "5EDGK-3.81-12P",
+      "manufacturer": "Degson",
+      "pins": [
+        { "pin": "1", "circuit": "Sensor 1" },
+        { "pin": "2", "circuit": "Ground" },
+        { "pin": "3", "circuit": "Sensor 2" },
+        { "pin": "4", "circuit": "Sensor 3" },
+        { "pin": "5", "circuit": "Ground" },
+        { "pin": "6", "circuit": "Sensor 4" },
+        { "pin": "7", "circuit": "Sensor 5" },
+        { "pin": "8", "circuit": "Ground" },
+        { "pin": "9", "circuit": "Sensor 6" },
+        { "pin": "10", "circuit": "Sensor 7" },
+        { "pin": "11", "circuit": "Ground" },
+        { "pin": "12", "circuit": "Sensor 8" }
+      ]
+    }
+  ]
+}

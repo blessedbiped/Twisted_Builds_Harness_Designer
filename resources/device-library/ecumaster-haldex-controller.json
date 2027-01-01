@@ -1,0 +1,34 @@
+{
+  "id": "ecumaster-haldex-controller",
+  "kind": "other",
+  "group": "aftermarket-device",
+  "manufacturer": "Ecumaster",
+  "name": "Haldex controller",
+  "shortName": "Haldex",
+  "notes": "Fit a flyback diode across the oil pump, cathode to 12 V: without it the controller fails.",
+  "source": { "title": "Haldex Manual EN, wiring diagram", "url": "https://www.ecumaster.com/wp/wp-content/uploads/2016/11/HaldexManualEN.pdf" },
+  "connectors": [
+    {
+      "label": "16-pin",
+      "description": "16-pin, code not stated",
+      "pins": [
+        { "pin": "1", "circuit": "+12V" },
+        { "pin": "2", "circuit": "LED Out" },
+        { "pin": "3", "circuit": "Analog 2 In / Hand brake" },
+        { "pin": "4", "circuit": "Pot IN" },
+        { "pin": "5", "circuit": "Pot +5V" },
+        { "pin": "6", "circuit": "Analog 1 In" },
+        { "pin": "7", "circuit": "Switch" },
+        { "pin": "8", "circuit": "VSS Input" },
+        { "pin": "9", "circuit": "Ground" },
+        { "pin": "10", "circuit": "Stepper 1 A" },
+        { "pin": "11", "circuit": "Stepper 1 B" },
+        { "pin": "12", "circuit": "Stepper 2 A" },
+        { "pin": "13", "circuit": "Stepper 2 B" },
+        { "pin": "14", "circuit": "Temp. In" },
+        { "pin": "15", "circuit": "Oil Pump ground" },
+        { "pin": "16", "circuit": "Oil Pump Out" }
+      ]
+    }
+  ]
+}

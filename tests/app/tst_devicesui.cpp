@@ -94,7 +94,7 @@ private slots:
         QStringList problems;
         const std::vector<Device> &devices = libraryStore::builtInDevices(&problems);
         QVERIFY2(problems.isEmpty(), qPrintable(problems.join(u'\n')));
-        QVERIFY(devices.size() >= 50); // those the library started with
+        QVERIFY(devices.size() >= 204); // those of Loomwerks and of contributed_pinouts
         QSet<QString> ids;
         Harness h;
         for (const Device &d : devices) {
@@ -125,6 +125,75 @@ private slots:
         QCOMPARE(m150->plugs[0].pins[27].label, u"A28"_s);
         QCOMPARE(m150->plugs[0].pins[27].circuit, u"CAN 3 high"_s);
         QCOMPARE(m150->plugs[1].pins[12].circuit, u"Battery positive"_s); // B13
+    }
+
+    // Group, then maker, then device; the list can show one group or one kind.
+    void sortedByGroup()
+    {
+        DeviceDialog dialog{QString()};
+        const auto *tree = dialog.findChild<QTreeWidget *>();
+        QStringList groups;
+        for (int i = 0; i < tree->topLevelItemCount(); ++i)
+            groups << tree->topLevelItem(i)->text(0);
+        QCOMPARE(groups, (QStringList{u"Aftermarket ECUs"_s, u"Aftermarket devices"_s, u"Factory ECUs"_s,
+                                      u"Factory sensors and devices"_s}));
+        QCOMPARE(tree->topLevelItem(0)->child(0)->text(0), u"AEM"_s);
+        QCOMPARE(tree->topLevelItem(2)->child(0)->text(0), u"Audi"_s);
+        QCOMPARE(tree->topLevelItem(3)->child(0)->text(0), u"Bosch"_s);
+        QVERIFY(tree->topLevelItem(2)->isExpanded());
+        QVERIFY(!tree->topLevelItem(2)->child(0)->isExpanded()); // makers open once there is less to show
+
+        QComboBox *show = nullptr;
+        for (QComboBox *combo : dialog.findChildren<QComboBox *>())
+            if (combo->findText(u"Factory ECUs"_s) >= 0)
+                show = combo;
+        QVERIFY(show);
+        show->setCurrentIndex(show->findText(u"Factory ECUs"_s));
+        QCOMPARE(tree->topLevelItemCount(), 1);
+        QVERIFY(tree->topLevelItem(0)->child(0)->isExpanded());
+        QCOMPARE(dialog.device()->group, DeviceGroup::FactoryEcu);
+        show->setCurrentIndex(show->findText(u"Sensors"_s)); // a kind: in two groups
+        QCOMPARE(tree->topLevelItemCount(), 2);
+
+        // Its controller is inside the transmission.
+        QCOMPARE(byId(u"gm-6l80-6l90-transmission"_s)->group, DeviceGroup::FactoryEcu);
+        // The GDI driver works with an ECU but isn't one.
+        QCOMPARE(byId(u"ecumaster-gdi-driver"_s)->group, DeviceGroup::AftermarketDevice);
+        QCOMPARE(byId(u"motec-m150"_s)->group, DeviceGroup::AftermarketEcu);
+    }
+
+    // A saved device goes where its kind usually does, unless another group is picked.
+    void groupOfOwnDevice()
+    {
+        SaveDeviceDialog save(u"your library"_s, {});
+        const QList<QComboBox *> boxes = save.findChildren<QComboBox *>();
+        QCOMPARE(boxes.size(), 2);
+        QComboBox *kind = boxes[0], *group = boxes[1];
+        QCOMPARE(save.device().group, DeviceGroup::AftermarketEcu);
+        kind->setCurrentIndex(kind->findText(u"Dashes and displays"_s));
+        QCOMPARE(save.device().group, DeviceGroup::AftermarketDevice);
+        group->setCurrentIndex(group->findText(u"Factory sensors and devices"_s));
+        emit group->activated(group->currentIndex()); // as a click does
+        kind->setCurrentIndex(kind->findText(u"Sensors"_s));
+        QCOMPARE(save.device().group, DeviceGroup::FactoryDevice);
+        QCOMPARE(save.device().kind, DeviceKind::Sensor);
+    }
+
+    // Pins as the contributed sheets have them.
+    void contributed()
+    {
+        const Device *s3 = byId(u"haltech-nexus-s3"_s); // Haltech HT-182200 wiring diagram
+        QVERIFY(s3);
+        QCOMPARE(s3->plugs[0].partNumber, u"4-1437290-0"_s);
+        QCOMPARE(s3->plugs[0].pins[22].circuit, u"CAN 1 high"_s); // A23
+        QCOMPARE(s3->plugs[1].pins[27].circuit, u"AVI 11"_s);     // C28
+        const Device *mr2 = byId(u"toyota-3s-gte-ecu-st185-st205-sw20"_s);
+        QVERIFY(mr2);
+        QCOMPARE(mr2->group, DeviceGroup::FactoryEcu);
+        QVERIFY(mr2->notes.contains(u"the factory ECU has more"_s));
+        const Device *lsu = byId(u"bosch-lsu-4-9"_s);
+        QVERIFY(lsu);
+        QCOMPARE(lsu->plugs[0].pins[3].circuit, u"Heater +12V"_s);
     }
 
     void dialog()
@@ -395,6 +464,8 @@ private slots:
             QSKIP("TBH_SCREENSHOT_DIR not set");
         DeviceDialog dialog{QString()};
         dialog.show();
+        QTest::qWait(50);
+        QVERIFY(dialog.grab().save(dir + u"/device-groups.png"_s));
         for (const auto &[search, file] : {std::pair{u"nexus"_s, u"device-nexus"_s}, {u"ic-7"_s, u"device-ic7"_s},
                                            {u"bussmann"_s, u"device-bussmann"_s}}) {
             dialog.findChild<QLineEdit *>()->setText(search);

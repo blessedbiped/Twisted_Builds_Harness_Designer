@@ -1,6 +1,6 @@
 # Built-in connectors (unverified)
 
-Engine ECUs, transmission controllers, power boxes, CAN gateways and dashes, with the plugs a harness
+ECUs, transmission controllers, power boxes, CAN gateways, dashes and sensors, with the plugs a harness
 needs for them and the maker's pinout filled in (*Place > Add Built-in Connector...*). One JSON file per
 device. Every `*.json` file in this folder is built into the program.
 
@@ -19,6 +19,17 @@ Compared pin by pin with the maker's document while adding them (2026-12-31, 431
 MoTeC M150, MaxxECU GEN2 RACE, Holley Terminator X, AEM Infinity 506/508 and AiM PDM08 (35-pin plug).
 No differences found. The other devices, and the pin layout drawings, were not checked again.
 
+The other 154 devices, and some part numbers and plugs of the first 50, come from pinout spreadsheets
+contributed to this project (Ecumaster, Haltech, Link and AiM; added 2027-01-01). They were converted by a
+script and compared with the spreadsheets, **not** with the makers' documents, which each file links.
+
+- Where the spreadsheets and the first 50 describe the same device they agree, except for the Haltech
+  Nexus R5: the spreadsheet follows a newer drawing (revision 2.3, January 2026), and so does the file now.
+- The factory engine ECUs list only the pins that Ecumaster's plug-and-play adapters use. They are not full
+  factory pinouts; their notes say so. A transmission with its controller inside (GM 6L80/6L90) is a factory ECU.
+- Haltech and Link give the key shape of their Superseal plugs, or a kit number, but not TE's part number. It
+  follows from the key shape. Part numbers known only from a retailer are in the notes, not in `partNumber`.
+
 ## Adding a device
 
 To use a device of your own, no build is needed: see "Your own devices" in the main README. To ship one
@@ -36,6 +47,7 @@ file here under its `id`. Or write one by hand:
 {
   "id": "acme-box-5",
   "kind": "power",
+  "group": "aftermarket-device",
   "manufacturer": "Acme",
   "name": "Box 5 (2024)",
   "shortName": "Box 5",
@@ -63,7 +75,8 @@ file here under its `id`. Or write one by hand:
 | Key | |
 |---|---|
 | `id`, `manufacturer`, `name` | Needed. |
-| `kind` | `ecu`, `tcu`, `power`, `can`, `dash` or `other`. |
+| `kind` | `ecu`, `tcu`, `power`, `can`, `dash`, `sensor` or `other`. |
+| `group` | Where the list shows it: `aftermarket-ecu`, `aftermarket-device`, `factory-ecu` or `factory-device` (factory sensors and devices). Left out: `aftermarket-ecu` for an `ecu` or `tcu`, else `aftermarket-device`. |
 | `shortName` | For connector labels ("Box 5 A"). Left out: `name`. |
 | `notes` | Shown in the dialog and put in each connector's notes. Optional. |
 | `source` | The document the pinout was read from. `title` and an `https://` `url` are needed. |

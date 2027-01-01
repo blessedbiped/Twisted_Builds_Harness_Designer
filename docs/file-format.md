@@ -532,7 +532,8 @@ v0.1.3 ignores the key, and drops the prices if it saves the same library file.
 **Devices (v0.1.4, #31).** A device the user saved or imported is a `.json` file in a `devices` folder
 beside a parts library (`<app data>/devices/` for the personal library, `<folder>/devices/` for a
 shared one), named after its `id`. The format is that of the built-in ones, described in
-`resources/device-library/README.md`, except that `source` is optional. Nothing in a harness file refers
+`resources/device-library/README.md`, except that `source` is optional. `group` (how the
+list is sorted) may be left out: files saved before it was added get the usual one of their `kind`. Nothing in a harness file refers
 to a device: placing one makes ordinary connectors.
 
 **Assemblies (v0.1.3, #13).** An assembly is an ordinary `.tbh` file in this format, kept in

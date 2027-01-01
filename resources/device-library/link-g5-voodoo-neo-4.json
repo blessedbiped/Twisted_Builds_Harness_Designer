@@ -1,14 +1,17 @@
 {
   "id": "link-g5-voodoo-neo-4",
   "kind": "ecu",
+  "group": "aftermarket-ecu",
   "manufacturer": "Link",
   "name": "G5 Voodoo Neo 4",
-  "notes": "Wire colors are those of Link's own loom. B5 has to be fed for the H-bridges to work, and A6 has to be switched power.",
+  "notes": "Wire colors are those of Link's own loom. B5 has to be fed for the H-bridges to work, and A6 has to be switched power. Link states its own kit numbers; the Superseal part numbers follow from the key shapes.",
   "source": { "title": "Link knowledge base, G5 Voodoo Neo pinouts", "url": "https://kb.linkecu.com/ecu-kb/latest/g5-voodoo-neo-pinouts" },
   "connectors": [
     {
       "label": "A",
       "description": "Superseal 1.0, 34-pin, key A",
+      "partNumber": "4-1437290-0",
+      "manufacturer": "TE Connectivity",
       "face": {
         "rows": [
           "A1 A2 A3 A4 A5 A6 A7 A8 A9",
@@ -58,6 +61,8 @@
     {
       "label": "B",
       "description": "Superseal 1.0, 34-pin, key B",
+      "partNumber": "4-1437290-1",
+      "manufacturer": "TE Connectivity",
       "face": {
         "rows": [
           "B1 B2 B3 B4 B5 B6 B7 B8 B9",
@@ -113,6 +118,22 @@
         { "pin": "2", "circuit": "CAN 1 low", "color": "green" },
         { "pin": "3", "circuit": "CAN 1 high", "color": "white" },
         { "pin": "4", "circuit": "+14V out, 3 A", "color": "red" }
+      ]
+    },
+    {
+      "label": "Ethernet",
+      "description": "WEIPU, 8-pin",
+      "partNumber": "SF810B/P8",
+      "manufacturer": "WEIPU",
+      "pins": [
+        { "pin": "1", "circuit": "Ethernet, orange/white", "color": "orange/white" },
+        { "pin": "2", "circuit": "Ethernet, orange", "color": "orange" },
+        { "pin": "3", "circuit": "Ethernet, green/white", "color": "green/white" },
+        { "pin": "4", "circuit": "Ethernet, green", "color": "green" },
+        { "pin": "5", "circuit": "Ethernet, blue/white", "color": "blue/white" },
+        { "pin": "6", "circuit": "Ethernet, blue", "color": "blue" },
+        { "pin": "7", "circuit": "Ethernet, brown/white", "color": "brown/white" },
+        { "pin": "8", "circuit": "Ethernet, brown", "color": "brown" }
       ]
     }
   ]

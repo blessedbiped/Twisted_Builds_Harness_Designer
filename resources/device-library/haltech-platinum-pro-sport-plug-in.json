@@ -1,0 +1,62 @@
+{
+  "id": "haltech-platinum-pro-sport-plug-in",
+  "kind": "ecu",
+  "group": "aftermarket-ecu",
+  "manufacturer": "Haltech",
+  "name": "Platinum PRO / Sport Plug-in",
+  "shortName": "Platinum",
+  "notes": "Which inputs and outputs are free depends on the vehicle: see its quick start guide. Haltech warns that wiring the auxiliary plug wrong damages the ECU. The factory plugs go straight into the ECU. Wire colors are those of Haltech's own loom.",
+  "source": { "title": "Platinum PRO/Sport Plug-in Auxiliary I/O Harness HT-040003, revision 4", "url": "https://www.haltech.com/wp-admin/admin-ajax.php?action=ht_get_file&id=5d30ecb5506c256cc772deb9&op=1" },
+  "connectors": [
+    {
+      "label": "Aux",
+      "description": "16-pin Tyco, Haltech kit HT-030006",
+      "face": {
+        "rows": [
+          "8 7 6 5 4 3 2 1",
+          "16 15 14 13 12 11 10 9"
+        ],
+        "side": "wire", "source": "Haltech's wire-side drawing"
+      },
+      "pins": [
+        { "pin": "1", "circuit": "+5V", "color": "orange" },
+        { "pin": "2", "circuit": "AVI 1 (MAP)", "color": "yellow" },
+        { "pin": "3", "circuit": "AVI 2", "color": "orange/black" },
+        { "pin": "4", "circuit": "Signal ground", "color": "black/white" },
+        { "pin": "5", "circuit": "DPO 1", "color": "violet/black" },
+        { "pin": "6", "circuit": "DPO 2", "color": "violet/brown" },
+        { "pin": "7", "circuit": "DPI 1", "color": "gray, shielded" },
+        { "pin": "8", "circuit": "+13.8V", "color": "red" },
+        { "pin": "9", "circuit": "+5V", "color": "orange" },
+        { "pin": "10", "circuit": "AVI 3", "color": "gray" },
+        { "pin": "11", "circuit": "AVI 4", "color": "gray/black" },
+        { "pin": "12", "circuit": "Signal ground", "color": "black/white" },
+        { "pin": "13", "circuit": "DSO 1", "color": "violet/red" },
+        { "pin": "14", "circuit": "DSO 2", "color": "violet/orange" },
+        { "pin": "15", "circuit": "" },
+        { "pin": "16", "circuit": "+13.8V", "color": "red" }
+      ]
+    },
+    {
+      "label": "CAN",
+      "description": "8-pin black Tyco, Haltech cables HT-130031 and HT-130040",
+      "face": {
+        "rows": [
+          "4 3 2 1",
+          "8 7 6 5"
+        ],
+        "side": "wire", "source": "Haltech's wire-side drawing"
+      },
+      "pins": [
+        { "pin": "1", "circuit": "Ground", "color": "black" },
+        { "pin": "2", "circuit": "CAN low", "color": "blue" },
+        { "pin": "3", "circuit": "CAN low", "color": "green" },
+        { "pin": "4", "circuit": "+12V", "color": "red" },
+        { "pin": "5", "circuit": "" },
+        { "pin": "6", "circuit": "CAN low", "color": "blue" },
+        { "pin": "7", "circuit": "CAN high", "color": "white" },
+        { "pin": "8", "circuit": "CAN high", "color": "orange" }
+      ]
+    }
+  ]
+}

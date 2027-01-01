@@ -1,0 +1,79 @@
+{
+  "id": "haltech-nexus-ti4l",
+  "kind": "tcu",
+  "group": "aftermarket-ecu",
+  "manufacturer": "Haltech",
+  "name": "Nexus Ti4L transmission interface",
+  "shortName": "Ti4L",
+  "notes": "For GM 4L series transmissions. The functions of its pins are fixed. Wire colors are those of Haltech's own loom.",
+  "source": { "title": "Haltech knowledge base article Nexus Ti4L, pinout table", "url": "https://support.haltech.com/portal/en/kb/articles/nexus-ti4l-transmission-interface-kit-suits-gm-4l-series" },
+  "connectors": [
+    {
+      "label": "34-pin",
+      "description": "Superseal 1.0, 34-pin, key B",
+      "partNumber": "4-1437290-1",
+      "manufacturer": "TE Connectivity",
+      "face": {
+        "rows": [
+          "1 2 3 4 5 6 7 8 9",
+          "10 11 12 13 14 15 16 17",
+          "18 19 20 21 22 23 24 25",
+          "26 27 28 29 30 31 32 33 34"
+        ],
+        "side": "wire", "latch": "top", "source": "Haltech's drawing"
+      },
+      "pins": [
+        { "pin": "1", "circuit": "CAN high", "color": "white" },
+        { "pin": "2", "circuit": "CAN low", "color": "blue" },
+        { "pin": "3", "circuit": "+12V switched", "color": "pink/red" },
+        { "pin": "4", "circuit": "Power ground", "color": "black" },
+        { "pin": "5", "circuit": "Power ground", "color": "black" },
+        { "pin": "6", "circuit": "" },
+        { "pin": "7", "circuit": "Output 1", "color": "brown/black" },
+        { "pin": "8", "circuit": "Output 2", "color": "brown/red" },
+        { "pin": "9", "circuit": "Output 3", "color": "brown/green" },
+        { "pin": "10", "circuit": "" },
+        { "pin": "11", "circuit": "" },
+        { "pin": "12", "circuit": "" },
+        { "pin": "13", "circuit": "" },
+        { "pin": "14", "circuit": "" },
+        { "pin": "15", "circuit": "+5V", "color": "orange" },
+        { "pin": "16", "circuit": "" },
+        { "pin": "17", "circuit": "" },
+        { "pin": "18", "circuit": "Input 3", "color": "gray/brown" },
+        { "pin": "19", "circuit": "Input 4", "color": "gray/red" },
+        { "pin": "20", "circuit": "Input 5", "color": "gray/orange" },
+        { "pin": "21", "circuit": "Input 6", "color": "gray/yellow" },
+        { "pin": "22", "circuit": "Input 1", "color": "white" },
+        { "pin": "23", "circuit": "Input 2", "color": "white/yellow" },
+        { "pin": "24", "circuit": "" },
+        { "pin": "25", "circuit": "" },
+        { "pin": "26", "circuit": "Sensor ground", "color": "black/gray" },
+        { "pin": "27", "circuit": "Sensor ground", "color": "black/gray" },
+        { "pin": "28", "circuit": "Sensor ground", "color": "black/gray" },
+        { "pin": "29", "circuit": "Sensor ground", "color": "black/gray" },
+        { "pin": "30", "circuit": "" },
+        { "pin": "31", "circuit": "" },
+        { "pin": "32", "circuit": "Output 4", "color": "brown/pink" },
+        { "pin": "33", "circuit": "Output 5", "color": "pink/red" },
+        { "pin": "34", "circuit": "Output 6", "color": "pink/brown" }
+      ]
+    },
+    {
+      "label": "ECU loom",
+      "description": "DTM 8-pin, goes to the Rebel loom's transmission breakout",
+      "partNumber": "DTM06-8S",
+      "manufacturer": "TE Connectivity",
+      "pins": [
+        { "pin": "1", "circuit": "+12V switched" },
+        { "pin": "2", "circuit": "Power ground" },
+        { "pin": "3", "circuit": "CAN high" },
+        { "pin": "4", "circuit": "CAN low" },
+        { "pin": "5", "circuit": "Vehicle speed sensor" },
+        { "pin": "6", "circuit": "" },
+        { "pin": "7", "circuit": "" },
+        { "pin": "8", "circuit": "Vehicle speed sensor ground" }
+      ]
+    }
+  ]
+}

@@ -1,6 +1,7 @@
 {
   "id": "rejsacan-v6",
   "kind": "can",
+  "group": "aftermarket-device",
   "manufacturer": "RejsaCAN",
   "name": "v6.0 (ESP32-C6, two buses)",
   "shortName": "RejsaCAN v6",

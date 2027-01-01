@@ -1,0 +1,100 @@
+{
+  "id": "haltech-tca-8",
+  "kind": "can",
+  "group": "aftermarket-device",
+  "manufacturer": "Haltech",
+  "name": "TCA-8 thermocouple amplifier",
+  "shortName": "TCA-8",
+  "notes": "Wire colors are those of Haltech's own loom.",
+  "source": { "title": "Haltech Thermocouple Amplifier Quick Start Guide V1.3, appendix figures 5 and 6", "url": "https://www.haltech.com/wp-admin/admin-ajax.php?action=ht_get_file&id=5d8998e4ee9bb8781e4ea282&op=1" },
+  "connectors": [
+    {
+      "label": "CAN",
+      "description": "DTM 4-pin. The supplied cable ends in a DTM06-4S",
+      "pins": [
+        { "pin": "1", "circuit": "+12V", "color": "red" },
+        { "pin": "2", "circuit": "Ground", "color": "black" },
+        { "pin": "3", "circuit": "CAN high", "color": "white" },
+        { "pin": "4", "circuit": "CAN low", "color": "blue" }
+      ]
+    },
+    {
+      "label": "Box",
+      "description": "8-way round plug on the supplied cable",
+      "pins": [
+        { "pin": "1", "circuit": "+12V", "color": "red" },
+        { "pin": "2", "circuit": "Ground", "color": "black" },
+        { "pin": "3", "circuit": "CAN high", "color": "white" },
+        { "pin": "4", "circuit": "CAN low", "color": "blue" },
+        { "pin": "5", "circuit": "" },
+        { "pin": "6", "circuit": "" },
+        { "pin": "7", "circuit": "" },
+        { "pin": "8", "circuit": "" }
+      ]
+    },
+    {
+      "label": "CH 1",
+      "description": "Type K thermocouple plug",
+      "pins": [
+        { "pin": "+", "circuit": "Thermocouple 1 +" },
+        { "pin": "-", "circuit": "Thermocouple 1 -" }
+      ]
+    },
+    {
+      "label": "CH 2",
+      "description": "Type K thermocouple plug",
+      "pins": [
+        { "pin": "+", "circuit": "Thermocouple 2 +" },
+        { "pin": "-", "circuit": "Thermocouple 2 -" }
+      ]
+    },
+    {
+      "label": "CH 3",
+      "description": "Type K thermocouple plug",
+      "pins": [
+        { "pin": "+", "circuit": "Thermocouple 3 +" },
+        { "pin": "-", "circuit": "Thermocouple 3 -" }
+      ]
+    },
+    {
+      "label": "CH 4",
+      "description": "Type K thermocouple plug",
+      "pins": [
+        { "pin": "+", "circuit": "Thermocouple 4 +" },
+        { "pin": "-", "circuit": "Thermocouple 4 -" }
+      ]
+    },
+    {
+      "label": "CH 5",
+      "description": "Type K thermocouple plug",
+      "pins": [
+        { "pin": "+", "circuit": "Thermocouple 5 +" },
+        { "pin": "-", "circuit": "Thermocouple 5 -" }
+      ]
+    },
+    {
+      "label": "CH 6",
+      "description": "Type K thermocouple plug",
+      "pins": [
+        { "pin": "+", "circuit": "Thermocouple 6 +" },
+        { "pin": "-", "circuit": "Thermocouple 6 -" }
+      ]
+    },
+    {
+      "label": "CH 7",
+      "description": "Type K thermocouple plug",
+      "pins": [
+        { "pin": "+", "circuit": "Thermocouple 7 +" },
+        { "pin": "-", "circuit": "Thermocouple 7 -" }
+      ]
+    },
+    {
+      "label": "CH 8",
+      "description": "Type K thermocouple plug",
+      "pins": [
+        { "pin": "+", "circuit": "Thermocouple 8 +" },
+        { "pin": "-", "circuit": "Thermocouple 8 -" }
+      ]
+    }
+  ]
+}

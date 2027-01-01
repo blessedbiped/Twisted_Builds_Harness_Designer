@@ -1,14 +1,17 @@
 {
   "id": "haltech-ic-7",
   "kind": "dash",
+  "group": "aftermarket-device",
   "manufacturer": "Haltech",
   "name": "iC-7 dash",
-  "notes": "Functions as Haltech's own harness HT-060300 uses them. Pins its guide leaves empty get a function with later firmware: choose yours when you add the dash. The dash does not ground the engine.",
+  "notes": "Functions as Haltech's own harness HT-060300 uses them. Pins its guide leaves empty get a function with later firmware: choose yours when you add the dash. The dash does not ground the engine. The Superseal part numbers follow from the key shapes in the drawing.",
   "source": { "title": "HT-060300 quick start guide, page 10", "url": "https://cdn.shopify.com/s/files/1/0018/4257/7517/files/HT-060300_QSG_ONLINE.pdf" },
   "connectors": [
     {
       "label": "34-pin",
       "description": "Superseal 34-pin",
+      "partNumber": "4-1437290-1",
+      "manufacturer": "TE Connectivity",
       "face": {
         "rows": [
           "A1 A2 A3 A4 A5 A6 A7 A8 A9",

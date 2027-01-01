@@ -1,0 +1,48 @@
+{
+  "id": "ecumaster-emu-black-plug-in-lotus-2zr-fe",
+  "kind": "ecu",
+  "group": "aftermarket-ecu",
+  "manufacturer": "Ecumaster",
+  "name": "EMU Black plug-in, Lotus 2ZR-FE",
+  "shortName": "EMU Lotus",
+  "notes": "The extension plugs; the factory plug goes straight into the ECU. CSB pins are for the CAN switch board.",
+  "source": { "title": "EMU Black PnP manual, Lotus 2ZR-FE", "url": "https://www.ecumaster.com/wp/wp-content/uploads/2022/01/Extension-wiring-pinout.pdf" },
+  "connectors": [
+    {
+      "label": "Black",
+      "description": "12-pin, code not stated",
+      "pins": [
+        { "pin": "1", "circuit": "+5V" },
+        { "pin": "2", "circuit": "CSB_A6" },
+        { "pin": "3", "circuit": "CSB_A7" },
+        { "pin": "4", "circuit": "CSB_A8" },
+        { "pin": "5", "circuit": "AGND" },
+        { "pin": "6", "circuit": "WBO_HTR" },
+        { "pin": "7", "circuit": "WBO.IP" },
+        { "pin": "8", "circuit": "WBO.VS" },
+        { "pin": "9", "circuit": "WBO.RCAL" },
+        { "pin": "10", "circuit": "WBO.VGND" },
+        { "pin": "11", "circuit": "+12V RELAY" },
+        { "pin": "12", "circuit": "PGND" }
+      ]
+    },
+    {
+      "label": "Gray",
+      "description": "12-pin, code not stated",
+      "pins": [
+        { "pin": "1", "circuit": "CAN high" },
+        { "pin": "2", "circuit": "CAN low" },
+        { "pin": "3", "circuit": "RS232 TXD" },
+        { "pin": "4", "circuit": "RS232 RXD" },
+        { "pin": "5", "circuit": "FLEX FUEL" },
+        { "pin": "6", "circuit": "AGND" },
+        { "pin": "7", "circuit": "AIN6" },
+        { "pin": "8", "circuit": "AIN5" },
+        { "pin": "9", "circuit": "EGT2" },
+        { "pin": "10", "circuit": "EGT1" },
+        { "pin": "11", "circuit": "+5V" },
+        { "pin": "12", "circuit": "AGND" }
+      ]
+    }
+  ]
+}

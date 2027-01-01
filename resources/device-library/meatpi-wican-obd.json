@@ -1,6 +1,7 @@
 {
   "id": "meatpi-wican-obd",
   "kind": "can",
+  "group": "aftermarket-device",
   "manufacturer": "MeatPi",
   "name": "WiCAN OBD",
   "notes": "It plugs into an OBD-II socket, so this is the socket to wire for it.",

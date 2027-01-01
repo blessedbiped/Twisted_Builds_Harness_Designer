@@ -1,0 +1,63 @@
+{
+  "id": "haltech-nexus-plug-in-nissan-skyline-gt-r",
+  "kind": "ecu",
+  "group": "aftermarket-ecu",
+  "manufacturer": "Haltech",
+  "name": "Nexus Plug-in, Nissan Skyline GT-R",
+  "shortName": "Nexus Plug-in",
+  "notes": "Nissan Skyline R32, R33, R34 GT-R. The factory plug goes straight into the ECU and is not here. CAN pin numbers are Haltech's usual DTM-4 order. Wire colors are those of Haltech's own loom.",
+  "source": { "title": "Haltech knowledge base, Nexus Plug-in ECU for Nissan Skyline GT-R", "url": "https://support.haltech.com/portal/en/kb/articles/nexus-plug-in-ecu-nissan-skyline-r32-r33-r34-gt-r" },
+  "connectors": [
+    {
+      "label": "Aux",
+      "description": "26-pin, 2 rows; part number not stated by Haltech",
+      "face": {
+        "rows": [
+          "1 2 3 4 5 6 7 8 9 10 11 12 13",
+          "14 15 16 17 18 19 20 21 22 23 24 25 26"
+        ],
+        "side": "wire", "source": "Haltech's drawing"
+      },
+      "pins": [
+        { "pin": "1", "circuit": "DPO 1", "color": "violet/black" },
+        { "pin": "2", "circuit": "DPO 3", "color": "violet/red" },
+        { "pin": "3", "circuit": "Aux power (+12V switched)", "color": "red" },
+        { "pin": "4", "circuit": "Sensor ground", "color": "black/white" },
+        { "pin": "5", "circuit": "SPI 1", "color": "gray/brown" },
+        { "pin": "6", "circuit": "SPI 3", "color": "gray/orange" },
+        { "pin": "7", "circuit": "HBO 1", "color": "brown/black" },
+        { "pin": "8", "circuit": "AVI 1", "color": "white" },
+        { "pin": "9", "circuit": "AVI 3", "color": "white/gray" },
+        { "pin": "10", "circuit": "Sensor ground", "color": "black/white" },
+        { "pin": "11", "circuit": "Wideband 1 Heater +", "color": "gray" },
+        { "pin": "12", "circuit": "Wideband 1 Input", "color": "yellow" },
+        { "pin": "13", "circuit": "Wideband 1 Pump", "color": "red" },
+        { "pin": "14", "circuit": "DPO 2", "color": "violet/brown" },
+        { "pin": "15", "circuit": "DPO 4", "color": "violet/orange" },
+        { "pin": "16", "circuit": "Aux power (+12V switched)", "color": "red" },
+        { "pin": "17", "circuit": "Sensor +5V DC", "color": "orange" },
+        { "pin": "18", "circuit": "SPI 2", "color": "gray/red" },
+        { "pin": "19", "circuit": "SPI 4", "color": "gray/yellow" },
+        { "pin": "20", "circuit": "HBO 2", "color": "brown/red" },
+        { "pin": "21", "circuit": "AVI 2", "color": "white/yellow" },
+        { "pin": "22", "circuit": "AVI 4", "color": "white/violet" },
+        { "pin": "23", "circuit": "Sensor +5V DC", "color": "orange" },
+        { "pin": "24", "circuit": "Wideband 1 Nernst", "color": "black" },
+        { "pin": "25", "circuit": "Wideband 1 Heater -", "color": "white" },
+        { "pin": "26", "circuit": "Wideband 1 Cal", "color": "green" }
+      ]
+    },
+    {
+      "label": "CAN",
+      "description": "DTM 4-pin, CAN port on the ECU",
+      "partNumber": "DTM06-4S",
+      "manufacturer": "TE Connectivity",
+      "pins": [
+        { "pin": "1", "circuit": "+12V" },
+        { "pin": "2", "circuit": "Ground" },
+        { "pin": "3", "circuit": "CAN high" },
+        { "pin": "4", "circuit": "CAN low" }
+      ]
+    }
+  ]
+}

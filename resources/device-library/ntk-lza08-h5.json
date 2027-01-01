@@ -1,0 +1,26 @@
+{
+  "id": "ntk-lza08-h5",
+  "kind": "sensor",
+  "group": "factory-device",
+  "manufacturer": "NTK",
+  "name": "LZA08-H5 wideband sensor",
+  "shortName": "NTK",
+  "notes": "Wire colors are those of Haltech's adaptor loom.",
+  "source": { "title": "CAN Wideband Controller WB1 / WB2 Quick Start Guide", "url": "https://www.haltech.com/wp-admin/admin-ajax.php?action=ht_get_file&id=67f7594676b6bd23e5043bba&op=1" },
+  "connectors": [
+    {
+      "label": "8-pin",
+      "description": "The plug for the sensor, 8-pin",
+      "pins": [
+        { "pin": "1", "circuit": "Heater -", "color": "white" },
+        { "pin": "2", "circuit": "Heater +", "color": "gray" },
+        { "pin": "3", "circuit": "Pump", "color": "red" },
+        { "pin": "4", "circuit": "Cal", "color": "green" },
+        { "pin": "5", "circuit": "" },
+        { "pin": "6", "circuit": "Nernst", "color": "black" },
+        { "pin": "7", "circuit": "Pump", "color": "red" },
+        { "pin": "8", "circuit": "Input", "color": "yellow" }
+      ]
+    }
+  ]
+}

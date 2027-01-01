@@ -1,0 +1,29 @@
+{
+  "id": "ecumaster-emu-black-plug-in-lotus-elise-2zz-ge",
+  "kind": "ecu",
+  "group": "aftermarket-ecu",
+  "manufacturer": "Ecumaster",
+  "name": "EMU Black plug-in, Lotus Elise 2ZZ-GE",
+  "shortName": "EMU Elise",
+  "notes": "Only the factory plug's spare terminals that get a function. The manual gives terminal 3A twice, as knock sensor 2 and as WBO Vs: check before connecting.",
+  "source": { "title": "EMU Black PnP manual, Lotus 2ZZ-GE", "url": "https://www.ecumaster.com/wp/wp-content/uploads/2024/07/Lotus2ZZ_PNP_manual.pdf" },
+  "connectors": [
+    {
+      "label": "ECU",
+      "description": "Spare terminals of the factory ECU plug",
+      "pins": [
+        { "pin": "1G", "circuit": "EGT Input 1" },
+        { "pin": "2C", "circuit": "RS232 Tx" },
+        { "pin": "3A", "circuit": "Knock sensor 2 / WBO Vs" },
+        { "pin": "3C", "circuit": "RS232 Rx" },
+        { "pin": "3D", "circuit": "WBO RCal" },
+        { "pin": "3F", "circuit": "EGT Input 2" },
+        { "pin": "3G", "circuit": "+12V (wideband heater)" },
+        { "pin": "3K", "circuit": "WBO heater" },
+        { "pin": "3L", "circuit": "Flex Fuel Input" },
+        { "pin": "4E", "circuit": "WBO Ip" },
+        { "pin": "4F", "circuit": "WBO VGnd" }
+      ]
+    }
+  ]
+}

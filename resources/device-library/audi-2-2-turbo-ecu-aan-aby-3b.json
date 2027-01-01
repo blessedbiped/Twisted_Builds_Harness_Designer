@@ -1,0 +1,52 @@
+{
+  "id": "audi-2-2-turbo-ecu-aan-aby-3b",
+  "kind": "ecu",
+  "group": "factory-ecu",
+  "manufacturer": "Audi",
+  "name": "2.2 turbo ECU (AAN, ABY, 3B)",
+  "shortName": "Audi 2.2T ECU",
+  "notes": "Only the pins Ecumaster's plug-and-play adapter uses, as its manual names them; the factory ECU has more. The ECU connector's part number is not stated. Check against the factory wiring diagram.",
+  "source": { "title": "Ecumaster interconnector manual for the EMU Classic, Audi 2.2T", "url": "https://www.ecumaster.com/wp/wp-content/uploads/2016/11/manual_AUDI_AAN_3B.pdf" },
+  "connectors": [
+    {
+      "label": "ECU",
+      "description": "Factory ECU plug, pins used by the adapter",
+      "pins": [
+        { "pin": "1", "circuit": "Ignition 1" },
+        { "pin": "2", "circuit": "Ignition 2" },
+        { "pin": "3", "circuit": "Fuel Pump, Injectors Relay" },
+        { "pin": "4", "circuit": "ISSV Idle Air Control Valve" },
+        { "pin": "6", "circuit": "A/C Control" },
+        { "pin": "8", "circuit": "Camshaft position sensor 2" },
+        { "pin": "10", "circuit": "Engine ground" },
+        { "pin": "11", "circuit": "Knock sensor 1 (1,2,3)" },
+        { "pin": "12", "circuit": "Sensor power (TPS, PRESS)" },
+        { "pin": "14", "circuit": "Power ground" },
+        { "pin": "16", "circuit": "Injector 5" },
+        { "pin": "17", "circuit": "Injector 2" },
+        { "pin": "19", "circuit": "Power ground" },
+        { "pin": "20", "circuit": "Ignition 4" },
+        { "pin": "21", "circuit": "Ignition 5" },
+        { "pin": "22", "circuit": "MIL" },
+        { "pin": "23", "circuit": "Ignition 3" },
+        { "pin": "24", "circuit": "Power ground" },
+        { "pin": "27", "circuit": "Power supply" },
+        { "pin": "28", "circuit": "Oxygen sensor" },
+        { "pin": "29", "circuit": "Knock sensor 2 (4,5)" },
+        { "pin": "30", "circuit": "Sensor ground" },
+        { "pin": "33", "circuit": "EBC Solenoid" },
+        { "pin": "34", "circuit": "Injector 3" },
+        { "pin": "35", "circuit": "Injector 4" },
+        { "pin": "36", "circuit": "Injector 1" },
+        { "pin": "40", "circuit": "Tacho" },
+        { "pin": "44", "circuit": "Intake air temp" },
+        { "pin": "45", "circuit": "Water temp" },
+        { "pin": "47", "circuit": "Crankshaft position sensor 1" },
+        { "pin": "48", "circuit": "Sensor ground" },
+        { "pin": "49", "circuit": "Crankshaft position sensor" },
+        { "pin": "50", "circuit": "Speed sensor" },
+        { "pin": "53", "circuit": "TPS in" }
+      ]
+    }
+  ]
+}

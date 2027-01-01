@@ -1,0 +1,101 @@
+{
+  "id": "haltech-elite-rem",
+  "kind": "can",
+  "group": "aftermarket-device",
+  "manufacturer": "Haltech",
+  "name": "Elite REM",
+  "notes": "Expansion module, only for use with an Elite 2500. The drawing does not state the keyways: check them before ordering plugs. Wire colors are those of Haltech's own loom.",
+  "source": { "title": "Race Expansion Module Add a REM Harness HT-142001, revision A, 14 June 2016", "url": "https://www.haltech.com/wp-admin/admin-ajax.php?action=ht_get_file&id=5d227cb2506c252d57726f6f&op=1" },
+  "connectors": [
+    {
+      "label": "A",
+      "description": "Superseal 1.0, 34-pin",
+      "face": {
+        "rows": [
+          "A1 A2 A3 A4 A5 A6 A7 A8 A9",
+          "A10 A11 A12 A13 A14 A15 A16 A17",
+          "A18 A19 A20 A21 A22 A23 A24 A25",
+          "A26 A27 A28 A29 A30 A31 A32 A33 A34"
+        ],
+        "side": "wire", "latch": "top", "source": "Haltech's drawing"
+      },
+      "pins": [
+        { "pin": "A1", "circuit": "REM DPO 2", "color": "violet/brown" },
+        { "pin": "A2", "circuit": "REM AVI 4", "color": "orange/yellow" },
+        { "pin": "A3", "circuit": "Watchdog", "color": "yellow/black" },
+        { "pin": "A4", "circuit": "" },
+        { "pin": "A5", "circuit": "" },
+        { "pin": "A6", "circuit": "" },
+        { "pin": "A7", "circuit": "" },
+        { "pin": "A8", "circuit": "" },
+        { "pin": "A9", "circuit": "+5V DC", "color": "orange" },
+        { "pin": "A10", "circuit": "Battery ground", "color": "black" },
+        { "pin": "A11", "circuit": "Battery ground", "color": "black" },
+        { "pin": "A12", "circuit": "+8V DC", "color": "orange/white" },
+        { "pin": "A13", "circuit": "" },
+        { "pin": "A14", "circuit": "REM AVI 10", "color": "white" },
+        { "pin": "A15", "circuit": "REM AVI 9", "color": "yellow" },
+        { "pin": "A16", "circuit": "REM AVI 2", "color": "orange/black" },
+        { "pin": "A17", "circuit": "REM AVI 3", "color": "orange/red" },
+        { "pin": "A18", "circuit": "REM DPO 1", "color": "violet/black" },
+        { "pin": "A19", "circuit": "REM Injector 1", "color": "blue" },
+        { "pin": "A20", "circuit": "REM Injector 2", "color": "blue/black" },
+        { "pin": "A21", "circuit": "REM Injector 3", "color": "blue/brown" },
+        { "pin": "A22", "circuit": "REM Injector 4", "color": "blue/red" },
+        { "pin": "A23", "circuit": "REM DPO 3", "color": "violet/red" },
+        { "pin": "A24", "circuit": "REM INJ enable (DPO 5)", "color": "black/yellow" },
+        { "pin": "A25", "circuit": "" },
+        { "pin": "A26", "circuit": "Injection power REM flyback", "color": "red/blue" },
+        { "pin": "A27", "circuit": "REM Injector 5", "color": "blue/orange" },
+        { "pin": "A28", "circuit": "REM Injector 6", "color": "blue/yellow" },
+        { "pin": "A29", "circuit": "REM Injector 7", "color": "blue/green" },
+        { "pin": "A30", "circuit": "REM Injector 8", "color": "blue/violet" },
+        { "pin": "A31", "circuit": "REM DPO 5", "color": "green" },
+        { "pin": "A32", "circuit": "REM DPO 6", "color": "green/black" },
+        { "pin": "A33", "circuit": "REM DPO 7", "color": "green/brown" },
+        { "pin": "A34", "circuit": "REM DPO 8", "color": "green/red" }
+      ]
+    },
+    {
+      "label": "B",
+      "description": "Superseal 1.0, 26-pin",
+      "face": {
+        "rows": [
+          "B1 B2 B3 B4 B5 B6 B7",
+          "B8 B9 B10 B11 B12 B13",
+          "B14 B15 B16 B17 B18 B19",
+          "B20 B21 B22 B23 B24 B25 B26"
+        ],
+        "side": "wire", "latch": "top", "source": "Haltech's drawing"
+      },
+      "pins": [
+        { "pin": "B1", "circuit": "REM DPI 5", "color": "gray/blue, shielded" },
+        { "pin": "B2", "circuit": "REM DPI 6", "color": "gray/green, shielded" },
+        { "pin": "B3", "circuit": "REM AVI 7", "color": "gray" },
+        { "pin": "B4", "circuit": "REM AVI 8", "color": "violet" },
+        { "pin": "B5", "circuit": "" },
+        { "pin": "B6", "circuit": "" },
+        { "pin": "B7", "circuit": "REM DPI 4", "color": "gray/red, shielded" },
+        { "pin": "B8", "circuit": "REM DPI 1", "color": "gray, shielded" },
+        { "pin": "B9", "circuit": "REM DPI 2", "color": "gray/black, shielded" },
+        { "pin": "B10", "circuit": "REM DPI 3", "color": "gray/brown, shielded" },
+        { "pin": "B11", "circuit": "+13.8V DC switched from Elite 2500", "color": "red/white" },
+        { "pin": "B12", "circuit": "REM AVI 6", "color": "gray/orange, shielded" },
+        { "pin": "B13", "circuit": "REM AVI 1", "color": "gray/yellow, shielded" },
+        { "pin": "B14", "circuit": "Signal ground", "color": "black/white" },
+        { "pin": "B15", "circuit": "Signal ground", "color": "black/white" },
+        { "pin": "B16", "circuit": "Signal ground", "color": "black/white" },
+        { "pin": "B17", "circuit": "" },
+        { "pin": "B18", "circuit": "" },
+        { "pin": "B19", "circuit": "REM DPO 4", "color": "violet/orange" },
+        { "pin": "B20", "circuit": "REM AVI 5", "color": "orange/green" },
+        { "pin": "B21", "circuit": "" },
+        { "pin": "B22", "circuit": "" },
+        { "pin": "B23", "circuit": "CAN high", "color": "white" },
+        { "pin": "B24", "circuit": "CAN low", "color": "blue" },
+        { "pin": "B25", "circuit": "" },
+        { "pin": "B26", "circuit": "" }
+      ]
+    }
+  ]
+}

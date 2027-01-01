@@ -1,0 +1,43 @@
+{
+  "id": "ecumaster-dual-h-bridge",
+  "kind": "other",
+  "group": "aftermarket-device",
+  "manufacturer": "Ecumaster",
+  "name": "Dual H-Bridge",
+  "notes": "Use these pin names, from the manual's drawing: the marks on the plug can differ. Always wire A1, B1 and C1, and A8, B8 and C8.",
+  "source": { "title": "Dual H-Bridge User Manual, 7 December 2026", "url": "https://www.ecumaster.com/files/devices/h-bridge/h-bridgeManual.pdf" },
+  "connectors": [
+    {
+      "label": "24-pin",
+      "description": "Sicma / FCI 24-pin",
+      "partNumber": "211PC249S8053",
+      "manufacturer": "Aptiv",
+      "pins": [
+        { "pin": "A1", "circuit": "Signal ground" },
+        { "pin": "A2", "circuit": "Input 1" },
+        { "pin": "A3", "circuit": "Input 3" },
+        { "pin": "A4", "circuit": "H-Bridge 1 A" },
+        { "pin": "A5", "circuit": "H-Bridge 1 B" },
+        { "pin": "A6", "circuit": "H-Bridge 2 A" },
+        { "pin": "A7", "circuit": "H-Bridge 2 B" },
+        { "pin": "A8", "circuit": "VBat" },
+        { "pin": "B1", "circuit": "Power ground" },
+        { "pin": "B2", "circuit": "Input 2" },
+        { "pin": "B3", "circuit": "Input 4" },
+        { "pin": "B4", "circuit": "H-Bridge 1 A" },
+        { "pin": "B5", "circuit": "H-Bridge 1 B" },
+        { "pin": "B6", "circuit": "H-Bridge 2 A" },
+        { "pin": "B7", "circuit": "H-Bridge 2 B" },
+        { "pin": "B8", "circuit": "VBat" },
+        { "pin": "C1", "circuit": "Power ground" },
+        { "pin": "C2", "circuit": "Signal ground" },
+        { "pin": "C3", "circuit": "Sensor +5V" },
+        { "pin": "C4", "circuit": "" },
+        { "pin": "C5", "circuit": "" },
+        { "pin": "C6", "circuit": "CAN low" },
+        { "pin": "C7", "circuit": "CAN high" },
+        { "pin": "C8", "circuit": "VBat" }
+      ]
+    }
+  ]
+}

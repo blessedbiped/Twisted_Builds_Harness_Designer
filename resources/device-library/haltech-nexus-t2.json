@@ -1,0 +1,62 @@
+{
+  "id": "haltech-nexus-t2",
+  "kind": "ecu",
+  "group": "aftermarket-ecu",
+  "manufacturer": "Haltech",
+  "name": "Nexus T2",
+  "notes": "6 injector and 6 ignition outputs. Wire colors are those of Haltech's own loom.",
+  "source": { "title": "Haltech knowledge base article Nexus T2 and T1 ECU, pinout table", "url": "https://support.haltech.com/portal/en/kb/articles/nexus-t1-t2" },
+  "connectors": [
+    {
+      "label": "A",
+      "description": "Superseal 1.0, 34-pin, key A",
+      "partNumber": "4-1437290-0",
+      "manufacturer": "TE Connectivity",
+      "face": {
+        "rows": [
+          "A1 A2 A3 A4 A5 A6 A7 A8 A9",
+          "A10 A11 A12 A13 A14 A15 A16 A17",
+          "A18 A19 A20 A21 A22 A23 A24 A25",
+          "A26 A27 A28 A29 A30 A31 A32 A33 A34"
+        ],
+        "side": "wire", "latch": "top", "source": "Haltech's drawing"
+      },
+      "pins": [
+        { "pin": "A1", "circuit": "DPO 2", "color": "violet/brown" },
+        { "pin": "A2", "circuit": "AVI 1", "color": "white" },
+        { "pin": "A3", "circuit": "Ignition 1", "color": "yellow/black" },
+        { "pin": "A4", "circuit": "Ignition 2", "color": "yellow/red" },
+        { "pin": "A5", "circuit": "Ignition 3", "color": "yellow/orange" },
+        { "pin": "A6", "circuit": "Ignition 4", "color": "yellow/green" },
+        { "pin": "A7", "circuit": "Ignition 5", "color": "yellow/brown" },
+        { "pin": "A8", "circuit": "Ignition 6", "color": "yellow/blue" },
+        { "pin": "A9", "circuit": "+5V sensor supply", "color": "orange" },
+        { "pin": "A10", "circuit": "Power ground", "color": "black" },
+        { "pin": "A11", "circuit": "Sensor ground", "color": "black/white" },
+        { "pin": "A12", "circuit": "SPI 1", "color": "gray/brown" },
+        { "pin": "A13", "circuit": "Knock / SPI 2", "color": "white" },
+        { "pin": "A14", "circuit": "AVI 2", "color": "white/yellow" },
+        { "pin": "A15", "circuit": "AVI 3", "color": "white/gray" },
+        { "pin": "A16", "circuit": "CAN high", "color": "white" },
+        { "pin": "A17", "circuit": "CAN low", "color": "blue" },
+        { "pin": "A18", "circuit": "DPO 1", "color": "violet/black" },
+        { "pin": "A19", "circuit": "Injector 1", "color": "blue" },
+        { "pin": "A20", "circuit": "Injector 2", "color": "blue/black" },
+        { "pin": "A21", "circuit": "Injector 3", "color": "blue/brown" },
+        { "pin": "A22", "circuit": "Injector 4", "color": "blue/red" },
+        { "pin": "A23", "circuit": "DPO 3", "color": "violet/red" },
+        { "pin": "A24", "circuit": "DPO 5", "color": "violet/yellow" },
+        { "pin": "A25", "circuit": "DPO 4", "color": "violet/orange" },
+        { "pin": "A26", "circuit": "+12V ECU power supply", "color": "red" },
+        { "pin": "A27", "circuit": "Injector 5", "color": "blue/orange" },
+        { "pin": "A28", "circuit": "Injector 6", "color": "blue/yellow" },
+        { "pin": "A29", "circuit": "AVI 4", "color": "white/violet" },
+        { "pin": "A30", "circuit": "AVI 5", "color": "white/green" },
+        { "pin": "A31", "circuit": "Trigger +", "color": "yellow" },
+        { "pin": "A32", "circuit": "Home +", "color": "yellow" },
+        { "pin": "A33", "circuit": "Trigger -", "color": "green" },
+        { "pin": "A34", "circuit": "Home -", "color": "green" }
+      ]
+    }
+  ]
+}

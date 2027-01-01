@@ -1,0 +1,56 @@
+{
+  "id": "link-g5-tb48",
+  "kind": "ecu",
+  "group": "aftermarket-ecu",
+  "manufacturer": "Link",
+  "name": "G5 TB48 plug-in, Nissan Y61 Gen2 (2017 and newer) TB48",
+  "shortName": "TB48",
+  "notes": "The factory plug goes straight into the ECU and is not here.",
+  "source": { "title": "Link G5 TB48 plug-in ECU manual", "url": "https://downloads.linkecu.com/docs/plugin-ecus/tb48.pdf" },
+  "connectors": [
+    {
+      "label": "Expansion",
+      "description": "26-pin, part number not stated by Link",
+      "pins": [
+        { "pin": "1", "circuit": "Lambda 1 APE" },
+        { "pin": "2", "circuit": "Lambda 1 MES" },
+        { "pin": "3", "circuit": "Lambda 1 heater" },
+        { "pin": "4", "circuit": "Signal ground" },
+        { "pin": "5", "circuit": "CAN 1 high" },
+        { "pin": "6", "circuit": "Aux 11" },
+        { "pin": "7", "circuit": "Analog volt 12" },
+        { "pin": "8", "circuit": "Analog volt 14" },
+        { "pin": "9", "circuit": "Analog volt 16" },
+        { "pin": "10", "circuit": "Temperature 3" },
+        { "pin": "11", "circuit": "Aux 3" },
+        { "pin": "12", "circuit": "Aux 4" },
+        { "pin": "13", "circuit": "Aux 5" },
+        { "pin": "14", "circuit": "Lambda 1 IPE" },
+        { "pin": "15", "circuit": "Lambda 1 RE" },
+        { "pin": "16", "circuit": "+12V (Lambda 1)" },
+        { "pin": "17", "circuit": "+5V out" },
+        { "pin": "18", "circuit": "CAN 1 low" },
+        { "pin": "19", "circuit": "Aux 12" },
+        { "pin": "20", "circuit": "Analog volt 13" },
+        { "pin": "21", "circuit": "Analog volt 15" },
+        { "pin": "22", "circuit": "Temperature 4" },
+        { "pin": "23", "circuit": "Digital 1" },
+        { "pin": "24", "circuit": "Digital 4" },
+        { "pin": "25", "circuit": "Injector 7 (Aux)" },
+        { "pin": "26", "circuit": "Injector 8 (Aux)" }
+      ]
+    },
+    {
+      "label": "CAN 1",
+      "description": "WEIPU, 4-pin",
+      "partNumber": "SF610B/P4",
+      "manufacturer": "WEIPU",
+      "pins": [
+        { "pin": "1", "circuit": "Ground", "color": "black" },
+        { "pin": "2", "circuit": "CAN low", "color": "green" },
+        { "pin": "3", "circuit": "CAN high", "color": "white" },
+        { "pin": "4", "circuit": "Power", "color": "red" }
+      ]
+    }
+  ]
+}
